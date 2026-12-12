@@ -1,0 +1,7 @@
+{
+    "name": "Colony.Core",
+    "rootNamespace": "Colony.Core",
+    "references": [],
+    "noEngineReferences": true,
+    "autoReferenced": true
+}

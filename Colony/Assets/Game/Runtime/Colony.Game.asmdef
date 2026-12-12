@@ -1,0 +1,9 @@
+{
+    "name": "Colony.Game",
+    "rootNamespace": "Colony.Game",
+    "references": [
+        "Colony.Core",
+        "Unity.InputSystem"
+    ],
+    "autoReferenced": true
+}
