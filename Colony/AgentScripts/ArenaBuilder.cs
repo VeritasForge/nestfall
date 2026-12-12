@@ -1,12 +1,16 @@
+using Colony.Game;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // 장면을 코드로 만드는 도구. Assets 밖에 두어 게임에 포함되지 않는다.
 // 실행: unity command script run --file AgentScripts/ArenaBuilder.cs --entry ArenaBuilder.<이름>
+// 각 메서드는 여러 번 실행해도 같은 결과가 나오게, 자기가 만든 것을 지우고 다시 만든다.
 public static class ArenaBuilder
 {
     const string ScenePath = "Assets/Game/Scenes/Arena.unity";
+    const string PlayerTuningPath = "Assets/Game/Tuning/Player.asset";
+    const string PlayerPrefabPath = "Assets/Game/Prefabs/Player.prefab";
 
     public static string CreateScene()
     {
@@ -14,5 +18,100 @@ public static class ArenaBuilder
         EditorSceneManager.SaveScene(scene, ScenePath);
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         return scene.path;
+    }
+
+    // 회색 상자 방: 바닥 30m × 20m, 벽 높이 4m, 기둥 4개와 낮은 상자 2개.
+    public static string BuildRoom()
+    {
+        var old = GameObject.Find("Room");
+        if (old != null) Object.DestroyImmediate(old);
+        var room = new GameObject("Room");
+
+        Box(room, "Floor", new Vector3(0f, -0.5f, 0f), new Vector3(30f, 1f, 20f));
+        Box(room, "Wall North", new Vector3(0f, 2f, 10.5f), new Vector3(32f, 4f, 1f));
+        Box(room, "Wall South", new Vector3(0f, 2f, -10.5f), new Vector3(32f, 4f, 1f));
+        Box(room, "Wall East", new Vector3(15.5f, 2f, 0f), new Vector3(1f, 4f, 20f));
+        Box(room, "Wall West", new Vector3(-15.5f, 2f, 0f), new Vector3(1f, 4f, 20f));
+
+        Box(room, "Pillar NE", new Vector3(7f, 2f, 4f), new Vector3(1.5f, 4f, 1.5f));
+        Box(room, "Pillar NW", new Vector3(-7f, 2f, 4f), new Vector3(1.5f, 4f, 1.5f));
+        Box(room, "Pillar SE", new Vector3(7f, 2f, -4f), new Vector3(1.5f, 4f, 1.5f));
+        Box(room, "Pillar SW", new Vector3(-7f, 2f, -4f), new Vector3(1.5f, 4f, 1.5f));
+        Box(room, "Crate North", new Vector3(0f, 0.5f, 4f), new Vector3(2f, 1f, 2f));
+        Box(room, "Crate Center", new Vector3(0f, 0.5f, -1f), new Vector3(2f, 1f, 2f));
+
+        return Save("Room: " + room.transform.childCount + " boxes");
+    }
+
+    // 플레이어: 몸통(충돌체 + 이동 + 시점) 아래에 눈높이 1.6m의 카메라.
+    public static string BuildPlayer()
+    {
+        var tuning = AssetDatabase.LoadAssetAtPath<PlayerTuning>(PlayerTuningPath);
+        if (tuning == null)
+        {
+            EnsureFolder("Assets/Game/Tuning");
+            tuning = ScriptableObject.CreateInstance<PlayerTuning>();
+            AssetDatabase.CreateAsset(tuning, PlayerTuningPath);
+        }
+
+        var old = GameObject.Find("Player");
+        if (old != null) Object.DestroyImmediate(old);
+        var sceneCamera = GameObject.Find("Main Camera");
+        if (sceneCamera != null) Object.DestroyImmediate(sceneCamera);
+
+        var body = new GameObject("Player");
+        var controller = body.AddComponent<CharacterController>();
+        controller.height = 1.8f;
+        controller.radius = 0.4f;
+        controller.center = new Vector3(0f, 0.9f, 0f);
+        body.AddComponent<PlayerMotor>();
+        body.AddComponent<PlayerLook>();
+        var player = body.AddComponent<Player>();
+
+        var pivot = new GameObject("CameraPivot");
+        pivot.transform.SetParent(body.transform, false);
+        pivot.transform.localPosition = new Vector3(0f, 1.6f, 0f);
+        pivot.tag = "MainCamera";
+        var camera = pivot.AddComponent<Camera>();
+        camera.nearClipPlane = 0.05f;
+        camera.fieldOfView = 80f;
+        pivot.AddComponent<AudioListener>();
+
+        var so = new SerializedObject(player);
+        so.FindProperty("tuning").objectReferenceValue = tuning;
+        so.FindProperty("cameraPivot").objectReferenceValue = pivot.transform;
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        EnsureFolder("Assets/Game/Prefabs");
+        PrefabUtility.SaveAsPrefabAssetAndConnect(body, PlayerPrefabPath, InteractionMode.AutomatedAction);
+        body.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, -8f), Quaternion.identity);
+
+        return Save("Player prefab: " + PlayerPrefabPath);
+    }
+
+    static void Box(GameObject parent, string name, Vector3 position, Vector3 scale)
+    {
+        var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        box.name = name;
+        box.transform.SetParent(parent.transform, false);
+        box.transform.localPosition = position;
+        box.transform.localScale = scale;
+        box.isStatic = true;
+    }
+
+    static void EnsureFolder(string path)
+    {
+        if (AssetDatabase.IsValidFolder(path)) return;
+        int slash = path.LastIndexOf('/');
+        AssetDatabase.CreateFolder(path.Substring(0, slash), path.Substring(slash + 1));
+    }
+
+    static string Save(string message)
+    {
+        var scene = EditorSceneManager.GetActiveScene();
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        AssetDatabase.SaveAssets();
+        return message + " (saved " + scene.path + ")";
     }
 }

@@ -226,12 +226,12 @@ public sealed class Player : MonoBehaviour {  // 플레이어 뿌리. 입력을 
 - `PlayerControls`는 입력 자산 파일을 쓰지 않고 코드에서 `InputAction`을 만든다. 쓰기 전에 설치된 Input System 버전의 공식 문서에서 `InputAction` 사용법을 확인한다.
 - 마우스 커서: 재생을 시작하면 잠그고, `Esc`를 누르면 풀고, 화면을 클릭하면 다시 잠근다.
 
-- [ ] **Step 1: 스크립트 작성.** 위 다섯 파일을 만든다. 점프 높이는 `jumpHeight`와 `gravity`에서 초기 속도를 계산한다(`v = sqrt(2 × jumpHeight × -gravity)`).
-- [ ] **Step 2: 컴파일 확인.** `unity recompile --project-path "$PROJECT"` → 오류 0.
-- [ ] **Step 3: 방 만들기.** 도우미가 장면을 만드는 스크립트로 Cube만 써서 만든다. 바닥 30m × 20m, 벽 높이 4m, 엄폐물로 쓸 기둥이나 상자 4~6개. 재질은 기본 회색 그대로 둔다.
-- [ ] **Step 4: 플레이어 조립.** 빈 오브젝트에 `CharacterController`, `PlayerMotor`, `PlayerLook`, `Player`를 붙이고, 눈높이 1.6m에 카메라를 자식으로 두고, `Player.asset`을 만들어 연결한 뒤 `Assets/Game/Prefabs/Player.prefab`으로 저장한다.
-- [ ] **Step 5: 재생 상태에서 확인.** 이동을 요청하면 위치가 바뀌는지, 점프한 뒤 다시 땅에 닿는지, 벽 앞에서 멈추는지를 `script eval`로 읽어 확인한다.
-- [ ] **Step 6: 확인과 커밋.** 콘솔 오류 0건. 메시지: `회색 상자 방과 1인칭 이동`.
+- [x] **Step 1: 스크립트 작성.** 위 다섯 파일을 만든다. 점프 높이는 `jumpHeight`와 `gravity`에서 초기 속도를 계산한다(`v = sqrt(2 × jumpHeight × -gravity)`).
+- [x] **Step 2: 컴파일 확인.** `unity recompile --project-path "$PROJECT"` → 오류 0.
+- [x] **Step 3: 방 만들기.** 도우미가 장면을 만드는 스크립트로 Cube만 써서 만든다. 바닥 30m × 20m, 벽 높이 4m, 엄폐물로 쓸 기둥이나 상자 4~6개. 재질은 기본 회색 그대로 둔다.
+- [x] **Step 4: 플레이어 조립.** 빈 오브젝트에 `CharacterController`, `PlayerMotor`, `PlayerLook`, `Player`를 붙이고, 눈높이 1.6m에 카메라를 자식으로 두고, `Player.asset`을 만들어 연결한 뒤 `Assets/Game/Prefabs/Player.prefab`으로 저장한다.
+- [x] **Step 5: 재생 상태에서 확인.** 이동을 요청하면 위치가 바뀌는지, 점프한 뒤 다시 땅에 닿는지, 벽 앞에서 멈추는지를 `script eval`로 읽어 확인한다.
+- [x] **Step 6: 확인과 커밋.** 콘솔 오류 0건. 메시지: `회색 상자 방과 1인칭 이동`.
 
 **끝났다고 보는 기준:** 재생 상태에서 플레이어가 움직이고, 점프했다가 땅에 닿고, 벽에 막힌다. 콘솔 오류 0건.
 

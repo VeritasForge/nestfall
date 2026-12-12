@@ -1,0 +1,19 @@
+{
+    "name": "Colony.Game.Tests",
+    "rootNamespace": "Colony.Game.Tests",
+    "references": [
+        "Colony.Core",
+        "Colony.Game",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

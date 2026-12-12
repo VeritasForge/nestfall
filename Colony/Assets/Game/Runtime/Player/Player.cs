@@ -1,0 +1,77 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Colony.Game
+{
+    // 플레이어의 뿌리. 입력을 읽어 각 부품에 넘긴다.
+    [RequireComponent(typeof(PlayerMotor), typeof(PlayerLook))]
+    public sealed class Player : MonoBehaviour
+    {
+        [SerializeField] PlayerTuning tuning;
+        [SerializeField] Transform cameraPivot;
+
+        PlayerControls _controls;
+        PlayerLook _look;
+        bool _controlEnabled = true;
+
+        public PlayerMotor Motor { get; private set; }
+
+        void Awake()
+        {
+            Motor = GetComponent<PlayerMotor>();
+            _look = GetComponent<PlayerLook>();
+            Motor.Init(tuning);
+            _look.Init(tuning, cameraPivot);
+            _controls = new PlayerControls();
+        }
+
+        void OnEnable()
+        {
+            _controls.Enable();
+            SetCursorLocked(true);
+        }
+
+        void OnDisable()
+        {
+            _controls.Disable();
+            SetCursorLocked(false);
+        }
+
+        void OnDestroy()
+        {
+            _controls.Dispose();
+        }
+
+        public void SetControlEnabled(bool enabled)
+        {
+            _controlEnabled = enabled;
+            if (!enabled) Motor.SetMoveInput(Vector2.zero);
+        }
+
+        void Update()
+        {
+            UpdateCursorLock();
+            if (!_controlEnabled) return;
+
+            Motor.SetMoveInput(_controls.Move);
+            if (Cursor.lockState == CursorLockMode.Locked) _look.AddLook(_controls.LookDelta);
+            if (_controls.JumpPressed) Motor.RequestJump();
+        }
+
+        // Esc로 마우스를 풀고, 화면을 클릭하면 다시 잠근다.
+        void UpdateCursorLock()
+        {
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                SetCursorLocked(false);
+            else if (Cursor.lockState != CursorLockMode.Locked
+                     && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+                SetCursorLocked(true);
+        }
+
+        static void SetCursorLocked(bool locked)
+        {
+            Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !locked;
+        }
+    }
+}
