@@ -1,0 +1,135 @@
+using System;
+using Colony.Core;
+using UnityEngine;
+
+namespace Colony.Game
+{
+    // 소총. 카메라 한가운데로 곧게 쏘는 방식이다.
+    public sealed class PlayerWeapon : MonoBehaviour
+    {
+        const float ImpactMarkerSeconds = 0.1f;
+        const float ImpactMarkerSize = 0.12f;
+
+        [SerializeField] LayerMask hitMask = ~0;   // 맞을 수 있는 레이어. 플레이어 자신은 뺀다
+
+        WeaponTuning _tuning;
+        Camera _aimCamera;
+        Cooldown _fireGap;
+        bool _fireHeld;
+        float _reloadLeft;
+        GameObject _impactMarker;
+        float _impactMarkerLeft;
+
+        public WeaponAmmo Ammo { get; private set; }
+        public bool IsReloading => _reloadLeft > 0f;
+
+        public event Action Fired;
+        public event Action<Vector3> Impact;   // 맞은 지점
+
+        public void Init(WeaponTuning tuning, Camera aimCamera)
+        {
+            _tuning = tuning;
+            _aimCamera = aimCamera;
+            Ammo = new WeaponAmmo(tuning.magazineSize, tuning.startReserve, tuning.reserveMax);
+            _fireGap = new Cooldown(1f / Mathf.Max(0.01f, tuning.shotsPerSecond));
+        }
+
+        public void SetFireHeld(bool held)
+        {
+            _fireHeld = held;
+        }
+
+        // 탄창이 가득이거나 예비 탄약이 없으면 무시한다.
+        public void RequestReload()
+        {
+            if (_tuning == null || IsReloading) return;
+            if (Ammo.Loaded >= Ammo.MagazineSize || Ammo.Reserve <= 0) return;
+            if (_tuning.reloadSeconds <= 0f) Ammo.Reload();
+            else _reloadLeft = _tuning.reloadSeconds;
+        }
+
+        public void RequestMelee()
+        {
+        }
+
+        void Update()
+        {
+            if (_tuning == null) return;
+            float dt = Time.deltaTime;
+            _fireGap.Tick(dt);
+            UpdateImpactMarker(dt);
+
+            if (IsReloading)
+            {
+                _reloadLeft -= dt;
+                if (_reloadLeft <= 0f)
+                {
+                    _reloadLeft = 0f;
+                    Ammo.Reload();
+                }
+                _fireGap.DropCredit();
+                return;
+            }
+
+            if (!_fireHeld)
+            {
+                // 한참 쉬었다가 눌렀을 때 두 발이 연달아 나가지 않게 한다.
+                _fireGap.DropCredit();
+                return;
+            }
+
+            if (Ammo.Loaded == 0)
+            {
+                RequestReload();
+                return;
+            }
+
+            if (_fireGap.TryStart() && Ammo.TryConsume())
+            {
+                Shoot();
+                if (Ammo.Loaded == 0) RequestReload();
+            }
+        }
+
+        void Shoot()
+        {
+            Fired?.Invoke();
+            Transform aim = _aimCamera.transform;
+            if (!Physics.Raycast(aim.position, aim.forward, out RaycastHit hit, _tuning.range,
+                    hitMask, QueryTriggerInteraction.Ignore))
+                return;
+
+            ShowImpactMarker(hit.point);
+            Impact?.Invoke(hit.point);
+            var target = hit.collider.GetComponentInParent<Damageable>();
+            if (target != null) target.ApplyDamage(_tuning.damage);
+        }
+
+        // 회색 상자 단계의 임시 표시: 맞은 자리에 작은 흰 공을 잠깐 띄운다.
+        void ShowImpactMarker(Vector3 point)
+        {
+            if (_impactMarker == null)
+            {
+                _impactMarker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                _impactMarker.name = "Impact Marker";
+                Destroy(_impactMarker.GetComponent<Collider>());
+                _impactMarker.transform.localScale = Vector3.one * ImpactMarkerSize;
+            }
+            _impactMarker.transform.position = point;
+            _impactMarker.SetActive(true);
+            _impactMarkerLeft = ImpactMarkerSeconds;
+        }
+
+        void UpdateImpactMarker(float dt)
+        {
+            if (_impactMarker == null || !_impactMarker.activeSelf) return;
+            _impactMarkerLeft -= dt;
+            if (_impactMarkerLeft <= 0f) _impactMarker.SetActive(false);
+        }
+
+        void OnDestroy()
+        {
+            if (_impactMarker != null) Destroy(_impactMarker);
+        }
+    }
+}

@@ -104,8 +104,9 @@ GameObject:
   - component: {fileID: 324229703827186587}
   - component: {fileID: 3411115066702559365}
   - component: {fileID: 8495137017269242887}
+  - component: {fileID: 4105676472607045937}
   - component: {fileID: 3633877234430962447}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: Player
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -177,6 +178,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b50b3e290ad3f4c8a930c68a255d4e1c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Colony.Game::Colony.Game.PlayerLook
+--- !u!114 &4105676472607045937
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4371094393032327254}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f68f124ab4281481f8ad6e911a0de7fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Colony.Game::Colony.Game.PlayerWeapon
+  hitMask:
+    serializedVersion: 2
+    m_Bits: 4294967039
 --- !u!114 &3633877234430962447
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -190,4 +206,5 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Colony.Game::Colony.Game.Player
   tuning: {fileID: 11400000, guid: bc22041fe9e934915bd6307af5e08cd6, type: 2}
+  weaponTuning: {fileID: 11400000, guid: d89f1b7b9faff477a970efd5ef1f7e7c, type: 2}
   cameraPivot: {fileID: 2156297189216935679}

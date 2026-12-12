@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd0e3cd56ea08404d9a913376924207f, type: 3}
+  m_Name: Rifle
+  m_EditorClassIdentifier: Colony.Game::Colony.Game.WeaponTuning
+  damage: 25
+  shotsPerSecond: 10
+  range: 100
+  magazineSize: 24
+  startReserve: 96
+  reserveMax: 192
+  reloadSeconds: 1.2
+  meleeDamage: 40
+  meleeRange: 2.2
+  meleeCooldown: 0.6

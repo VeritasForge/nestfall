@@ -4,10 +4,11 @@ using UnityEngine.InputSystem;
 namespace Colony.Game
 {
     // 플레이어의 뿌리. 입력을 읽어 각 부품에 넘긴다.
-    [RequireComponent(typeof(PlayerMotor), typeof(PlayerLook))]
+    [RequireComponent(typeof(PlayerMotor), typeof(PlayerLook), typeof(PlayerWeapon))]
     public sealed class Player : MonoBehaviour
     {
         [SerializeField] PlayerTuning tuning;
+        [SerializeField] WeaponTuning weaponTuning;
         [SerializeField] Transform cameraPivot;
 
         PlayerControls _controls;
@@ -15,6 +16,7 @@ namespace Colony.Game
         bool _controlEnabled = true;
 
         public PlayerMotor Motor { get; private set; }
+        public PlayerWeapon Weapon { get; private set; }
 
         void Awake()
         {
@@ -22,6 +24,8 @@ namespace Colony.Game
             _look = GetComponent<PlayerLook>();
             Motor.Init(tuning);
             _look.Init(tuning, cameraPivot);
+            Weapon = GetComponent<PlayerWeapon>();
+            Weapon.Init(weaponTuning, cameraPivot.GetComponent<Camera>());
             _controls = new PlayerControls();
         }
 
@@ -45,7 +49,11 @@ namespace Colony.Game
         public void SetControlEnabled(bool enabled)
         {
             _controlEnabled = enabled;
-            if (!enabled) Motor.SetMoveInput(Vector2.zero);
+            if (!enabled)
+            {
+                Motor.SetMoveInput(Vector2.zero);
+                Weapon.SetFireHeld(false);
+            }
         }
 
         void Update()
@@ -57,6 +65,11 @@ namespace Colony.Game
             if (Cursor.lockState == CursorLockMode.Locked) _look.AddLook(_controls.LookDelta);
             if (_controls.JumpPressed) Motor.RequestJump();
             if (_controls.DashPressed) Motor.RequestDash();
+
+            bool aiming = Cursor.lockState == CursorLockMode.Locked;
+            Weapon.SetFireHeld(aiming && _controls.FireHeld);
+            if (_controls.ReloadPressed) Weapon.RequestReload();
+            if (_controls.MeleePressed) Weapon.RequestMelee();
         }
 
         // Esc로 마우스를 풀고, 화면을 클릭하면 다시 잠근다.

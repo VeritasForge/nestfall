@@ -374,7 +374,7 @@ public PlayerWeapon Weapon { get; }
 - 맞은 지점에는 0.1초 동안 보이는 작은 흰색 구를 띄운다(회색 상자 단계의 임시 표시).
 - 탄창이 비면 자동으로 재장전을 시작한다. 재장전에는 `reloadSeconds`가 걸린다.
 
-- [ ] **Step 1: 실패하는 검사 작성.**
+- [x] **Step 1: 실패하는 검사 작성.**
 
 ```csharp
 // HealthTests
@@ -436,12 +436,12 @@ public PlayerWeapon Weapon { get; }
 }
 ```
 
-- [ ] **Step 2: 실패 확인.** `unity command test run --mode editor --project-path "$PROJECT"` → 세 클래스가 없어 컴파일 실패.
-- [ ] **Step 3: `Health`, `WeaponAmmo`, `Cooldown` 구현.** 다시 실행 → 새 검사 11개 통과.
-- [ ] **Step 4: `WeaponTuning`, `Damageable`, `PlayerWeapon` 작성, `Player`에 연결.** 컴파일 확인.
-- [ ] **Step 5: 표적 놓기.** Cube 3개에 `Damageable`을 붙이고 `startingHealth`를 100으로, `destroyOnDeath`를 켠다. `Rifle.asset`을 만들어 `Player.prefab`에 연결한다.
-- [ ] **Step 6: 재생 상태에서 확인.** 표적을 조준한 채 사격을 켜면 표적이 사라지는지, 탄창이 비면 재장전되는지, 탄약을 전부 쓴 뒤 사격·재장전을 요청해도 콘솔 오류가 없는지 `script eval`로 확인한다.
-- [ ] **Step 7: 확인과 커밋.** 모든 검사 통과, 콘솔 오류 0건. 메시지: `소총 사격과 재장전`.
+- [x] **Step 2: 실패 확인.** `unity command test run --mode editor --project-path "$PROJECT"` → 세 클래스가 없어 컴파일 실패.
+- [x] **Step 3: `Health`, `WeaponAmmo`, `Cooldown` 구현.** 다시 실행 → 새 검사 11개 통과.
+- [x] **Step 4: `WeaponTuning`, `Damageable`, `PlayerWeapon` 작성, `Player`에 연결.** 컴파일 확인.
+- [x] **Step 5: 표적 놓기.** Cube 3개에 `Damageable`을 붙이고 `startingHealth`를 100으로, `destroyOnDeath`를 켠다. `Rifle.asset`을 만들어 `Player.prefab`에 연결한다.
+- [x] **Step 6: 재생 상태에서 확인.** 표적을 조준한 채 사격을 켜면 표적이 사라지는지, 탄창이 비면 재장전되는지, 탄약을 전부 쓴 뒤 사격·재장전을 요청해도 콘솔 오류가 없는지 `script eval`로 확인한다.
+- [x] **Step 7: 확인과 커밋.** 모든 검사 통과, 콘솔 오류 0건. 메시지: `소총 사격과 재장전`.
 
 **끝났다고 보는 기준:** EditMode 검사 15개와 PlayMode 검사 1개가 통과한다. 재생 상태에서 표적이 사격으로 사라지고, 탄약이 0일 때 사격·재장전을 요청해도 콘솔 오류가 없다.
 
