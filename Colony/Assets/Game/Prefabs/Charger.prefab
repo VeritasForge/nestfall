@@ -14,6 +14,9 @@ GameObject:
   - component: {fileID: 7852203734976727529}
   - component: {fileID: 4568410100801003536}
   - component: {fileID: 1715936713146429323}
+  - component: {fileID: 3346463930664293371}
+  - component: {fileID: 6275778219066317158}
+  - component: {fileID: 790983673234755866}
   m_Layer: 9
   m_Name: Charger
   m_TagString: Untagged
@@ -135,6 +138,47 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 262e0324f4aa3480d9f5b27cec504bb6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Colony.Game::Colony.Game.EnemyCharger
+--- !u!114 &3346463930664293371
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6635645043244164483}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ebafe17d1f79419c925a3c377607f53, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Colony.Game::Colony.Game.HitFlash
+  feel: {fileID: 11400000, guid: 25a57179fca15462bbd24ec882fbb0ed, type: 2}
+  flashMaterial: {fileID: 2100000, guid: ff79f0202ba2347b7a8b040767b95137, type: 2}
+--- !u!114 &6275778219066317158
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6635645043244164483}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9efd9b02eaaf74ea1ad6f623c7b414e4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Colony.Game::Colony.Game.Knockback
+  feel: {fileID: 11400000, guid: 25a57179fca15462bbd24ec882fbb0ed, type: 2}
+--- !u!114 &790983673234755866
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6635645043244164483}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0deaa141084d642eda3cf75f4467fe59, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Colony.Game::Colony.Game.DeathBurst
+  feel: {fileID: 11400000, guid: 25a57179fca15462bbd24ec882fbb0ed, type: 2}
+  debrisMaterial: {fileID: 2100000, guid: f9e62565fbd59464e984f5144ac48839, type: 2}
 --- !u!1 &7622768737977660046
 GameObject:
   m_ObjectHideFlags: 0

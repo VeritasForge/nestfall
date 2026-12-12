@@ -12,6 +12,7 @@ namespace Colony.Game
 
         public Health Health { get; private set; }
         public event Action<int> Damaged;   // 실제로 깎인 양
+        public event Action Died;           // 한 번만 발생
 
         void Awake()
         {
@@ -37,6 +38,7 @@ namespace Colony.Game
 
         void OnDied()
         {
+            Died?.Invoke();
             if (destroyOnDeath) Destroy(gameObject);
         }
     }

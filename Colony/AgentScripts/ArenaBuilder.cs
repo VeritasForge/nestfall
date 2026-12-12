@@ -19,6 +19,7 @@ public static class ArenaBuilder
     const string FeelTuningPath = "Assets/Game/Tuning/Feel.asset";
     const string GunMaterialPath = "Assets/Game/Materials/Gun.mat";
     const string MuzzleGlowMaterialPath = "Assets/Game/Materials/MuzzleGlow.mat";
+    const string HitFlashMaterialPath = "Assets/Game/Materials/HitFlash.mat";
     const string ChargerTuningPath = "Assets/Game/Tuning/Charger.asset";
     const string ChargerPrefabPath = "Assets/Game/Prefabs/Charger.prefab";
     const string ChargerMaterialPath = "Assets/Game/Materials/Charger.mat";
@@ -209,6 +210,20 @@ public static class ArenaBuilder
         agent.height = 1f;
         root.AddComponent<Damageable>();
         root.AddComponent<EnemyCharger>();
+
+        // 손맛: 맞으면 흰색으로 번쩍이고 밀려나며, 죽으면 붉은 조각으로 흩어진다.
+        var feel = LoadOrCreate<FeelTuning>(FeelTuningPath);
+        var hitFlash = new SerializedObject(root.AddComponent<HitFlash>());
+        hitFlash.FindProperty("feel").objectReferenceValue = feel;
+        hitFlash.FindProperty("flashMaterial").objectReferenceValue = UnlitMaterial(HitFlashMaterialPath, Color.white);
+        hitFlash.ApplyModifiedPropertiesWithoutUndo();
+        var knockback = new SerializedObject(root.AddComponent<Knockback>());
+        knockback.FindProperty("feel").objectReferenceValue = feel;
+        knockback.ApplyModifiedPropertiesWithoutUndo();
+        var deathBurst = new SerializedObject(root.AddComponent<DeathBurst>());
+        deathBurst.FindProperty("feel").objectReferenceValue = feel;
+        deathBurst.FindProperty("debrisMaterial").objectReferenceValue = material;
+        deathBurst.ApplyModifiedPropertiesWithoutUndo();
 
         var visual = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         visual.name = "Body";

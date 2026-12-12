@@ -21,6 +21,7 @@ namespace Colony.Game
         float _repathLeft;
         bool _dead;
 
+        public Damageable Target => _target;
         public event Action<EnemyCharger> Died;   // 한 번만 발생. 그 뒤 오브젝트는 사라진다
 
         public void Init(EnemyTuning tuning, Damageable target)
