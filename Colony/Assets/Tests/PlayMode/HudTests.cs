@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -118,6 +119,63 @@ namespace Colony.Game.Tests
             Assert.IsTrue(_hud.DeathMessageVisible);
             Assert.AreEqual("전사 — 다음 대원 투입 준비 중", _hud.DeathMessageText);
             Assert.IsFalse(_hud.AimVisible);   // 조준점과 대시 막대가 안내 문구와 겹치지 않게 숨긴다
+        }
+
+        // 플레이어 4m 앞, 눈높이에 체력 30의 표적을 둔다. 소총(25)으로 두 발째에 죽는다.
+        Damageable MakeTargetInFront()
+        {
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cube.transform.SetParent(_root.transform);
+            cube.transform.position = new Vector3(0f, 1.7f, 4f);
+            Physics.SyncTransforms();
+            var target = cube.AddComponent<Damageable>();
+            target.Init(30);
+            // 조작이 켜져 있으면 플레이어가 매 프레임 실제 마우스 상태(누르지 않음)로 사격을 꺼 버린다.
+            _player.SetControlEnabled(false);
+            return target;
+        }
+
+        [UnityTest]
+        public IEnumerator Hit_marker_shows_on_hit_turns_red_on_kill_and_fades()
+        {
+            MakeTargetInFront();
+            yield return null;
+            Assert.IsFalse(_hud.HitMarkerVisible);
+            var seen = new List<string>();
+            _player.Weapon.HitTarget += (target, killed) =>
+                seen.Add(_hud.HitMarkerVisible + "/" + _hud.HitMarkerIsKill);
+            _player.Weapon.SetFireHeld(true);
+            yield return new WaitForSeconds(0.35f);
+            _player.Weapon.SetFireHeld(false);
+            Assert.AreEqual(new[] { "True/False", "True/True" }, seen.ToArray());
+            yield return new WaitForSeconds(0.3f);            // hitMarkerSeconds 0.12
+            Assert.IsFalse(_hud.HitMarkerVisible);
+        }
+
+        [UnityTest]
+        public IEnumerator Damage_flashes_the_screen_edges_red_then_fades()
+        {
+            yield return null;
+            Assert.AreEqual(0f, _hud.DamageVignetteAlpha);
+            _player.Body.ApplyDamage(10);
+            Assert.AreEqual(0.45f, _hud.DamageVignetteAlpha, 0.001f);   // damageVignetteAlpha
+            yield return new WaitForSeconds(0.5f);            // damageVignetteSeconds 0.4
+            Assert.AreEqual(0f, _hud.DamageVignetteAlpha);
+        }
+
+        [UnityTest]
+        public IEnumerator Zero_feel_values_turn_the_hud_effects_off()
+        {
+            _player.Feel.hitMarkerSeconds = 0f;
+            _player.Feel.damageVignetteAlpha = 0f;
+            MakeTargetInFront();
+            yield return null;
+            _player.Weapon.SetFireHeld(true);
+            yield return new WaitForSeconds(0.15f);
+            _player.Weapon.SetFireHeld(false);
+            Assert.IsFalse(_hud.HitMarkerVisible);
+            _player.Body.ApplyDamage(10);
+            Assert.AreEqual(0f, _hud.DamageVignetteAlpha);
         }
     }
 }

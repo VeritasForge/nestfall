@@ -4,7 +4,8 @@ using UnityEngine.UI;
 
 namespace Colony.Game
 {
-    // 전투 중 화면 표시: 웨이브, 조준점, 대시, 체력, 무기와 탄약, 전사 안내.
+    // 전투 중 화면 표시: 웨이브, 조준점, 대시, 체력, 무기와 탄약, 전사 안내,
+    // 그리고 손맛 효과인 명중 표시(조준점 둘레의 X)와 피격 시 붉어지는 화면 가장자리.
     // 화면 요소는 프리팹 없이 코드로 만든다. 기준 해상도는 1920×1080이다.
     public sealed class Hud : MonoBehaviour
     {
@@ -21,12 +22,16 @@ namespace Colony.Game
         static readonly Color HealthColor = new Color(1f, 0.42f, 0.29f);
         static readonly Color PlateColor = new Color(0f, 0f, 0f, 0.45f);
         static readonly Color BarBackColor = new Color(0f, 0f, 0f, 0.55f);
+        static readonly Color KillMarkerColor = new Color(1f, 0.3f, 0.25f);
+        static readonly Color VignetteColor = new Color(0.85f, 0.05f, 0.02f);
+        const float KillMarkerScale = 1.4f;
 
         [SerializeField] TMP_FontAsset font;
 
         Player _player;
         WaveSpawner _waves;
         GameLoop _loop;
+        FeelTuning _feel;
 
         GameObject _wavePlate;
         TMP_Text _wave;
@@ -40,6 +45,11 @@ namespace Colony.Game
         RectTransform _healthFill;
         RectTransform _dashRow;
         Image[] _dashPips = new Image[0];
+        RectTransform _marker;
+        Image[] _markerBars;
+        Image _vignette;
+        float _markerLeft;
+        float _damageLeft;
 
         // 값이 바뀔 때만 글자를 다시 만든다.
         int _shownHealth = -1;
@@ -59,6 +69,9 @@ namespace Colony.Game
         public bool DeathMessageVisible => _deathPanel.activeSelf;
         public bool AimVisible => _aim.activeSelf;
         public string DeathMessageText => _death.text;
+        public bool HitMarkerVisible => _markerLeft > 0f;
+        public bool HitMarkerIsKill { get; private set; }
+        public float DamageVignetteAlpha => _vignette.color.a;
 
         void Awake()
         {
@@ -71,6 +84,9 @@ namespace Colony.Game
             _player = player;
             _waves = waves;
             _loop = loop;
+            _feel = player.Feel;
+            player.Weapon.HitTarget += OnHitTarget;
+            player.Body.Damaged += OnPlayerDamaged;
             _wavePlate.SetActive(waves != null);
             BuildDashPips(player.Motor.Dash.Max);
             Refresh();
@@ -78,7 +94,53 @@ namespace Colony.Game
 
         void Update()
         {
-            if (_player != null) Refresh();
+            if (_player == null) return;
+            Refresh();
+            FadeEffects(Time.deltaTime);
+        }
+
+        void OnHitTarget(Damageable target, bool killed)
+        {
+            if (_feel == null || _feel.hitMarkerSeconds <= 0f) return;
+            _markerLeft = _feel.hitMarkerSeconds;
+            HitMarkerIsKill = killed;
+            Color color = killed ? KillMarkerColor : TextColor;
+            foreach (var bar in _markerBars) bar.color = color;
+            _marker.localScale = Vector3.one * (killed ? KillMarkerScale : 1f);
+            _marker.gameObject.SetActive(true);
+        }
+
+        void OnPlayerDamaged(int amount)
+        {
+            if (_feel == null || _feel.damageVignetteAlpha <= 0f || _feel.damageVignetteSeconds <= 0f) return;
+            _damageLeft = _feel.damageVignetteSeconds;
+            SetVignetteAlpha(_feel.damageVignetteAlpha);
+        }
+
+        // 명중 표시는 짧게 보였다가 사라지고, 붉은 가장자리는 서서히 옅어진다.
+        void FadeEffects(float dt)
+        {
+            if (_markerLeft > 0f)
+            {
+                _markerLeft -= dt;
+                if (_markerLeft <= 0f)
+                {
+                    _markerLeft = 0f;
+                    _marker.gameObject.SetActive(false);
+                }
+            }
+            if (_damageLeft > 0f)
+            {
+                _damageLeft = Mathf.Max(0f, _damageLeft - dt);
+                SetVignetteAlpha(_feel.damageVignetteAlpha * _damageLeft / _feel.damageVignetteSeconds);
+            }
+        }
+
+        void SetVignetteAlpha(float alpha)
+        {
+            Color color = VignetteColor;
+            color.a = alpha;
+            _vignette.color = color;
         }
 
         void Refresh()
@@ -144,6 +206,12 @@ namespace Colony.Game
             scaler.matchWidthOrHeight = 0.5f;
             Transform root = canvasObject.transform;
 
+            // 맨 뒤: 피격 시 붉어지는 화면 가장자리 (평소에는 투명)
+            _vignette = Box("DamageVignette", root, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, VignetteColor);
+            _vignette.rectTransform.anchorMax = Vector2.one;
+            _vignette.sprite = VignetteSprite(128);
+            SetVignetteAlpha(0f);
+
             var topCenter = new Vector2(0.5f, 1f);
             var center = new Vector2(0.5f, 0.5f);
             var bottomLeft = Vector2.zero;
@@ -161,6 +229,18 @@ namespace Colony.Game
             var crosshair = Box("Crosshair", aim, center, center, Vector2.zero, new Vector2(28f, 28f), TextColor);
             crosshair.sprite = RingSprite(64, 0.16f);
             _dashRow = Rect("DashRow", aim, center, center, new Vector2(0f, -34f), new Vector2(200f, 6f));
+
+            // 조준점 둘레의 X: 맞히면 잠깐 보이고, 처치하면 붉고 크게 보인다.
+            _marker = Rect("HitMarker", aim, center, center, Vector2.zero, new Vector2(60f, 60f));
+            _markerBars = new Image[4];
+            for (int i = 0; i < 4; i++)
+            {
+                float angle = 45f + 90f * i;
+                Vector2 direction = new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad));
+                _markerBars[i] = Box("Bar" + (i + 1), _marker, center, center, direction * 20f, new Vector2(4f, 14f), TextColor);
+                _markerBars[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, angle - 90f);
+            }
+            _marker.gameObject.SetActive(false);
 
             // 왼쪽 아래: 체력
             Box("HealthPlate", root, bottomLeft, bottomLeft, new Vector2(40f, 40f), new Vector2(460f, 120f), PlateColor);
@@ -243,6 +323,26 @@ namespace Colony.Game
             text.color = color;
             text.raycastTarget = false;
             return text;
+        }
+
+        // 가운데는 투명하고 가장자리로 갈수록 진해지는 그림. 화면 전체에 늘여 붙인다.
+        static Sprite VignetteSprite(int size)
+        {
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[size * size];
+            float half = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float distance = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(half, half)) / half;
+                    float alpha = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 1.15f, distance));
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            return Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), size);
         }
 
         // 조준점으로 쓰는 고리 모양 그림을 만든다. thickness는 반지름에 대한 선 굵기의 비율이다.
