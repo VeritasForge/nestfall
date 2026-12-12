@@ -1,8 +1,9 @@
+using Colony.Core;
 using UnityEngine;
 
 namespace Colony.Game
 {
-    // 걷기와 점프. 입력을 직접 읽지 않고 밖에서 넘겨받는다(검사에서도 같은 방법으로 움직인다).
+    // 걷기, 점프, 대시. 입력을 직접 읽지 않고 밖에서 넘겨받는다(검사에서도 같은 방법으로 움직인다).
     [RequireComponent(typeof(CharacterController))]
     public sealed class PlayerMotor : MonoBehaviour
     {
@@ -13,7 +14,10 @@ namespace Colony.Game
         Vector2 _move;
         bool _jumpRequested;
         float _verticalVelocity;
+        float _dashTimeLeft;
+        Vector3 _dashVelocity;
 
+        public DashCharges Dash { get; private set; }
         public bool IsGrounded => _controller != null && _controller.isGrounded;
 
         public void Init(PlayerTuning tuning)
@@ -23,6 +27,7 @@ namespace Colony.Game
             // 기본값(0.001m)이면 초당 화면 수가 매우 높을 때 한 프레임의 아래 방향 이동이 무시되어
             // 땅에 닿았는지가 깜빡인다. 0으로 두어 아주 작은 이동도 항상 처리하게 한다.
             _controller.minMoveDistance = 0f;
+            Dash = new DashCharges(tuning.dashCharges, tuning.dashRechargeSeconds);
         }
 
         public void SetMoveInput(Vector2 move)
@@ -35,10 +40,35 @@ namespace Colony.Game
             _jumpRequested = true;
         }
 
+        // 이동 입력 방향으로, 입력이 없으면 앞으로 짧게 돌진한다. 충전이 없거나 이미 대시 중이면 false.
+        public bool RequestDash()
+        {
+            if (_tuning == null || _dashTimeLeft > 0f) return false;
+            if (_tuning.dashDuration <= 0f || !Dash.TryUse()) return false;
+
+            Vector3 direction = _move.sqrMagnitude > 0.01f
+                ? (transform.right * _move.x + transform.forward * _move.y).normalized
+                : transform.forward;
+            _dashVelocity = direction * (_tuning.dashDistance / _tuning.dashDuration);
+            _dashTimeLeft = _tuning.dashDuration;
+            _verticalVelocity = 0f;
+            return true;
+        }
+
         void Update()
         {
             if (_tuning == null) return;
             float dt = Time.deltaTime;
+            Dash.Tick(dt);
+
+            // 대시 중에는 중력 없이 대시 속도로만 움직인다. Move로 나눠 움직이므로 벽을 뚫지 않는다.
+            if (_dashTimeLeft > 0f)
+            {
+                float step = Mathf.Min(dt, _dashTimeLeft);
+                _controller.Move(_dashVelocity * step);
+                _dashTimeLeft -= step;
+                return;
+            }
 
             bool grounded = _controller.isGrounded;
             if (grounded && _verticalVelocity < 0f) _verticalVelocity = GroundStickVelocity;

@@ -56,6 +56,7 @@ namespace Colony.Game
             Motor.SetMoveInput(_controls.Move);
             if (Cursor.lockState == CursorLockMode.Locked) _look.AddLook(_controls.LookDelta);
             if (_controls.JumpPressed) Motor.RequestJump();
+            if (_controls.DashPressed) Motor.RequestDash();
         }
 
         // Esc로 마우스를 풀고, 화면을 클릭하면 다시 잠근다.

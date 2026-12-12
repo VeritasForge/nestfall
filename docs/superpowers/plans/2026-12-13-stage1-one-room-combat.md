@@ -266,7 +266,7 @@ public bool RequestDash();          // 이동 입력 방향으로, 입력이 없
 
 - 대시는 `dashDuration` 동안 매 프레임 `CharacterController.Move`로 나눠 움직인다. 위치를 직접 옮기지 않는다(벽을 뚫는 원인이 된다). 대시 중에는 중력을 적용하지 않는다.
 
-- [ ] **Step 1: 실패하는 검사 작성 (`DashChargesTests.cs`).**
+- [x] **Step 1: 실패하는 검사 작성 (`DashChargesTests.cs`).**
 
 ```csharp
 [Test] public void Starts_full_and_spends_one_per_use() {
@@ -287,9 +287,9 @@ public bool RequestDash();          // 이동 입력 방향으로, 입력이 없
 }
 ```
 
-- [ ] **Step 2: 실패 확인.** `unity command test run --mode editor --filter DashChargesTests --project-path "$PROJECT"` → `DashCharges`가 없어 컴파일 실패.
-- [ ] **Step 3: `DashCharges` 구현.** 다시 실행 → 3개 통과.
-- [ ] **Step 4: 실패하는 PlayMode 검사 작성 (`PlayerMotorDashTests.cs`).** 코드로 장면을 만든다: 원점에 바닥, z=3에 두께 0.5m의 벽, z=0에 `CharacterController`와 `PlayerMotor`를 붙인 오브젝트(수치는 "시작 수치" 표의 값을 넣은 `PlayerTuning` 인스턴스).
+- [x] **Step 2: 실패 확인.** `unity command test run --mode editor --filter DashChargesTests --project-path "$PROJECT"` → `DashCharges`가 없어 컴파일 실패.
+- [x] **Step 3: `DashCharges` 구현.** 다시 실행 → 3개 통과.
+- [x] **Step 4: 실패하는 PlayMode 검사 작성 (`PlayerMotorDashTests.cs`).** 코드로 장면을 만든다: 원점에 바닥, z=3에 두께 0.5m의 벽, z=0에 `CharacterController`와 `PlayerMotor`를 붙인 오브젝트(수치는 "시작 수치" 표의 값을 넣은 `PlayerTuning` 인스턴스).
 
 ```csharp
 [UnityTest] public IEnumerator Dash_into_wall_does_not_pass_through() {
@@ -301,10 +301,10 @@ public bool RequestDash();          // 이동 입력 방향으로, 입력이 없
 }
 ```
 
-- [ ] **Step 5: 실패 확인 후 `RequestDash` 구현.** `unity command test run --mode playmode --async-tests true --filter PlayerMotorDashTests --project-path "$PROJECT"` → 구현 전 실패, 구현 후 통과.
-- [ ] **Step 6: `Player`에서 `DashPressed`를 `RequestDash`에 연결.**
-- [ ] **Step 7: 재생 상태에서 확인.** 대시를 요청하면 `Dash.Available`이 줄었다가 `dashRechargeSeconds` 뒤에 다시 차는지 `script eval`로 읽어 확인한다.
-- [ ] **Step 8: 확인과 커밋.** 모든 검사 통과, 콘솔 오류 0건. 메시지: `대시`.
+- [x] **Step 5: 실패 확인 후 `RequestDash` 구현.** `unity command test run --mode playmode --async-tests true --filter PlayerMotorDashTests --project-path "$PROJECT"` → 구현 전 실패, 구현 후 통과.
+- [x] **Step 6: `Player`에서 `DashPressed`를 `RequestDash`에 연결.**
+- [x] **Step 7: 재생 상태에서 확인.** 대시를 요청하면 `Dash.Available`이 줄었다가 `dashRechargeSeconds` 뒤에 다시 차는지 `script eval`로 읽어 확인한다.
+- [x] **Step 8: 확인과 커밋.** 모든 검사 통과, 콘솔 오류 0건. 메시지: `대시`.
 
 **끝났다고 보는 기준:** EditMode 검사 4개(첫 검사 1 + 대시 3)와 PlayMode 검사 1개가 통과한다. 콘솔 오류 0건.
 
