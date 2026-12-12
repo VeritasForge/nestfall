@@ -18,6 +18,7 @@ namespace Colony.Game
         Vector3 _dashVelocity;
 
         public DashCharges Dash { get; private set; }
+        public bool IsDashing => _dashTimeLeft > 0f;
         public bool IsGrounded => _controller != null && _controller.isGrounded;
 
         public void Init(PlayerTuning tuning)

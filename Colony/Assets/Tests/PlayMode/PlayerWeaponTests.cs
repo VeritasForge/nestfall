@@ -177,5 +177,34 @@ namespace Colony.Game.Tests
             _weapon.RequestMelee();
             Assert.AreEqual(60, _target.Health.Current);
         }
+
+        [UnityTest]
+        public IEnumerator Hit_reports_the_target_and_whether_it_died()
+        {
+            _tuning.damage = 60;
+            Arm();
+            Damageable hit = null;
+            int hits = 0, kills = 0;
+            _weapon.HitTarget += (target, killed) => { hit = target; hits++; if (killed) kills++; };
+            _weapon.SetFireHeld(true);
+            yield return new WaitForSeconds(0.25f);      // 60 + 60 → 두 번째에 죽는다
+            _weapon.SetFireHeld(false);
+            Assert.AreEqual(_target, hit);
+            Assert.GreaterOrEqual(hits, 2);
+            Assert.AreEqual(1, kills);
+        }
+
+        [UnityTest]
+        public IEnumerator Melee_hit_is_reported_too()
+        {
+            _target.transform.position = new Vector3(0f, 1f, 1.5f);
+            Physics.SyncTransforms();
+            Arm();
+            int hits = 0;
+            _weapon.HitTarget += (target, killed) => hits++;
+            yield return null;
+            _weapon.RequestMelee();
+            Assert.AreEqual(1, hits);
+        }
     }
 }

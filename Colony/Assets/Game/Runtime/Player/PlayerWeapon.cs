@@ -27,6 +27,7 @@ namespace Colony.Game
 
         public event Action Fired;
         public event Action<Vector3> Impact;   // 맞은 지점
+        public event Action<Damageable, bool> HitTarget;   // 살아 있는 대상을 맞혔을 때. bool은 이번 공격으로 죽었는지
 
         public void Init(WeaponTuning tuning, Camera aimCamera)
         {
@@ -73,7 +74,7 @@ namespace Colony.Game
                 nearest = candidate;
                 nearestDistance = distance;
             }
-            if (nearest != null) nearest.ApplyDamage(_tuning.meleeDamage);
+            HitIfAlive(nearest, _tuning.meleeDamage);
         }
 
         void Update()
@@ -127,8 +128,14 @@ namespace Colony.Game
 
             ShowImpactMarker(hit.point);
             Impact?.Invoke(hit.point);
-            var target = hit.collider.GetComponentInParent<Damageable>();
-            if (target != null) target.ApplyDamage(_tuning.damage);
+            HitIfAlive(hit.collider.GetComponentInParent<Damageable>(), _tuning.damage);
+        }
+
+        void HitIfAlive(Damageable target, int damage)
+        {
+            if (target == null || target.Health == null || target.Health.IsDead) return;
+            target.ApplyDamage(damage);
+            HitTarget?.Invoke(target, target.Health.IsDead);
         }
 
         // 회색 상자 단계의 임시 표시: 맞은 자리에 작은 흰 공을 잠깐 띄운다.

@@ -10,16 +10,20 @@ namespace Colony.Game
     {
         [SerializeField] PlayerTuning tuning;
         [SerializeField] WeaponTuning weaponTuning;
+        [SerializeField] FeelTuning feel;
         [SerializeField] Transform cameraPivot;
 
         PlayerControls _controls;
         PlayerLook _look;
+        ViewKick _view;
+        MuzzleFlash _muzzle;
         bool _controlEnabled = true;
 
         public PlayerMotor Motor { get; private set; }
         public PlayerWeapon Weapon { get; private set; }
         public Damageable Body { get; private set; }
         public bool ControlEnabled => _controlEnabled;
+        public FeelTuning Feel => feel;
 
         void Awake()
         {
@@ -30,7 +34,15 @@ namespace Colony.Game
             Body = GetComponent<Damageable>();
             Body.Init(tuning.maxHealth);
             Weapon = GetComponent<PlayerWeapon>();
-            Weapon.Init(weaponTuning, cameraPivot.GetComponent<Camera>());
+            var aimCamera = cameraPivot.GetComponentInChildren<Camera>();
+            Weapon.Init(weaponTuning, aimCamera);
+
+            _view = cameraPivot.GetComponentInChildren<ViewKick>();
+            if (_view != null) _view.Init(feel, aimCamera, Motor);
+            _muzzle = GetComponentInChildren<MuzzleFlash>(true);
+            if (_muzzle != null) _muzzle.Init(feel);
+            Weapon.Fired += OnFired;
+            Body.Damaged += OnDamaged;
             _controls = new PlayerControls();
         }
 
@@ -49,6 +61,17 @@ namespace Colony.Game
         void OnDestroy()
         {
             _controls.Dispose();
+        }
+
+        void OnFired()
+        {
+            if (_view != null) _view.Kick();
+            if (_muzzle != null) _muzzle.Flash();
+        }
+
+        void OnDamaged(int amount)
+        {
+            if (_view != null) _view.Shake();
         }
 
         public void SetControlEnabled(bool enabled)

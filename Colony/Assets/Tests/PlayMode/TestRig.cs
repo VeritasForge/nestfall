@@ -21,12 +21,16 @@ namespace Colony.Game.Tests
             var pivot = new GameObject("CameraPivot");
             pivot.transform.SetParent(body.transform, false);
             pivot.transform.localPosition = new Vector3(0f, 1.6f, 0f);
-            pivot.AddComponent<Camera>();
+            var view = new GameObject("View");
+            view.transform.SetParent(pivot.transform, false);
+            view.AddComponent<Camera>();
+            view.AddComponent<ViewKick>();
 
             var player = body.AddComponent<Player>();
             SetField(player, "tuning", ScriptableObject.CreateInstance<PlayerTuning>());
             SetField(player, "weaponTuning", ScriptableObject.CreateInstance<WeaponTuning>());
             SetField(player, "cameraPivot", pivot.transform);
+            SetField(player, "feel", ScriptableObject.CreateInstance<FeelTuning>());
             body.SetActive(true);
             return player;
         }
@@ -47,7 +51,7 @@ namespace Colony.Game.Tests
             return floor;
         }
 
-        static void SetField(object target, string name, object value)
+        public static void SetField(object target, string name, object value)
         {
             target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(target, value);
         }

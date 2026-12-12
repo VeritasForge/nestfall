@@ -1,3 +1,4 @@
+using System;
 using Colony.Core;
 using UnityEngine;
 
@@ -10,6 +11,7 @@ namespace Colony.Game
         [SerializeField] bool destroyOnDeath;
 
         public Health Health { get; private set; }
+        public event Action<int> Damaged;   // 실제로 깎인 양
 
         void Awake()
         {
@@ -20,11 +22,17 @@ namespace Colony.Game
         {
             Health = new Health(maxHealth);
             Health.Died += OnDied;
+            Health.Damaged += OnDamaged;
         }
 
         public void ApplyDamage(int amount)
         {
             Health?.Damage(amount);
+        }
+
+        void OnDamaged(int amount)
+        {
+            Damaged?.Invoke(amount);
         }
 
         void OnDied()

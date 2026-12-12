@@ -16,6 +16,9 @@ public static class ArenaBuilder
     const string PlayerTuningPath = "Assets/Game/Tuning/Player.asset";
     const string PlayerPrefabPath = "Assets/Game/Prefabs/Player.prefab";
     const string RifleTuningPath = "Assets/Game/Tuning/Rifle.asset";
+    const string FeelTuningPath = "Assets/Game/Tuning/Feel.asset";
+    const string GunMaterialPath = "Assets/Game/Materials/Gun.mat";
+    const string MuzzleGlowMaterialPath = "Assets/Game/Materials/MuzzleGlow.mat";
     const string ChargerTuningPath = "Assets/Game/Tuning/Charger.asset";
     const string ChargerPrefabPath = "Assets/Game/Prefabs/Charger.prefab";
     const string ChargerMaterialPath = "Assets/Game/Materials/Charger.mat";
@@ -64,6 +67,8 @@ public static class ArenaBuilder
     {
         var tuning = LoadOrCreate<PlayerTuning>(PlayerTuningPath);
         var rifle = LoadOrCreate<WeaponTuning>(RifleTuningPath);
+        var feel = LoadOrCreate<FeelTuning>(FeelTuningPath);
+        // 플레이어를 다시 만들면 게임 흐름과 화면 표시의 연결이 끊기므로 BuildGame, BuildHud도 다시 실행한다(BuildAll 참고).
         int playerLayer = EnsureLayer(PlayerLayer);
         EnsureLayer(EnemyLayer);
 
@@ -83,18 +88,24 @@ public static class ArenaBuilder
         var player = body.AddComponent<Player>();
         body.layer = playerLayer;
 
+        // CameraPivot은 마우스 시점(상하)을, 그 아래 View는 반동·흔들림을 맡는다.
         var pivot = new GameObject("CameraPivot");
         pivot.transform.SetParent(body.transform, false);
         pivot.transform.localPosition = new Vector3(0f, 1.6f, 0f);
-        pivot.tag = "MainCamera";
-        var camera = pivot.AddComponent<Camera>();
+        var view = new GameObject("View");
+        view.transform.SetParent(pivot.transform, false);
+        view.tag = "MainCamera";
+        var camera = view.AddComponent<Camera>();
         camera.nearClipPlane = 0.05f;
         camera.fieldOfView = 80f;
-        pivot.AddComponent<AudioListener>();
+        view.AddComponent<AudioListener>();
+        view.AddComponent<ViewKick>();
+        BuildGun(view.transform);
 
         var so = new SerializedObject(player);
         so.FindProperty("tuning").objectReferenceValue = tuning;
         so.FindProperty("weaponTuning").objectReferenceValue = rifle;
+        so.FindProperty("feel").objectReferenceValue = feel;
         so.FindProperty("cameraPivot").objectReferenceValue = pivot.transform;
         so.ApplyModifiedPropertiesWithoutUndo();
 
@@ -108,6 +119,56 @@ public static class ArenaBuilder
         body.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, -8f), Quaternion.identity);
 
         return Save("Player prefab: " + PlayerPrefabPath);
+    }
+
+    // 화면 오른쪽 아래에 보이는 회색 상자 총. 쏠 때 총구에 작은 노란 공이 잠깐 켜진다.
+    // 크기와 거리를 함께 절반으로 줄여(화면에는 같게 보인다) 총 끝이 플레이어 몸 반지름(0.4m) 안에 들어오게 했다.
+    // 그래서 벽에 붙어도 총이 벽 속으로 파고들어 보이지 않는다.
+    static void BuildGun(Transform view)
+    {
+        var gunMaterial = ColoredMaterial(GunMaterialPath, new Color(0.22f, 0.23f, 0.25f));
+        var glowMaterial = UnlitMaterial(MuzzleGlowMaterialPath, new Color(1f, 0.85f, 0.45f));
+
+        var gun = new GameObject("Gun").transform;
+        gun.SetParent(view, false);
+        gun.localPosition = new Vector3(0.11f, -0.1f, 0.19f);
+        gun.localScale = Vector3.one * 0.5f;
+        GunPart(gun, "Body", new Vector3(0f, 0f, 0f), new Vector3(0.07f, 0.09f, 0.32f), 0f, gunMaterial);
+        GunPart(gun, "Barrel", new Vector3(0f, 0.02f, 0.25f), new Vector3(0.035f, 0.035f, 0.2f), 0f, gunMaterial);
+        GunPart(gun, "Grip", new Vector3(0f, -0.09f, -0.08f), new Vector3(0.05f, 0.12f, 0.06f), 15f, gunMaterial);
+
+        var muzzle = new GameObject("Muzzle");
+        muzzle.transform.SetParent(gun, false);
+        muzzle.transform.localPosition = new Vector3(0f, 0.02f, 0.37f);
+
+        // 빛(Light)은 넣지 않았다. 총구에 두면 벽에 붙어 쏠 때 화면 가운데가 하얗게 날아가고 연사하면 화면 전체가
+        // 초당 10번 번쩍이며(빛에 민감한 사람에게 위험한 빠르기), 눈 근처에 두면 총 옆면이 하얗게 번쩍인다.
+        // 빛이 총을 비추지 않게 하는 렌더링 설정과 함께 4단계(겉모습)에서 다시 다룬다.
+        var glow = GunPart(muzzle.transform, "Glow", Vector3.zero, Vector3.one * 0.08f, 0f, glowMaterial, PrimitiveType.Sphere);
+        glow.SetActive(false);
+
+        var flash = muzzle.AddComponent<MuzzleFlash>();
+        var so = new SerializedObject(flash);
+        so.FindProperty("glow").objectReferenceValue = glow;
+        so.FindProperty("gun").objectReferenceValue = gun;
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    static GameObject GunPart(Transform parent, string name, Vector3 position, Vector3 scale, float pitch,
+        Material material, PrimitiveType shape = PrimitiveType.Cube)
+    {
+        var part = GameObject.CreatePrimitive(shape);
+        part.name = name;
+        Object.DestroyImmediate(part.GetComponent<Collider>());
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = position;
+        part.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        part.transform.localScale = scale;
+        var renderer = part.GetComponent<Renderer>();
+        renderer.sharedMaterial = material;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
+        return part;
     }
 
     // 적이 다닐 수 있는 영역(길 찾기 지도)을 방의 충돌체로부터 구워 자산으로 저장한다.
@@ -181,6 +242,19 @@ public static class ArenaBuilder
         Object.DestroyImmediate(box);
         AssetDatabase.SaveAssets();
         return "AmmoPickup prefab: " + AmmoPickupPrefabPath;
+    }
+
+    // 장면 전체를 처음부터 다시 만든다. 순서가 중요하다(플레이어와 웨이브가 있어야 게임 흐름과 화면 표시를 연결할 수 있다).
+    public static string BuildAll()
+    {
+        BuildRoom();
+        BakeNavMesh();
+        BuildPlayer();
+        BuildChargerPrefab();
+        BuildAmmoPickupPrefab();
+        BuildHudFont();
+        BuildGame();
+        return BuildHud();
     }
 
     // 한 판의 흐름을 맡는 오브젝트와 웨이브. 출현 지점은 방의 네 구석이다.
@@ -259,6 +333,18 @@ public static class ArenaBuilder
         loopSo.FindProperty("hud").objectReferenceValue = hud;
         loopSo.ApplyModifiedPropertiesWithoutUndo();
         return Save("Hud ready");
+    }
+
+    static Material UnlitMaterial(string path, Color color)
+    {
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material != null) return material;
+        var shader = Shader.Find("Universal Render Pipeline/Unlit");
+        if (shader == null) throw new System.InvalidOperationException("URP Unlit 셰이더를 찾지 못했다");
+        EnsureFolder(path.Substring(0, path.LastIndexOf('/')));
+        material = new Material(shader) { color = color };
+        AssetDatabase.CreateAsset(material, path);
+        return material;
     }
 
     static Material ColoredMaterial(string path, Color color)

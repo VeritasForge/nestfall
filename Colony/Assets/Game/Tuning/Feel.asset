@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: efa11c72e26ff40dcae59512456c2fb3, type: 3}
+  m_Name: Feel
+  m_EditorClassIdentifier: Colony.Game::Colony.Game.FeelTuning
+  recoilDegrees: 0.8
+  recoilReturnSeconds: 0.12
+  muzzleFlashSeconds: 0.05
+  gunKickDistance: 0.02
+  damageShakeDegrees: 1.2
+  damageShakeSeconds: 0.2
+  dashFovBoost: 10
+  hitFlashSeconds: 0.06
+  knockbackDistance: 0.3
+  debrisPieces: 8
+  debrisSpeed: 4
+  debrisSeconds: 1.2
+  hitMarkerSeconds: 0.12
+  damageVignetteAlpha: 0.45
+  damageVignetteSeconds: 0.4
