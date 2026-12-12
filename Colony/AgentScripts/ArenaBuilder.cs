@@ -29,6 +29,7 @@ public static class ArenaBuilder
     const string AmmoPickupMaterialPath = "Assets/Game/Materials/AmmoPickup.mat";
     const string HudFontSourcePath = "Assets/Game/Fonts/NotoSansKR-Bold.otf";
     const string HudFontAssetPath = "Assets/Game/Fonts/NotoSansKR-Bold SDF.asset";
+    const string TmpSettingsPath = "Assets/TextMesh Pro/Resources/TMP Settings.asset";
     const string PlayerLayer = "Player";
     const string EnemyLayer = "Enemy";
 
@@ -313,11 +314,12 @@ public static class ArenaBuilder
         return Save("Game, Waves, " + points.Length + " spawn points ready");
     }
 
-    // 한글 글꼴로 TextMesh Pro 글꼴 자산을 만든다. 쓰이는 글자가 생길 때마다 글자 그림을 스스로 추가하는 방식이다.
+    // 한글 글꼴로 TextMesh Pro 글꼴 자산을 만들고 프로젝트의 기본 글꼴로 정한다.
+    // 쓰이는 글자가 생길 때마다 글자 그림을 스스로 추가하는 방식이다.
     public static string BuildHudFont()
     {
         var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(HudFontAssetPath);
-        if (existing != null) return "Font asset exists: " + HudFontAssetPath;
+        if (existing != null) return SetDefaultFont(existing);
         var source = AssetDatabase.LoadAssetAtPath<Font>(HudFontSourcePath);
         if (source == null) throw new System.InvalidOperationException("글꼴 파일이 없다: " + HudFontSourcePath);
 
@@ -330,7 +332,18 @@ public static class ArenaBuilder
         fontAsset.material.name = "NotoSansKR-Bold Material";
         AssetDatabase.AddObjectToAsset(fontAsset.material, fontAsset);
         AssetDatabase.SaveAssets();
-        return "Font asset: " + HudFontAssetPath;
+        return SetDefaultFont(fontAsset);
+    }
+
+    // 글꼴을 지정하지 않은 모든 TextMesh Pro 글자(검사에서 만드는 화면 표시 포함)가 이 글꼴을 쓴다.
+    static string SetDefaultFont(TMP_FontAsset fontAsset)
+    {
+        var settings = AssetDatabase.LoadAssetAtPath<TMP_Settings>(TmpSettingsPath);
+        var so = new SerializedObject(settings);
+        so.FindProperty("m_defaultFontAsset").objectReferenceValue = fontAsset;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        AssetDatabase.SaveAssets();
+        return "Default font: " + HudFontAssetPath;
     }
 
     // 전투 중 화면 표시. 게임 흐름이 시작될 때 플레이어와 웨이브에 연결된다.
@@ -339,9 +352,6 @@ public static class ArenaBuilder
         var old = GameObject.Find("Hud");
         if (old != null) Object.DestroyImmediate(old);
         var hud = new GameObject("Hud").AddComponent<Hud>();
-        var hudSo = new SerializedObject(hud);
-        hudSo.FindProperty("font").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(HudFontAssetPath);
-        hudSo.ApplyModifiedPropertiesWithoutUndo();
 
         var loop = Object.FindAnyObjectByType<GameLoop>();
         var loopSo = new SerializedObject(loop);

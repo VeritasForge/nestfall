@@ -7,6 +7,7 @@ namespace Colony.Game
     // 전투 중 화면 표시: 웨이브, 조준점, 대시, 체력, 무기와 탄약, 전사 안내,
     // 그리고 손맛 효과인 명중 표시(조준점 둘레의 X)와 피격 시 붉어지는 화면 가장자리.
     // 화면 요소는 프리팹 없이 코드로 만든다. 기준 해상도는 1920×1080이다.
+    // 글꼴은 프로젝트의 TextMesh Pro 기본 글꼴(한글 글꼴로 설정됨)을 쓴다.
     public sealed class Hud : MonoBehaviour
     {
         const string WeaponName = "소총";
@@ -25,8 +26,6 @@ namespace Colony.Game
         static readonly Color KillMarkerColor = new Color(1f, 0.3f, 0.25f);
         static readonly Color VignetteColor = new Color(0.85f, 0.05f, 0.02f);
         const float KillMarkerScale = 1.4f;
-
-        [SerializeField] TMP_FontAsset font;
 
         Player _player;
         WaveSpawner _waves;
@@ -317,7 +316,6 @@ namespace Colony.Game
             float fontSize, TextAlignmentOptions alignment, Color color)
         {
             var text = Rect(name, parent, anchor, pivot, position, size).gameObject.AddComponent<TextMeshProUGUI>();
-            if (font != null) text.font = font;
             text.fontSize = fontSize;
             text.alignment = alignment;
             text.color = color;

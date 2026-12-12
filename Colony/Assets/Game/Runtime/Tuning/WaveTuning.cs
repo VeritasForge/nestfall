@@ -11,5 +11,7 @@ namespace Colony.Game
         public int maxAlive = 20;
         public float secondsBetweenWaves = 3f;
         public float spawnInterval = 0.3f;
+        [Tooltip("플레이어에게서 이 거리(m) 안의 출현 지점은 쓰지 않는다. 모든 지점이 가까우면 가장 먼 곳을 쓴다.")]
+        public float minSpawnDistance = 8f;
     }
 }

@@ -17,3 +17,4 @@ MonoBehaviour:
   maxAlive: 20
   secondsBetweenWaves: 3
   spawnInterval: 0.3
+  minSpawnDistance: 8

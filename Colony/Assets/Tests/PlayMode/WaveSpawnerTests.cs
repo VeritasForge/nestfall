@@ -204,5 +204,41 @@ namespace Colony.Game.Tests
             yield return new WaitForSeconds(0.6f);
             Assert.AreEqual(aliveAtDeath, _spawner.Alive);   // 전사한 뒤에는 더 나오지 않는다
         }
+
+        void MovePlayer(Vector3 position)
+        {
+            var controller = _player.GetComponent<CharacterController>();
+            controller.enabled = false;
+            _player.transform.position = position;
+            controller.enabled = true;
+        }
+
+        [UnityTest]
+        public IEnumerator Spawn_points_close_to_the_player_are_skipped()
+        {
+            MovePlayer(new Vector3(0f, 0.1f, 10f));          // Spawn A(0, 0, 12)에서 2m, Spawn B(12, 0, 0)에서 약 15.6m
+            _waves.firstWaveCount = 3;
+            _waves.minSpawnDistance = 8f;
+            _spawner.Begin(_player.Body, _player.Weapon);
+            yield return new WaitForSeconds(0.3f);
+            var spawned = Spawned();
+            Assert.AreEqual(3, spawned.Count);
+            foreach (var charger in spawned)
+                Assert.Greater(Vector3.Distance(charger.transform.position, _player.transform.position), 8f);
+        }
+
+        [UnityTest]
+        public IEnumerator When_every_point_is_close_the_farthest_one_is_used()
+        {
+            _waves.firstWaveCount = 2;
+            _waves.minSpawnDistance = 100f;                   // 모든 지점이 가깝다
+            MovePlayer(new Vector3(0f, 0.1f, 2f));           // A까지 10m, B까지 약 12.2m → B가 가장 멀다
+            _spawner.Begin(_player.Body, _player.Weapon);
+            yield return new WaitForSeconds(0.3f);
+            var spawned = Spawned();
+            Assert.AreEqual(2, spawned.Count);
+            foreach (var charger in spawned)
+                Assert.Less(Vector3.Distance(charger.transform.position, new Vector3(12f, 0f, 0f)), 1.5f);
+        }
     }
 }

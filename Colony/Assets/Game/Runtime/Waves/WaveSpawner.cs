@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Colony.Core;
 using UnityEngine;
 
@@ -22,6 +23,7 @@ namespace Colony.Game
         int _spawnedThisWave;
         float _spawnTimer;
         float _pauseTimer;
+        readonly List<Transform> _candidates = new List<Transform>();
 
         public int Wave { get; private set; }     // 1부터
         public int Alive { get; private set; }
@@ -78,7 +80,7 @@ namespace Colony.Game
 
         void SpawnOne()
         {
-            Transform point = SpawnPointByDistance(_spawnedThisWave);
+            Transform point = PickSpawnPoint(_spawnedThisWave);
             // 만든 적과 탄약은 이 오브젝트 아래에 모아 둔다.
             EnemyCharger enemy = Instantiate(chargerPrefab, point.position, point.rotation, transform);
             enemy.Init(enemyTuning, _target);
@@ -88,14 +90,29 @@ namespace Colony.Game
             _spawnedThisWave++;
         }
 
-        // 표적에게서 먼 출현 지점부터 차례로 돌아가며 쓴다.
-        Transform SpawnPointByDistance(int order)
+        // 표적에게서 minSpawnDistance보다 먼 출현 지점을, 먼 곳부터 차례로 돌아가며 쓴다.
+        // 그런 지점이 없으면 가장 먼 곳을 쓴다(구석에 선 플레이어 바로 옆에서 적이 나오지 않게).
+        Transform PickSpawnPoint(int order)
         {
-            var sorted = (Transform[])spawnPoints.Clone();
             Vector3 origin = _target.transform.position;
-            Array.Sort(sorted, (a, b) =>
+            float minSqr = tuning.minSpawnDistance * tuning.minSpawnDistance;
+            Transform farthest = null;
+            float farthestSqr = -1f;
+            _candidates.Clear();
+            foreach (var point in spawnPoints)
+            {
+                float sqr = (point.position - origin).sqrMagnitude;
+                if (sqr > farthestSqr)
+                {
+                    farthestSqr = sqr;
+                    farthest = point;
+                }
+                if (sqr >= minSqr) _candidates.Add(point);
+            }
+            if (_candidates.Count == 0) return farthest;
+            _candidates.Sort((a, b) =>
                 (b.position - origin).sqrMagnitude.CompareTo((a.position - origin).sqrMagnitude));
-            return sorted[order % sorted.Length];
+            return _candidates[order % _candidates.Count];
         }
 
         void OnEnemyDied(EnemyCharger enemy)

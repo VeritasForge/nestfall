@@ -17,5 +17,5 @@ MonoBehaviour:
   contactDamage: 10
   attackInterval: 0.8
   attackRange: 1.6
-  ammoDropChance: 0.5
-  ammoDropAmount: 12
+  ammoDropChance: 0.4
+  ammoDropAmount: 8
