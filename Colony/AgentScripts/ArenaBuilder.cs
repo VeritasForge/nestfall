@@ -1,9 +1,11 @@
 using Colony.Game;
+using TMPro;
 using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.TextCore.LowLevel;
 
 // 장면을 코드로 만드는 도구. Assets 밖에 두어 게임에 포함되지 않는다.
 // 실행: unity command script run --file AgentScripts/ArenaBuilder.cs --entry ArenaBuilder.<이름>
@@ -21,6 +23,8 @@ public static class ArenaBuilder
     const string WaveTuningPath = "Assets/Game/Tuning/Waves.asset";
     const string AmmoPickupPrefabPath = "Assets/Game/Prefabs/AmmoPickup.prefab";
     const string AmmoPickupMaterialPath = "Assets/Game/Materials/AmmoPickup.mat";
+    const string HudFontSourcePath = "Assets/Game/Fonts/NotoSansKR-Bold.otf";
+    const string HudFontAssetPath = "Assets/Game/Fonts/NotoSansKR-Bold SDF.asset";
     const string PlayerLayer = "Player";
     const string EnemyLayer = "Enemy";
 
@@ -218,6 +222,43 @@ public static class ArenaBuilder
         so.FindProperty("waves").objectReferenceValue = spawner;
         so.ApplyModifiedPropertiesWithoutUndo();
         return Save("Game, Waves, " + points.Length + " spawn points ready");
+    }
+
+    // 한글 글꼴로 TextMesh Pro 글꼴 자산을 만든다. 쓰이는 글자가 생길 때마다 글자 그림을 스스로 추가하는 방식이다.
+    public static string BuildHudFont()
+    {
+        var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(HudFontAssetPath);
+        if (existing != null) return "Font asset exists: " + HudFontAssetPath;
+        var source = AssetDatabase.LoadAssetAtPath<Font>(HudFontSourcePath);
+        if (source == null) throw new System.InvalidOperationException("글꼴 파일이 없다: " + HudFontSourcePath);
+
+        var fontAsset = TMP_FontAsset.CreateFontAsset(source, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024,
+            AtlasPopulationMode.Dynamic, true);
+        if (fontAsset == null) throw new System.InvalidOperationException("글꼴 자산을 만들지 못했다");
+        AssetDatabase.CreateAsset(fontAsset, HudFontAssetPath);
+        fontAsset.atlasTextures[0].name = "NotoSansKR-Bold Atlas";
+        AssetDatabase.AddObjectToAsset(fontAsset.atlasTextures[0], fontAsset);
+        fontAsset.material.name = "NotoSansKR-Bold Material";
+        AssetDatabase.AddObjectToAsset(fontAsset.material, fontAsset);
+        AssetDatabase.SaveAssets();
+        return "Font asset: " + HudFontAssetPath;
+    }
+
+    // 전투 중 화면 표시. 게임 흐름이 시작될 때 플레이어와 웨이브에 연결된다.
+    public static string BuildHud()
+    {
+        var old = GameObject.Find("Hud");
+        if (old != null) Object.DestroyImmediate(old);
+        var hud = new GameObject("Hud").AddComponent<Hud>();
+        var hudSo = new SerializedObject(hud);
+        hudSo.FindProperty("font").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(HudFontAssetPath);
+        hudSo.ApplyModifiedPropertiesWithoutUndo();
+
+        var loop = Object.FindAnyObjectByType<GameLoop>();
+        var loopSo = new SerializedObject(loop);
+        loopSo.FindProperty("hud").objectReferenceValue = hud;
+        loopSo.ApplyModifiedPropertiesWithoutUndo();
+        return Save("Hud ready");
     }
 
     static Material ColoredMaterial(string path, Color color)

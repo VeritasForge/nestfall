@@ -1,0 +1,269 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Colony.Game
+{
+    // 전투 중 화면 표시: 웨이브, 조준점, 대시, 체력, 무기와 탄약, 전사 안내.
+    // 화면 요소는 프리팹 없이 코드로 만든다. 기준 해상도는 1920×1080이다.
+    public sealed class Hud : MonoBehaviour
+    {
+        const string WeaponName = "소총";
+        const string HealthLabel = "체력";
+        const string ReloadingLabel = "재장전 중";
+        const string WaveFormat = "웨이브 {0}";
+        const string DeathMessage = "전사 — 다음 대원 투입 준비 중";
+
+        const float SpentPipAlpha = 0.25f;
+        static readonly Vector2 ReferenceResolution = new Vector2(1920f, 1080f);
+        static readonly Color TextColor = new Color(1f, 1f, 1f, 0.95f);
+        static readonly Color DimTextColor = new Color(1f, 1f, 1f, 0.7f);
+        static readonly Color HealthColor = new Color(1f, 0.42f, 0.29f);
+        static readonly Color PlateColor = new Color(0f, 0f, 0f, 0.45f);
+        static readonly Color BarBackColor = new Color(0f, 0f, 0f, 0.55f);
+
+        [SerializeField] TMP_FontAsset font;
+
+        Player _player;
+        WaveSpawner _waves;
+        GameLoop _loop;
+
+        GameObject _wavePlate;
+        TMP_Text _wave;
+        TMP_Text _healthValue;
+        TMP_Text _weaponName;
+        TMP_Text _magazine;
+        TMP_Text _reserve;
+        TMP_Text _death;
+        GameObject _deathPanel;
+        GameObject _aim;
+        RectTransform _healthFill;
+        RectTransform _dashRow;
+        Image[] _dashPips = new Image[0];
+
+        // 값이 바뀔 때만 글자를 다시 만든다.
+        int _shownHealth = -1;
+        int _shownMagazine = -1;
+        int _shownReserve = -1;
+        int _shownWave = -1;
+        bool _shownReloading;
+
+        public string WaveText => _wave.text;
+        public string HealthText => _healthValue.text;
+        public float HealthFill => _healthFill.anchorMax.x;
+        public string WeaponNameText => _weaponName.text;
+        public string MagazineText => _magazine.text;
+        public string ReserveText => _reserve.text;
+        public int DashPipCount => _dashPips.Length;
+        public int DashPipsLit { get; private set; }
+        public bool DeathMessageVisible => _deathPanel.activeSelf;
+        public bool AimVisible => _aim.activeSelf;
+        public string DeathMessageText => _death.text;
+
+        void Awake()
+        {
+            Build();
+        }
+
+        public void Bind(Player player, WaveSpawner waves, GameLoop loop)
+        {
+            Build();
+            _player = player;
+            _waves = waves;
+            _loop = loop;
+            _wavePlate.SetActive(waves != null);
+            BuildDashPips(player.Motor.Dash.Max);
+            Refresh();
+        }
+
+        void Update()
+        {
+            if (_player != null) Refresh();
+        }
+
+        void Refresh()
+        {
+            var health = _player.Body.Health;
+            if (health.Current != _shownHealth)
+            {
+                _shownHealth = health.Current;
+                _healthValue.text = health.Current.ToString();
+                _healthFill.anchorMax = new Vector2(Mathf.Clamp01((float)health.Current / health.Max), 1f);
+            }
+
+            var weapon = _player.Weapon;
+            if (weapon.Ammo.Loaded != _shownMagazine)
+            {
+                _shownMagazine = weapon.Ammo.Loaded;
+                _magazine.text = weapon.Ammo.Loaded.ToString();
+            }
+            if (weapon.IsReloading != _shownReloading || weapon.Ammo.Reserve != _shownReserve)
+            {
+                _shownReloading = weapon.IsReloading;
+                _shownReserve = weapon.Ammo.Reserve;
+                _reserve.text = weapon.IsReloading ? ReloadingLabel : "/ " + weapon.Ammo.Reserve;
+            }
+
+            int available = _player.Motor.Dash.Available;
+            if (available != DashPipsLit)
+            {
+                DashPipsLit = available;
+                for (int i = 0; i < _dashPips.Length; i++)
+                {
+                    Color color = TextColor;
+                    if (i >= available) color.a = SpentPipAlpha;
+                    _dashPips[i].color = color;
+                }
+            }
+
+            if (_waves != null && _waves.Wave != _shownWave)
+            {
+                _shownWave = _waves.Wave;
+                _wave.text = string.Format(WaveFormat, _waves.Wave);
+            }
+
+            bool dead = _loop != null && _loop.IsOver;
+            if (_deathPanel.activeSelf != dead)
+            {
+                _deathPanel.SetActive(dead);
+                _aim.SetActive(!dead);   // 조준점과 대시 막대가 안내 문구와 겹치지 않게 숨긴다
+            }
+        }
+
+        void Build()
+        {
+            if (_wave != null) return;
+
+            var canvasObject = new GameObject("HudCanvas", typeof(Canvas), typeof(CanvasScaler));
+            canvasObject.transform.SetParent(transform, false);
+            var canvas = canvasObject.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvasObject.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = ReferenceResolution;
+            scaler.matchWidthOrHeight = 0.5f;
+            Transform root = canvasObject.transform;
+
+            var topCenter = new Vector2(0.5f, 1f);
+            var center = new Vector2(0.5f, 0.5f);
+            var bottomLeft = Vector2.zero;
+            var bottomRight = new Vector2(1f, 0f);
+
+            // 위 가운데: 웨이브. 하늘처럼 밝은 배경 위에서도 읽히게 받침 판을 깐다.
+            var wavePlate = Box("WavePlate", root, topCenter, topCenter, new Vector2(0f, -28f), new Vector2(240f, 72f), PlateColor);
+            _wavePlate = wavePlate.gameObject;
+            _wave = Label("Wave", wavePlate.transform, center, center, Vector2.zero, new Vector2(240f, 56f),
+                40f, TextAlignmentOptions.Center, TextColor);
+
+            // 한가운데: 조준점과 대시. 전사하면 함께 숨긴다.
+            var aim = Rect("Aim", root, center, center, Vector2.zero, new Vector2(200f, 100f));
+            _aim = aim.gameObject;
+            var crosshair = Box("Crosshair", aim, center, center, Vector2.zero, new Vector2(28f, 28f), TextColor);
+            crosshair.sprite = RingSprite(64, 0.16f);
+            _dashRow = Rect("DashRow", aim, center, center, new Vector2(0f, -34f), new Vector2(200f, 6f));
+
+            // 왼쪽 아래: 체력
+            Box("HealthPlate", root, bottomLeft, bottomLeft, new Vector2(40f, 40f), new Vector2(460f, 120f), PlateColor);
+            Label("HealthLabel", root, bottomLeft, bottomLeft, new Vector2(60f, 100f), new Vector2(200f, 44f),
+                32f, TextAlignmentOptions.Left, TextColor).text = HealthLabel;
+            _healthValue = Label("HealthValue", root, bottomLeft, bottomLeft, new Vector2(60f, 100f),
+                new Vector2(420f, 44f), 32f, TextAlignmentOptions.Right, TextColor);
+            var barBack = Box("HealthBar", root, bottomLeft, bottomLeft, new Vector2(60f, 64f), new Vector2(420f, 24f), BarBackColor);
+            var fill = Box("Fill", barBack.transform, bottomLeft, bottomLeft, Vector2.zero, Vector2.zero, HealthColor);
+            _healthFill = fill.rectTransform;
+            _healthFill.anchorMin = Vector2.zero;
+            _healthFill.anchorMax = Vector2.one;
+            _healthFill.offsetMin = Vector2.zero;
+            _healthFill.offsetMax = Vector2.zero;
+
+            // 오른쪽 아래: 무기와 탄약
+            Box("AmmoPlate", root, bottomRight, bottomRight, new Vector2(-40f, 40f), new Vector2(300f, 200f), PlateColor);
+            _weaponName = Label("WeaponName", root, bottomRight, bottomRight, new Vector2(-60f, 186f),
+                new Vector2(260f, 44f), 32f, TextAlignmentOptions.Right, TextColor);
+            _weaponName.text = WeaponName;
+            _magazine = Label("Magazine", root, bottomRight, bottomRight, new Vector2(-60f, 86f),
+                new Vector2(260f, 104f), 96f, TextAlignmentOptions.Right, TextColor);
+            _reserve = Label("Reserve", root, bottomRight, bottomRight, new Vector2(-60f, 50f),
+                new Vector2(260f, 40f), 30f, TextAlignmentOptions.Right, DimTextColor);
+
+            // 가운데 띠: 전사 안내 (전사했을 때만 보인다)
+            var band = Box("DeathBand", root, center, center, Vector2.zero, new Vector2(0f, 140f), new Color(0f, 0f, 0f, 0.6f));
+            band.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+            band.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+            _deathPanel = band.gameObject;
+            _death = Label("DeathMessage", band.transform, center, center, Vector2.zero, new Vector2(1600f, 100f),
+                56f, TextAlignmentOptions.Center, TextColor);
+            _death.text = DeathMessage;
+            _deathPanel.SetActive(false);
+        }
+
+        void BuildDashPips(int count)
+        {
+            foreach (var old in _dashPips) Destroy(old.gameObject);
+            const float width = 44f, spacing = 8f;
+            _dashPips = new Image[count];
+            float total = count * width + (count - 1) * spacing;
+            var middleLeft = new Vector2(0.5f, 0.5f);
+            for (int i = 0; i < count; i++)
+            {
+                float x = -total * 0.5f + width * 0.5f + i * (width + spacing);
+                _dashPips[i] = Box("Pip" + (i + 1), _dashRow, middleLeft, middleLeft, new Vector2(x, 0f),
+                    new Vector2(width, 6f), TextColor);
+            }
+            DashPipsLit = -1;
+        }
+
+        static RectTransform Rect(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
+        {
+            var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+            rect.SetParent(parent, false);
+            rect.anchorMin = anchor;
+            rect.anchorMax = anchor;
+            rect.pivot = pivot;
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+            return rect;
+        }
+
+        static Image Box(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size, Color color)
+        {
+            var image = Rect(name, parent, anchor, pivot, position, size).gameObject.AddComponent<Image>();
+            image.color = color;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        TMP_Text Label(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size,
+            float fontSize, TextAlignmentOptions alignment, Color color)
+        {
+            var text = Rect(name, parent, anchor, pivot, position, size).gameObject.AddComponent<TextMeshProUGUI>();
+            if (font != null) text.font = font;
+            text.fontSize = fontSize;
+            text.alignment = alignment;
+            text.color = color;
+            text.raycastTarget = false;
+            return text;
+        }
+
+        // 조준점으로 쓰는 고리 모양 그림을 만든다. thickness는 반지름에 대한 선 굵기의 비율이다.
+        static Sprite RingSprite(int size, float thickness)
+        {
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var pixels = new Color32[size * size];
+            float radius = size * 0.5f;
+            float inner = radius * (1f - thickness);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float distance = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(radius, radius));
+                    float alpha = Mathf.Clamp01(radius - distance) * Mathf.Clamp01(distance - inner);
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            return Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), size);
+        }
+    }
+}

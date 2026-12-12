@@ -3,7 +3,9 @@
     "rootNamespace": "Colony.Game",
     "references": [
         "Colony.Core",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
     ],
     "autoReferenced": true
 }

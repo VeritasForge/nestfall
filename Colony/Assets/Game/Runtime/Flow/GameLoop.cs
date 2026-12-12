@@ -12,6 +12,7 @@ namespace Colony.Game
 
         [SerializeField] Player player;
         [SerializeField] WaveSpawner waves;
+        [SerializeField] Hud hud;
 
         bool _begun;
         float _restartAt;
@@ -31,16 +32,18 @@ namespace Colony.Game
 
         void Start()
         {
-            if (player != null && !_begun) Begin(player, waves);
+            if (player != null && !_begun) Begin(player, waves, hud);
         }
 
-        public void Begin(Player target, WaveSpawner waveSpawner = null)
+        public void Begin(Player target, WaveSpawner waveSpawner = null, Hud hudToBind = null)
         {
             player = target;
             waves = waveSpawner;
+            hud = hudToBind;
             _begun = true;
             player.Body.Health.Died += OnPlayerDied;
             if (waves != null) waves.Begin(player.Body, player.Weapon);
+            if (hud != null) hud.Bind(player, waves, this);
         }
 
         void Update()
