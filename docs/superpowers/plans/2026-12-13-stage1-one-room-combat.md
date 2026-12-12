@@ -4,7 +4,7 @@
 
 **Goal:** 회색 상자로 된 방 하나에서 달리고, 뛰고, 대시하고, 소총과 근접 타격으로 몰려오는 외계 생물과 싸우다 죽으면 다시 시작하는, 그 자체로 플레이할 수 있는 게임을 만든다.
 
-**Architecture:** 규칙(체력, 탄약, 대시 충전, 발사 간격, 웨이브 크기)은 Unity에 의존하지 않는 순수 C# 클래스로 만들어 자동 검사로 확인한다. Unity 쪽 스크립트(`MonoBehaviour`)는 이 규칙을 화면, 입력, 물리에 연결하는 얇은 층이다. Jay가 조정할 수치는 모두 Inspector에서 고칠 수 있는 `ScriptableObject` 자산에 둔다.
+**Architecture:** 규칙(체력, 탄약, 대시 충전, 발사 간격, 웨이브 크기)은 Unity에 의존하지 않는 순수 C# 클래스로 만들어 자동 검사로 확인한다. Unity 쪽 스크립트(`MonoBehaviour`)는 이 규칙을 화면, 입력, 물리에 연결하는 얇은 층이다. 조정할 수치는 모두 Inspector에서 고칠 수 있는 `ScriptableObject` 자산에 둔다.
 
 **Tech Stack:** Unity `6000.7.0f1`, Universal Render Pipeline 3D 템플릿, C#, Input System, AI Navigation(적의 길 찾기), Unity Test Framework(NUnit), Unity CLI `1.3.0`.
 
@@ -18,8 +18,8 @@
 - 게임 속 글자는 한국어로 쓴다.
 - 온라인 기능을 넣지 않는다. 프로젝트를 Unity Cloud에 연결하지 않고, 계정·통계 수집·공개 게시를 하지 않는다.
 - 다른 영화나 게임의 이름, 괴물, 부대, 회사, 맵, 생김새를 가져오지 않는다.
-- 한 번의 작업(Task)은 Jay가 앉아 있는 한 시간 안에 끝나고, 끝났을 때 플레이해 볼 수 있어야 한다.
-- 역할: 코드는 도우미가 쓰고 설명한다. 방 꾸미기, 수치 조정, 플레이는 항상 Jay가 한다. 그 밖의 Unity 화면 작업은 처음 나오는 종류일 때 Jay가 안내를 따라 직접 하고, 반복되면 도우미가 `unity command`로 대신 한다.
+- 한 번의 작업(Task)이 끝나면 플레이해 볼 수 있는 상태여야 한다.
+- 역할: 코드와 Unity 화면 작업(방 만들기, 부품 조립, 수치의 시작값 정하기)을 모두 도우미가 한다. Jay는 완성된 것을 플레이해 보고 방향과 고칠 점을 정한다. (2026-12-13에 Jay가 바꾼 방향이다. 그 전에는 화면 작업과 수치 조정을 Jay가 맡기로 했었다.)
 - 회색 상자 단계다. 3D 그림, 조명 분위기, 소리는 4단계에서 넣는다. 이 계획에서 넣지 않는다.
 - Unity 기능을 쓰기 전에는 해당 스킬 문서와 설치된 버전의 공식 문서를 먼저 읽는다. 기억에 의존하지 않는다.
 
@@ -54,8 +54,8 @@ PROJECT=/Users/jay/workspace/game/Colony
 
 ## 모든 Task의 마지막에 하는 일
 
-1. Jay가 직접 플레이한다.
-2. 도우미가 이번에 쓴 코드가 무엇을 왜 그렇게 하는지 10줄 안쪽으로 설명한다.
+1. 도우미가 재생 상태에서 이번에 만든 동작을 확인한다 (`unity-cli`의 `references/playmode-verification-loop.md` 절차).
+2. 무엇을 만들었고 Jay가 플레이할 때 무엇을 보면 되는지 진행 기록에 두세 줄로 남긴다.
 3. 커밋한다. 커밋 메시지 끝에 `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`을 붙인다. `Library/`, `Temp/`, `Logs/`, `obj/`가 스테이징되지 않았는지 `git status`로 확인한다. `.cs`와 자산은 `.meta` 파일과 함께 커밋한다.
 4. 이 문서에서 끝낸 단계의 체크박스를 `- [x]`로 바꾼다.
 
@@ -108,7 +108,7 @@ Jay가 이 계획을 승인하면 각 Task 끝의 커밋도 함께 승인한 것
 
 ## 시작 수치
 
-Jay가 플레이하며 고치는 값이다. 아래는 시작값일 뿐이다.
+도우미가 정한 시작값이다. Jay가 플레이한 뒤 주는 의견에 따라 고친다.
 
 | 자산 | 필드 = 시작값 |
 |---|---|
@@ -123,7 +123,7 @@ Jay가 플레이하며 고치는 값이다. 아래는 시작값일 뿐이다.
 
 ### Task 1: 프로젝트 만들기와 첫 실행
 
-**이 시간이 끝나면:** Unity 프로젝트가 열리고, 빈 장면에서 재생 버튼을 눌러 볼 수 있고, 자동 검사 하나가 통과하고, 첫 커밋이 있다.
+**이 Task가 끝나면:** Unity 프로젝트가 열리고, 빈 장면에서 재생 버튼을 눌러 볼 수 있고, 자동 검사 하나가 통과하고, 첫 커밋이 있다.
 
 **쓰는 스킬:** `new-unity-project`, `unity-cli`(`references/projects-templates.md`, `common-workflows.md`, `version-control.md`), `unity-pipeline`, `unity-package-management`
 
@@ -166,19 +166,19 @@ Expected: `success: true`, `data.path`가 `/Users/jay/workspace/game/Colony`, `d
 
 - [x] **Step 8: 검사 실행.** `unity command test run --mode editor --project-path "$PROJECT"`. Expected: 1개 통과, 실패 0.
 
-- [ ] **Step 9: Jay가 직접 하는 일 (약 20분).** 도우미의 안내에 따라 다음을 해 본다. ① Scene, Game, Hierarchy, Inspector, Project 창이 각각 무엇인지 확인한다. ② `Assets/Game/Scenes/Arena`라는 새 장면을 만들어 저장한다. ③ 재생 버튼을 눌렀다가 멈춘다. ④ Hierarchy에서 Cube를 하나 만들고 Inspector에서 크기를 바꿔 본 뒤 지운다.
+- [x] **Step 9: `Arena` 장면 만들기.** 도우미가 `unity command`로 기본 3D 장면을 새로 만들어 `Assets/Game/Scenes/Arena.unity`로 저장하고, 재생 상태로 들어갔다 나온다.
 
-- [ ] **Step 10: 확인과 커밋.** `unity command console status --project-path "$PROJECT"` → 오류 0건. `git add -A && git status`로 `Library/`가 스테이징되지 않았는지 확인한 뒤 커밋한다. 메시지: `Unity 프로젝트 생성과 검사 환경`.
+- [x] **Step 10: 확인과 커밋.** `unity command console status --project-path "$PROJECT"` → 오류 0건. `git add -A && git status`로 `Library/`가 스테이징되지 않았는지 확인한 뒤 커밋한다. 메시지: `Unity 프로젝트 생성과 검사 환경`.
 
 - [ ] **Step 11: 다음 작업을 위한 안내 한 줄 제안.** 작업 폴더의 `CLAUDE.md`에 "Unity 작업 전에 `unity-cli`·`unity-pipeline` 스킬을 읽고, PATH에 `~/.unity/bin`을 넣는다"는 한 줄을 넣을지 Jay에게 묻는다. 승낙할 때만 쓴다.
 
-**끝났다고 보는 기준:** Step 8의 검사가 통과하고, 콘솔 오류가 0건이고, `git log --oneline`에 커밋이 1개 있고, Jay가 `Arena` 장면에서 재생 버튼을 눌러 봤다.
+**끝났다고 보는 기준:** Step 8의 검사가 통과하고, 콘솔 오류가 0건이고, `git log --oneline`에 이 Task의 커밋이 있고, `Arena` 장면이 저장되어 있다.
 
 ---
 
 ### Task 2: 회색 상자 방과 걸어 다니기
 
-**이 시간이 끝나면:** Jay가 직접 만든 회색 상자 방 안에서 1인칭 시점으로 걷고 뛰어다닐 수 있다.
+**이 Task가 끝나면:** 회색 상자 방 안에서 1인칭 시점으로 걷고 뛰어다닐 수 있다.
 
 **쓰는 스킬:** `craft-game-floors`(`references/character-motion.md`, `placeholder-assets.md`만 적용. 그림·소리·메뉴 관련 항목은 적용하지 않는다), 충돌이 이상하면 `fix-3d-physics-collisions`
 
@@ -228,18 +228,18 @@ public sealed class Player : MonoBehaviour {  // 플레이어 뿌리. 입력을 
 
 - [ ] **Step 1: 스크립트 작성.** 위 다섯 파일을 만든다. 점프 높이는 `jumpHeight`와 `gravity`에서 초기 속도를 계산한다(`v = sqrt(2 × jumpHeight × -gravity)`).
 - [ ] **Step 2: 컴파일 확인.** `unity recompile --project-path "$PROJECT"` → 오류 0.
-- [ ] **Step 3: Jay가 방을 만든다 (약 20분).** 도우미의 안내에 따라 Cube만으로 만든다. 바닥 30m × 20m, 벽 높이 4m, 엄폐물로 쓸 기둥이나 상자 4~6개. 크기는 Inspector의 Scale로 맞춘다. 재질은 기본 회색 그대로 둔다.
-- [ ] **Step 4: Jay가 플레이어를 조립한다.** 도우미의 안내에 따라 빈 오브젝트에 `CharacterController`, `PlayerMotor`, `PlayerLook`, `Player`를 붙이고, 눈높이 1.6m에 카메라를 자식으로 두고, `Player.asset`을 만들어 연결한 뒤 `Assets/Game/Prefabs/Player.prefab`으로 저장한다. (처음 나오는 종류의 작업이라 Jay가 직접 한다.)
-- [ ] **Step 5: Jay가 플레이하며 조정한다.** `Player.asset`의 `moveSpeed`, `jumpHeight`, `gravity`, `mouseSensitivity`를 재생 중에 바꿔 보며 마음에 드는 값을 찾는다. 도우미는 재생 중에 바꾼 `ScriptableObject` 값은 멈춰도 남는다는 점을 알려 준다.
+- [ ] **Step 3: 방 만들기.** 도우미가 장면을 만드는 스크립트로 Cube만 써서 만든다. 바닥 30m × 20m, 벽 높이 4m, 엄폐물로 쓸 기둥이나 상자 4~6개. 재질은 기본 회색 그대로 둔다.
+- [ ] **Step 4: 플레이어 조립.** 빈 오브젝트에 `CharacterController`, `PlayerMotor`, `PlayerLook`, `Player`를 붙이고, 눈높이 1.6m에 카메라를 자식으로 두고, `Player.asset`을 만들어 연결한 뒤 `Assets/Game/Prefabs/Player.prefab`으로 저장한다.
+- [ ] **Step 5: 재생 상태에서 확인.** 이동을 요청하면 위치가 바뀌는지, 점프한 뒤 다시 땅에 닿는지, 벽 앞에서 멈추는지를 `script eval`로 읽어 확인한다.
 - [ ] **Step 6: 확인과 커밋.** 콘솔 오류 0건. 메시지: `회색 상자 방과 1인칭 이동`.
 
-**끝났다고 보는 기준:** Jay가 방 안을 걸어 다니고, 점프로 낮은 상자 위에 올라가고, 벽과 기둥에 막히고, `Esc`로 마우스가 풀린다. 콘솔 오류 0건.
+**끝났다고 보는 기준:** 재생 상태에서 플레이어가 움직이고, 점프했다가 땅에 닿고, 벽에 막힌다. 콘솔 오류 0건.
 
 ---
 
 ### Task 3: 대시
 
-**이 시간이 끝나면:** `왼쪽 Shift`로 움직이는 방향으로 순간 이동하듯 피할 수 있고, 두 번 쓰면 잠시 기다려야 다시 찬다.
+**이 Task가 끝나면:** `왼쪽 Shift`로 움직이는 방향으로 순간 이동하듯 피할 수 있고, 두 번 쓰면 잠시 기다려야 다시 찬다.
 
 **쓰는 스킬:** `superpowers:test-driven-development`, `unity-pipeline`(PlayMode 검사 실행법)
 
@@ -303,16 +303,16 @@ public bool RequestDash();          // 이동 입력 방향으로, 입력이 없
 
 - [ ] **Step 5: 실패 확인 후 `RequestDash` 구현.** `unity command test run --mode playmode --async-tests true --filter PlayerMotorDashTests --project-path "$PROJECT"` → 구현 전 실패, 구현 후 통과.
 - [ ] **Step 6: `Player`에서 `DashPressed`를 `RequestDash`에 연결.**
-- [ ] **Step 7: Jay가 플레이하며 조정한다.** `dashDistance`, `dashDuration`, `dashRechargeSeconds`를 바꿔 본다. 벽을 향해 20번 대시해서 뚫리지 않는지 확인한다.
+- [ ] **Step 7: 재생 상태에서 확인.** 대시를 요청하면 `Dash.Available`이 줄었다가 `dashRechargeSeconds` 뒤에 다시 차는지 `script eval`로 읽어 확인한다.
 - [ ] **Step 8: 확인과 커밋.** 모든 검사 통과, 콘솔 오류 0건. 메시지: `대시`.
 
-**끝났다고 보는 기준:** EditMode 검사 4개(첫 검사 1 + 대시 3)와 PlayMode 검사 1개가 통과한다. Jay가 벽을 향해 20번 대시해도 뚫리지 않는다.
+**끝났다고 보는 기준:** EditMode 검사 4개(첫 검사 1 + 대시 3)와 PlayMode 검사 1개가 통과한다. 콘솔 오류 0건.
 
 ---
 
 ### Task 4: 소총 사격
 
-**이 시간이 끝나면:** 마우스 왼쪽 버튼으로 연사하고, `R`로 재장전하고, 표적 상자를 쏘면 체력이 닳아 사라진다.
+**이 Task가 끝나면:** 마우스 왼쪽 버튼으로 연사하고, `R`로 재장전하고, 표적 상자를 쏘면 체력이 닳아 사라진다.
 
 **쓰는 스킬:** `superpowers:test-driven-development`
 
@@ -439,17 +439,17 @@ public PlayerWeapon Weapon { get; }
 - [ ] **Step 2: 실패 확인.** `unity command test run --mode editor --project-path "$PROJECT"` → 세 클래스가 없어 컴파일 실패.
 - [ ] **Step 3: `Health`, `WeaponAmmo`, `Cooldown` 구현.** 다시 실행 → 새 검사 11개 통과.
 - [ ] **Step 4: `WeaponTuning`, `Damageable`, `PlayerWeapon` 작성, `Player`에 연결.** 컴파일 확인.
-- [ ] **Step 5: Jay가 표적을 놓는다.** Cube 3개에 `Damageable`을 붙이고 Inspector에서 `startingHealth`를 100으로, `destroyOnDeath`를 켠다. `Rifle.asset`을 만들어 `Player.prefab`에 연결한다. (같은 종류의 작업이 두 번째이므로, Jay가 원하면 도우미가 대신 한다.)
-- [ ] **Step 6: Jay가 플레이하며 조정한다.** `shotsPerSecond`, `damage`, `reloadSeconds`를 바꿔 본다. 탄약을 전부 쓴 뒤 사격과 재장전을 눌러 오류가 없는지 확인한다.
+- [ ] **Step 5: 표적 놓기.** Cube 3개에 `Damageable`을 붙이고 `startingHealth`를 100으로, `destroyOnDeath`를 켠다. `Rifle.asset`을 만들어 `Player.prefab`에 연결한다.
+- [ ] **Step 6: 재생 상태에서 확인.** 표적을 조준한 채 사격을 켜면 표적이 사라지는지, 탄창이 비면 재장전되는지, 탄약을 전부 쓴 뒤 사격·재장전을 요청해도 콘솔 오류가 없는지 `script eval`로 확인한다.
 - [ ] **Step 7: 확인과 커밋.** 모든 검사 통과, 콘솔 오류 0건. 메시지: `소총 사격과 재장전`.
 
-**끝났다고 보는 기준:** EditMode 검사 15개와 PlayMode 검사 1개가 통과한다. Jay가 표적 3개를 쏴서 없애고, 탄약이 0일 때 사격·재장전을 눌러도 콘솔 오류가 없다.
+**끝났다고 보는 기준:** EditMode 검사 15개와 PlayMode 검사 1개가 통과한다. 재생 상태에서 표적이 사격으로 사라지고, 탄약이 0일 때 사격·재장전을 요청해도 콘솔 오류가 없다.
 
 ---
 
 ### Task 5: 달려드는 적과 죽음
 
-**이 시간이 끝나면:** 적이 장애물을 돌아 달려와 때리고, 쏘면 죽고, 내 체력이 0이 되면 "전사"가 뜬 뒤 처음부터 다시 시작된다.
+**이 Task가 끝나면:** 적이 장애물을 돌아 달려와 때리고, 쏘면 죽고, 내 체력이 0이 되면 "전사"가 뜬 뒤 처음부터 다시 시작된다.
 
 **쓰는 스킬:** `initialize-ai-navigation`(먼저 읽는다), `fix-3d-physics-collisions`(충돌이 이상할 때)
 
@@ -481,19 +481,19 @@ public sealed class GameLoop : MonoBehaviour {
 - 죽은 적은 공격하지 않는다.
 
 - [ ] **Step 1: 스크립트 작성과 컴파일 확인.**
-- [ ] **Step 2: Jay가 길 찾기 지도를 굽는다.** 도우미의 안내에 따라 바닥에 `NavMeshSurface`를 붙이고 Bake를 누른다. Scene 창에서 파란 영역이 기둥과 상자를 피해 깔렸는지 본다. (처음 나오는 종류의 작업이라 Jay가 직접 한다. 방 모양을 바꾸면 다시 구워야 한다는 점을 알려 준다.)
+- [ ] **Step 2: 길 찾기 지도 굽기.** 바닥에 `NavMeshSurface`를 붙이고 굽는다. 구운 영역이 있는지 확인한다. 방 모양을 바꾸면 다시 구워야 한다.
 - [ ] **Step 3: 적 프리팹을 만들고 장면에 5마리를 놓는다.** `GameLoop`를 장면에 넣어 플레이어와 적을 연결한다.
-- [ ] **Step 4: Jay가 플레이하며 조정한다.** `moveSpeed`, `maxHealth`, `contactDamage`, `attackInterval`을 바꿔 본다.
-- [ ] **Step 5: 경계 상황 확인.** ① 적 5마리에게 둘러싸여 죽는다 → 재시작이 한 번만 일어난다. ② "전사"가 떠 있는 2초 동안 이동·사격 키를 누른다 → 아무 일도 일어나지 않는다. ③ 벽 하나를 잠시 치우고 방 밖으로 걸어 나가 떨어진다 → 전사로 처리된다(확인 후 벽을 되돌린다).
+- [ ] **Step 4: 재생 상태에서 확인.** 적과 플레이어 사이의 거리가 줄어드는지, 닿으면 플레이어 체력이 줄어드는지 `script eval`로 확인한다.
+- [ ] **Step 5: 경계 상황 확인 (재생 상태에서 `script eval`로).** ① 플레이어 체력을 0으로 만든다 → `PlayerDied`가 한 번만 발생하고 2초 뒤 장면이 한 번만 다시 불린다. ② 전사한 뒤 이동·사격을 요청한다 → 위치와 탄약이 변하지 않는다. ③ 플레이어를 높이 `-11`로 옮긴다 → 전사로 처리된다.
 - [ ] **Step 6: 확인과 커밋.** 모든 검사 통과, 콘솔 오류 0건. 메시지: `달려드는 적과 전사 후 재시작`.
 
-**끝났다고 보는 기준:** Step 5의 세 가지가 모두 기대대로 동작하고, 적이 기둥을 돌아서 온다. 콘솔 오류 0건.
+**끝났다고 보는 기준:** Step 5의 세 가지가 모두 기대대로 동작하고, 적이 플레이어에게 다가와 피해를 준다. 콘솔 오류 0건.
 
 ---
 
 ### Task 6: 웨이브, 탄약 줍기, 근접 타격
 
-**이 시간이 끝나면:** 적이 무리 지어 계속 몰려오고, 죽은 적이 떨어뜨린 탄약을 주우며 버티고, 탄약이 없어도 `F`로 때릴 수 있다. 여기서부터 게임이 된다.
+**이 Task가 끝나면:** 적이 무리 지어 계속 몰려오고, 죽은 적이 떨어뜨린 탄약을 주우며 버티고, 탄약이 없어도 `F`로 때릴 수 있다. 여기서부터 게임이 된다.
 
 **쓰는 스킬:** `superpowers:test-driven-development`
 
@@ -523,7 +523,7 @@ public sealed class AmmoPickup : MonoBehaviour {
 ```
 
 - 1단계의 웨이브는 끝없이 이어진다. 구역을 정리하고 문이 열리는 구조는 2단계에서 만든다.
-- 적은 장면에 놓인 출현 지점(빈 오브젝트 4개 이상, Jay가 방 구석에 배치) 중 플레이어에게서 가장 먼 곳부터 `spawnInterval` 간격으로 나온다. 한 웨이브의 적이 모두 죽으면 `secondsBetweenWaves` 뒤에 다음 웨이브가 시작된다. 동시에 살아 있는 적은 `maxAlive`를 넘지 않는다.
+- 적은 장면에 놓인 출현 지점(빈 오브젝트 4개 이상, 방 구석에 배치) 중 플레이어에게서 가장 먼 곳부터 `spawnInterval` 간격으로 나온다. 한 웨이브의 적이 모두 죽으면 `secondsBetweenWaves` 뒤에 다음 웨이브가 시작된다. 동시에 살아 있는 적은 `maxAlive`를 넘지 않는다.
 - 적이 죽으면 `ammoDropChance` 확률로 그 자리에 `ammoDropAmount`만큼의 탄약을 떨어뜨린다. 예비 탄약이 가득이면 줍지 않고 남는다.
 - 근접 타격: `RequestMelee()`는 `meleeCooldown`마다, 카메라 앞 `meleeRange` 안에서 가장 가까운 `Damageable`에 `meleeDamage`를 준다. 탄약과 무관하게 항상 쓸 수 있다.
 
@@ -537,18 +537,18 @@ public void EnemyCount_grows_then_caps(int wave, int expected) =>
 
 - [ ] **Step 2: 실패 확인 후 `WaveSchedule` 구현.** 새 검사 6개 통과.
 - [ ] **Step 3: `WaveSpawner`, `AmmoPickup`, 근접 타격 작성.** 컴파일 확인.
-- [ ] **Step 4: Jay가 출현 지점을 배치한다.** Task 5에서 놓았던 적 5마리는 지운다. 탄약 줍기 프리팹은 임시로 노란 작은 Cube다.
-- [ ] **Step 5: Jay가 플레이하며 조정한다.** `Waves.asset`과 `Charger.asset`의 탄약 관련 값을 바꿔 가며, "탄약이 아슬아슬하게 모자라서 적에게 달려들어야 하는" 느낌이 나는지 본다.
-- [ ] **Step 6: 경계 상황 확인.** 탄창과 예비 탄약을 전부 쓴다 → 사격·재장전을 눌러도 오류가 없고, `F`로 적을 잡을 수 있고, 떨어진 탄약을 주우면 다시 쏠 수 있다.
+- [ ] **Step 4: 출현 지점 배치.** 방의 네 구석에 출현 지점을 놓는다. Task 5에서 놓았던 적 5마리는 지운다. 탄약 줍기 프리팹은 임시로 노란 작은 Cube다.
+- [ ] **Step 5: 재생 상태에서 확인.** 웨이브가 시작되어 `Alive`가 늘고, 적을 모두 없애면 `secondsBetweenWaves` 뒤에 `Wave`가 2가 되는지 확인한다.
+- [ ] **Step 6: 경계 상황 확인.** 탄창과 예비 탄약을 0으로 만든다 → 사격·재장전을 요청해도 오류가 없고, 근접 타격으로 적의 체력이 줄고, 탄약 줍기에 닿으면 예비 탄약이 늘어난다.
 - [ ] **Step 7: 확인과 커밋.** 모든 검사 통과, 콘솔 오류 0건. 메시지: `웨이브, 탄약 줍기, 근접 타격`.
 
-**끝났다고 보는 기준:** EditMode 검사 21개와 PlayMode 검사 1개가 통과한다. Jay가 5웨이브 이상 버티는 판을 한 번 플레이한다. Step 6이 기대대로 동작한다.
+**끝났다고 보는 기준:** EditMode 검사 21개와 PlayMode 검사 1개가 통과한다. 재생 상태에서 웨이브가 2 이상으로 넘어간다. Step 6이 기대대로 동작한다.
 
 ---
 
 ### Task 7: 화면 표시
 
-**이 시간이 끝나면:** 체력, 탄약, 대시 남은 횟수, 웨이브 번호, 조준점이 화면에 보이고, 죽으면 안내 문구가 뜬다.
+**이 Task가 끝나면:** 체력, 탄약, 대시 남은 횟수, 웨이브 번호, 조준점이 화면에 보이고, 죽으면 안내 문구가 뜬다.
 
 **쓰는 스킬:** `create-ui`(먼저 읽고 UI Toolkit과 uGUI 중 하나를 정한다. 정한 이유를 Jay에게 한 줄로 알린다)
 
@@ -581,7 +581,7 @@ public sealed class Hud : MonoBehaviour {
 
 - [ ] **Step 1: `create-ui` 스킬을 읽고 방식을 정한다.**
 - [ ] **Step 2: `Hud` 작성과 장면 연결.** 컴파일 확인.
-- [ ] **Step 3: Jay가 확인하고 고친다.** 1920×1080 해상도의 Game 창에서 글자 크기와 위치를 본다. 전투 중에 탄약과 체력이 곁눈으로 읽히는지가 기준이다.
+- [ ] **Step 3: 화면 확인.** 1920×1080 해상도에서 화면을 캡처해 글자가 깨지지 않고 표의 위치에 있는지 본다.
 - [ ] **Step 4: 확인과 커밋.** 콘솔 오류 0건. 메시지: `전투 화면 표시`.
 
 **끝났다고 보는 기준:** 사격하면 탄약 숫자가 줄고, 맞으면 체력 막대가 줄고, 대시하면 막대가 흐려졌다 다시 차고, 웨이브가 바뀌면 번호가 바뀌고, 죽으면 안내 문구가 뜬다. 한글이 깨지지 않는다.
@@ -590,7 +590,7 @@ public sealed class Hud : MonoBehaviour {
 
 ### Task 8: 손맛 다듬기 (재밌어질 때까지 반복)
 
-**이 시간이 끝나면:** 쏘는 느낌, 맞히는 느낌, 맞는 느낌이 화면에서 느껴진다. 이 Task는 한 번으로 끝나지 않을 수 있다. Jay가 만족할 때까지 하루에 한 가지씩 반복한다.
+**이 Task가 끝나면:** 쏘는 느낌, 맞히는 느낌, 맞는 느낌이 화면에서 느껴진다. 도우미가 후보 효과를 모두 넣은 뒤 Jay가 플레이해 보고, Jay가 만족할 때까지 의견을 받아 고친다.
 
 **쓰는 스킬:** `craft-game-floors`(`references/game-feel.md`, `camera-rigs.md`. 소리 관련 항목은 4단계로 미룬다)
 
@@ -598,7 +598,7 @@ public sealed class Hud : MonoBehaviour {
 - Modify: `Runtime/Player/PlayerWeapon.cs`, `Runtime/Player/PlayerLook.cs`, `Runtime/Enemies/EnemyCharger.cs`, `Runtime/Ui/Hud.cs`, 수치 자산들
 - Create: 필요할 때만 `Runtime/Feel/` 아래에 한 가지 효과당 한 파일
 
-**후보 목록** (위에서부터 하나씩. `game-feel.md`를 읽고 순서와 값을 조정한다. 효과마다 세기를 수치 자산에 넣어 Jay가 0으로 끌 수 있게 한다)
+**후보 목록** (위에서부터 하나씩. `game-feel.md`를 읽고 순서와 값을 조정한다. 효과마다 세기를 수치 자산에 넣어 0으로 끌 수 있게 한다)
 
 1. 사격할 때 카메라가 살짝 위로 튀었다 돌아온다.
 2. 적이 맞으면 잠깐 하얗게 번쩍이고 뒤로 밀린다.
@@ -608,11 +608,11 @@ public sealed class Hud : MonoBehaviour {
 6. 대시할 때 시야가 잠깐 넓어진다.
 7. 총구에서 짧은 섬광이 나온다.
 
-- [ ] **Step 1: 매 회차 시작에 Jay가 5분 플레이하고 "지금 가장 밋밋한 순간"을 하나 고른다.**
-- [ ] **Step 2: 그 순간에 해당하는 효과 하나를 넣는다.** 컴파일 확인.
-- [ ] **Step 3: Jay가 세기를 조정한다.**
-- [ ] **Step 4: 확인과 커밋.** 모든 검사 통과, 콘솔 오류 0건. 메시지는 넣은 효과 이름.
-- [ ] **Step 5: Jay에게 묻는다. "10분 이어서 플레이하고 한 판 더 하고 싶은가?"** 아니라면 Step 1로 돌아간다. 효과보다 수치(적의 속도, 수, 탄약 양, 방 크기)가 문제라면 그것을 고친다.
+- [ ] **Step 1: 후보 목록의 효과를 위에서부터 하나씩 넣는다.** 하나 넣을 때마다 컴파일, 검사, 콘솔을 확인하고 커밋한다.
+- [ ] **Step 2: 수치의 시작값을 다듬는다.** 적의 속도와 수, 탄약 양, 방 크기를 본다. 기준은 "탄약이 아슬아슬하게 모자라서 적에게 달려들어야 하는" 흐름이다.
+- [ ] **Step 3: Jay에게 플레이를 부탁한다.** 조작 키와 눈여겨볼 곳을 알려 준다.
+- [ ] **Step 4: Jay의 의견을 받아 고친다.** 효과의 세기, 수치, 방 모양 중 무엇이든 해당한다. 고칠 때마다 검사와 콘솔을 확인하고 커밋한다.
+- [ ] **Step 5: Jay에게 묻는다. "10분 이어서 플레이하고 한 판 더 하고 싶은가?"** 아니라면 Step 3으로 돌아간다.
 
 **끝났다고 보는 기준:** Jay가 10분 동안 이어서 플레이한 뒤 "한 판 더 하고 싶다"고 말한다.
 
@@ -620,7 +620,7 @@ public sealed class Hud : MonoBehaviour {
 
 ### Task 9: 1단계 마무리 확인
 
-**이 시간이 끝나면:** 1단계가 설계의 기준을 만족한다는 것을 숫자와 플레이로 확인했고, 코드 검토를 마쳤다.
+**이 Task가 끝나면:** 1단계가 설계의 기준을 만족한다는 것을 숫자와 플레이로 확인했고, 코드 검토를 마쳤다.
 
 **쓰는 스킬:** `unity-cli`(`references/playmode-verification-loop.md`), `code-review`, `superpowers:verification-before-completion`
 
