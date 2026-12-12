@@ -527,7 +527,7 @@ public sealed class AmmoPickup : MonoBehaviour {
 - 적이 죽으면 `ammoDropChance` 확률로 그 자리에 `ammoDropAmount`만큼의 탄약을 떨어뜨린다. 예비 탄약이 가득이면 줍지 않고 남는다.
 - 근접 타격: `RequestMelee()`는 `meleeCooldown`마다, 카메라 앞 `meleeRange` 안에서 가장 가까운 `Damageable`에 `meleeDamage`를 준다. 탄약과 무관하게 항상 쓸 수 있다.
 
-- [ ] **Step 1: 실패하는 검사 작성 (`WaveScheduleTests.cs`).**
+- [x] **Step 1: 실패하는 검사 작성 (`WaveScheduleTests.cs`).**
 
 ```csharp
 [TestCase(1, 4)] [TestCase(2, 6)] [TestCase(9, 20)] [TestCase(50, 20)] [TestCase(0, 4)] [TestCase(-3, 4)]
@@ -535,12 +535,12 @@ public void EnemyCount_grows_then_caps(int wave, int expected) =>
     Assert.AreEqual(expected, WaveSchedule.EnemyCount(wave, first: 4, addPerWave: 2, cap: 20));
 ```
 
-- [ ] **Step 2: 실패 확인 후 `WaveSchedule` 구현.** 새 검사 6개 통과.
-- [ ] **Step 3: `WaveSpawner`, `AmmoPickup`, 근접 타격 작성.** 컴파일 확인.
-- [ ] **Step 4: 출현 지점 배치.** 방의 네 구석에 출현 지점을 놓는다. Task 5에서 놓았던 적 5마리는 지운다. 탄약 줍기 프리팹은 임시로 노란 작은 Cube다.
-- [ ] **Step 5: 재생 상태에서 확인.** 웨이브가 시작되어 `Alive`가 늘고, 적을 모두 없애면 `secondsBetweenWaves` 뒤에 `Wave`가 2가 되는지 확인한다.
-- [ ] **Step 6: 경계 상황 확인.** 탄창과 예비 탄약을 0으로 만든다 → 사격·재장전을 요청해도 오류가 없고, 근접 타격으로 적의 체력이 줄고, 탄약 줍기에 닿으면 예비 탄약이 늘어난다.
-- [ ] **Step 7: 확인과 커밋.** 모든 검사 통과, 콘솔 오류 0건. 메시지: `웨이브, 탄약 줍기, 근접 타격`.
+- [x] **Step 2: 실패 확인 후 `WaveSchedule` 구현.** 새 검사 6개 통과.
+- [x] **Step 3: `WaveSpawner`, `AmmoPickup`, 근접 타격 작성.** 컴파일 확인.
+- [x] **Step 4: 출현 지점 배치.** 방의 네 구석에 출현 지점을 놓는다. Task 5에서 놓았던 적 5마리는 지운다. 탄약 줍기 프리팹은 임시로 노란 작은 Cube다.
+- [x] **Step 5: 재생 상태에서 확인.** 웨이브가 시작되어 `Alive`가 늘고, 적을 모두 없애면 `secondsBetweenWaves` 뒤에 `Wave`가 2가 되는지 확인한다.
+- [x] **Step 6: 경계 상황 확인.** 탄창과 예비 탄약을 0으로 만든다 → 사격·재장전을 요청해도 오류가 없고, 근접 타격으로 적의 체력이 줄고, 탄약 줍기에 닿으면 예비 탄약이 늘어난다.
+- [x] **Step 7: 확인과 커밋.** 모든 검사 통과, 콘솔 오류 0건. 메시지: `웨이브, 탄약 줍기, 근접 타격`.
 
 **끝났다고 보는 기준:** EditMode 검사 21개와 PlayMode 검사 1개가 통과한다. 재생 상태에서 웨이브가 2 이상으로 넘어간다. Step 6이 기대대로 동작한다.
 

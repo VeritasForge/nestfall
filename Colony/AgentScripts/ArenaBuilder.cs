@@ -18,6 +18,9 @@ public static class ArenaBuilder
     const string ChargerPrefabPath = "Assets/Game/Prefabs/Charger.prefab";
     const string ChargerMaterialPath = "Assets/Game/Materials/Charger.mat";
     const string NavMeshPath = "Assets/Game/Scenes/Arena-NavMesh.asset";
+    const string WaveTuningPath = "Assets/Game/Tuning/Waves.asset";
+    const string AmmoPickupPrefabPath = "Assets/Game/Prefabs/AmmoPickup.prefab";
+    const string AmmoPickupMaterialPath = "Assets/Game/Materials/AmmoPickup.mat";
     const string PlayerLayer = "Player";
     const string EnemyLayer = "Enemy";
 
@@ -127,15 +130,7 @@ public static class ArenaBuilder
         LoadOrCreate<EnemyTuning>(ChargerTuningPath);
         int enemyLayer = EnsureLayer(EnemyLayer);
 
-        var material = AssetDatabase.LoadAssetAtPath<Material>(ChargerMaterialPath);
-        if (material == null)
-        {
-            var shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) throw new System.InvalidOperationException("URP Lit 셰이더를 찾지 못했다");
-            EnsureFolder("Assets/Game/Materials");
-            material = new Material(shader) { color = new Color(0.85f, 0.2f, 0.15f) };
-            AssetDatabase.CreateAsset(material, ChargerMaterialPath);
-        }
+        var material = ColoredMaterial(ChargerMaterialPath, new Color(0.85f, 0.2f, 0.15f));
 
         var root = new GameObject("Charger") { layer = enemyLayer };
         var collider = root.AddComponent<CapsuleCollider>();
@@ -166,17 +161,75 @@ public static class ArenaBuilder
         return "Charger prefab: " + ChargerPrefabPath;
     }
 
-    // 한 판의 흐름을 맡는 오브젝트.
+    // 바닥에 떨어지는 탄약의 프리팹: 작은 노란 상자.
+    public static string BuildAmmoPickupPrefab()
+    {
+        var material = ColoredMaterial(AmmoPickupMaterialPath, new Color(0.95f, 0.8f, 0.15f));
+        var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        box.name = "AmmoPickup";
+        box.transform.localScale = Vector3.one * 0.4f;
+        box.GetComponent<Collider>().isTrigger = true;
+        box.GetComponent<Renderer>().sharedMaterial = material;
+        box.AddComponent<Rigidbody>().isKinematic = true;   // 플레이어가 닿았을 때 트리거 알림이 오게 한다
+        box.AddComponent<AmmoPickup>();
+        EnsureFolder("Assets/Game/Prefabs");
+        PrefabUtility.SaveAsPrefabAsset(box, AmmoPickupPrefabPath);
+        Object.DestroyImmediate(box);
+        AssetDatabase.SaveAssets();
+        return "AmmoPickup prefab: " + AmmoPickupPrefabPath;
+    }
+
+    // 한 판의 흐름을 맡는 오브젝트와 웨이브. 출현 지점은 방의 네 구석이다.
     public static string BuildGame()
     {
-        var old = GameObject.Find("Game");
-        if (old != null) Object.DestroyImmediate(old);
-        var game = new GameObject("Game");
-        var loop = game.AddComponent<GameLoop>();
+        foreach (var name in new[] { "Game", "Waves", "Spawn Points" })
+        {
+            var old = GameObject.Find(name);
+            if (old != null) Object.DestroyImmediate(old);
+        }
+
+        var pointsRoot = new GameObject("Spawn Points");
+        var corners = new[]
+        {
+            new Vector3(13f, 0f, 8.5f), new Vector3(-13f, 0f, 8.5f),
+            new Vector3(13f, 0f, -8.5f), new Vector3(-13f, 0f, -8.5f),
+        };
+        var points = new Transform[corners.Length];
+        for (int i = 0; i < corners.Length; i++)
+        {
+            var point = new GameObject("Spawn " + (i + 1)).transform;
+            point.SetParent(pointsRoot.transform, false);
+            point.position = corners[i];
+            points[i] = point;
+        }
+
+        var spawner = new GameObject("Waves").AddComponent<WaveSpawner>();
+        spawner.Configure(
+            LoadOrCreate<WaveTuning>(WaveTuningPath),
+            LoadOrCreate<EnemyTuning>(ChargerTuningPath),
+            AssetDatabase.LoadAssetAtPath<GameObject>(ChargerPrefabPath).GetComponent<EnemyCharger>(),
+            AssetDatabase.LoadAssetAtPath<GameObject>(AmmoPickupPrefabPath).GetComponent<AmmoPickup>(),
+            points);
+        EditorUtility.SetDirty(spawner);
+
+        var loop = new GameObject("Game").AddComponent<GameLoop>();
         var so = new SerializedObject(loop);
         so.FindProperty("player").objectReferenceValue = Object.FindAnyObjectByType<Player>();
+        so.FindProperty("waves").objectReferenceValue = spawner;
         so.ApplyModifiedPropertiesWithoutUndo();
-        return Save("Game object ready");
+        return Save("Game, Waves, " + points.Length + " spawn points ready");
+    }
+
+    static Material ColoredMaterial(string path, Color color)
+    {
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material != null) return material;
+        var shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) throw new System.InvalidOperationException("URP Lit 셰이더를 찾지 못했다");
+        EnsureFolder(path.Substring(0, path.LastIndexOf('/')));
+        material = new Material(shader) { color = color };
+        AssetDatabase.CreateAsset(material, path);
+        return material;
     }
 
     // 사격 연습용 표적 3개. 체력 100, 체력이 0이 되면 사라진다.

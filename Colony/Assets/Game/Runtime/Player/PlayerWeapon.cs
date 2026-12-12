@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Colony.Game
 {
-    // 소총. 카메라 한가운데로 곧게 쏘는 방식이다.
+    // 소총과 근접 타격. 사격은 카메라 한가운데로 곧게 쏘는 방식이다.
     public sealed class PlayerWeapon : MonoBehaviour
     {
         const float ImpactMarkerSeconds = 0.1f;
@@ -15,6 +15,8 @@ namespace Colony.Game
         WeaponTuning _tuning;
         Camera _aimCamera;
         Cooldown _fireGap;
+        Cooldown _meleeGap;
+        readonly Collider[] _meleeHits = new Collider[16];
         bool _fireHeld;
         float _reloadLeft;
         GameObject _impactMarker;
@@ -32,6 +34,7 @@ namespace Colony.Game
             _aimCamera = aimCamera;
             Ammo = new WeaponAmmo(tuning.magazineSize, tuning.startReserve, tuning.reserveMax);
             _fireGap = new Cooldown(1f / Mathf.Max(0.01f, tuning.shotsPerSecond));
+            _meleeGap = new Cooldown(tuning.meleeCooldown);
         }
 
         public void SetFireHeld(bool held)
@@ -48,8 +51,29 @@ namespace Colony.Game
             else _reloadLeft = _tuning.reloadSeconds;
         }
 
+        // 카메라 앞 meleeRange 안에서 가장 가까운 대상을 때린다. 탄약과 무관하게 항상 쓸 수 있다.
         public void RequestMelee()
         {
+            if (_tuning == null || !_meleeGap.TryStart()) return;
+
+            Transform aim = _aimCamera.transform;
+            float radius = _tuning.meleeRange * 0.5f;
+            Vector3 center = aim.position + aim.forward * radius;
+            int count = Physics.OverlapSphereNonAlloc(center, radius, _meleeHits, hitMask,
+                QueryTriggerInteraction.Ignore);
+
+            Damageable nearest = null;
+            float nearestDistance = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                var candidate = _meleeHits[i].GetComponentInParent<Damageable>();
+                if (candidate == null) continue;
+                float distance = (_meleeHits[i].ClosestPoint(aim.position) - aim.position).sqrMagnitude;
+                if (distance >= nearestDistance) continue;
+                nearest = candidate;
+                nearestDistance = distance;
+            }
+            if (nearest != null) nearest.ApplyDamage(_tuning.meleeDamage);
         }
 
         void Update()
@@ -57,6 +81,8 @@ namespace Colony.Game
             if (_tuning == null) return;
             float dt = Time.deltaTime;
             _fireGap.Tick(dt);
+            _meleeGap.Tick(dt);
+            _meleeGap.DropCredit();   // 근접 타격은 누를 때마다 한 번이라 넘친 시간을 쌓지 않는다
             UpdateImpactMarker(dt);
 
             if (IsReloading)

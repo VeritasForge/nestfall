@@ -11,6 +11,7 @@ namespace Colony.Game
         const float RestartDelaySeconds = 2f;
 
         [SerializeField] Player player;
+        [SerializeField] WaveSpawner waves;
 
         bool _begun;
         float _restartAt;
@@ -30,14 +31,16 @@ namespace Colony.Game
 
         void Start()
         {
-            if (player != null && !_begun) Begin(player);
+            if (player != null && !_begun) Begin(player, waves);
         }
 
-        public void Begin(Player target)
+        public void Begin(Player target, WaveSpawner waveSpawner = null)
         {
             player = target;
+            waves = waveSpawner;
             _begun = true;
             player.Body.Health.Died += OnPlayerDied;
+            if (waves != null) waves.Begin(player.Body, player.Weapon);
         }
 
         void Update()

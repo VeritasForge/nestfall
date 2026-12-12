@@ -125,5 +125,57 @@ namespace Colony.Game.Tests
             yield return new WaitForSeconds(0.15f);
             Assert.Less(_target.Health.Current, 100);
         }
+
+        [UnityTest]
+        public IEnumerator Melee_hits_a_target_within_range()
+        {
+            _target.transform.position = new Vector3(0f, 1f, 1.5f);   // meleeRange 2.2 안
+            Physics.SyncTransforms();
+            Arm();
+            yield return null;
+            _weapon.RequestMelee();
+            Assert.AreEqual(60, _target.Health.Current);              // meleeDamage 40
+        }
+
+        [UnityTest]
+        public IEnumerator Melee_misses_a_target_out_of_range()
+        {
+            Arm();                                                    // 표적은 5m 앞
+            yield return null;
+            _weapon.RequestMelee();
+            Assert.AreEqual(100, _target.Health.Current);
+        }
+
+        [UnityTest]
+        public IEnumerator Melee_waits_for_its_cooldown()
+        {
+            _target.transform.position = new Vector3(0f, 1f, 1.5f);
+            Physics.SyncTransforms();
+            Arm();
+            yield return null;
+            _weapon.RequestMelee();
+            _weapon.RequestMelee();                                   // 같은 순간의 두 번째 요청은 무시
+            Assert.AreEqual(60, _target.Health.Current);
+            yield return new WaitForSeconds(0.3f);
+            _weapon.RequestMelee();                                   // meleeCooldown 0.6이 지나지 않았다
+            Assert.AreEqual(60, _target.Health.Current);
+            yield return new WaitForSeconds(0.45f);
+            _weapon.RequestMelee();
+            Assert.AreEqual(20, _target.Health.Current);
+        }
+
+        [UnityTest]
+        public IEnumerator Melee_works_with_no_ammo_at_all()
+        {
+            _target.transform.position = new Vector3(0f, 1f, 1.5f);
+            Physics.SyncTransforms();
+            _tuning.startReserve = 0;
+            Arm();
+            while (_weapon.Ammo.TryConsume()) { }
+            Assert.IsTrue(_weapon.Ammo.IsEmpty);
+            yield return null;
+            _weapon.RequestMelee();
+            Assert.AreEqual(60, _target.Health.Current);
+        }
     }
 }
