@@ -4,6 +4,7 @@
     "references": [
         "Colony.Core",
         "Colony.Game",
+        "Unity.AI.Navigation",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

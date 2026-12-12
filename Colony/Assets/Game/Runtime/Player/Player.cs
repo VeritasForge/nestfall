@@ -5,6 +5,7 @@ namespace Colony.Game
 {
     // 플레이어의 뿌리. 입력을 읽어 각 부품에 넘긴다.
     [RequireComponent(typeof(PlayerMotor), typeof(PlayerLook), typeof(PlayerWeapon))]
+    [RequireComponent(typeof(Damageable))]
     public sealed class Player : MonoBehaviour
     {
         [SerializeField] PlayerTuning tuning;
@@ -17,6 +18,8 @@ namespace Colony.Game
 
         public PlayerMotor Motor { get; private set; }
         public PlayerWeapon Weapon { get; private set; }
+        public Damageable Body { get; private set; }
+        public bool ControlEnabled => _controlEnabled;
 
         void Awake()
         {
@@ -24,6 +27,8 @@ namespace Colony.Game
             _look = GetComponent<PlayerLook>();
             Motor.Init(tuning);
             _look.Init(tuning, cameraPivot);
+            Body = GetComponent<Damageable>();
+            Body.Init(tuning.maxHealth);
             Weapon = GetComponent<PlayerWeapon>();
             Weapon.Init(weaponTuning, cameraPivot.GetComponent<Camera>());
             _controls = new PlayerControls();

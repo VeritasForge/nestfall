@@ -1,7 +1,9 @@
 using Colony.Game;
+using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.AI;
 
 // 장면을 코드로 만드는 도구. Assets 밖에 두어 게임에 포함되지 않는다.
 // 실행: unity command script run --file AgentScripts/ArenaBuilder.cs --entry ArenaBuilder.<이름>
@@ -12,6 +14,10 @@ public static class ArenaBuilder
     const string PlayerTuningPath = "Assets/Game/Tuning/Player.asset";
     const string PlayerPrefabPath = "Assets/Game/Prefabs/Player.prefab";
     const string RifleTuningPath = "Assets/Game/Tuning/Rifle.asset";
+    const string ChargerTuningPath = "Assets/Game/Tuning/Charger.asset";
+    const string ChargerPrefabPath = "Assets/Game/Prefabs/Charger.prefab";
+    const string ChargerMaterialPath = "Assets/Game/Materials/Charger.mat";
+    const string NavMeshPath = "Assets/Game/Scenes/Arena-NavMesh.asset";
     const string PlayerLayer = "Player";
     const string EnemyLayer = "Enemy";
 
@@ -95,6 +101,82 @@ public static class ArenaBuilder
         body.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, -8f), Quaternion.identity);
 
         return Save("Player prefab: " + PlayerPrefabPath);
+    }
+
+    // 적이 다닐 수 있는 영역(길 찾기 지도)을 방의 충돌체로부터 구워 자산으로 저장한다.
+    // 방 모양을 바꾸면 다시 실행해야 한다.
+    public static string BakeNavMesh()
+    {
+        var room = GameObject.Find("Room");
+        var surface = room.GetComponent<NavMeshSurface>();
+        if (surface == null) surface = room.AddComponent<NavMeshSurface>();
+        surface.collectObjects = CollectObjects.Children;
+        surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+        surface.BuildNavMesh();
+
+        AssetDatabase.DeleteAsset(NavMeshPath);
+        AssetDatabase.CreateAsset(surface.navMeshData, NavMeshPath);
+        EditorUtility.SetDirty(surface);
+        int vertices = NavMesh.CalculateTriangulation().vertices.Length;
+        return Save("NavMesh vertices: " + vertices);
+    }
+
+    // 달려드는 적의 프리팹: 높이 1m의 붉은 캡슐.
+    public static string BuildChargerPrefab()
+    {
+        LoadOrCreate<EnemyTuning>(ChargerTuningPath);
+        int enemyLayer = EnsureLayer(EnemyLayer);
+
+        var material = AssetDatabase.LoadAssetAtPath<Material>(ChargerMaterialPath);
+        if (material == null)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) throw new System.InvalidOperationException("URP Lit 셰이더를 찾지 못했다");
+            EnsureFolder("Assets/Game/Materials");
+            material = new Material(shader) { color = new Color(0.85f, 0.2f, 0.15f) };
+            AssetDatabase.CreateAsset(material, ChargerMaterialPath);
+        }
+
+        var root = new GameObject("Charger") { layer = enemyLayer };
+        var collider = root.AddComponent<CapsuleCollider>();
+        collider.center = new Vector3(0f, 0.5f, 0f);
+        collider.height = 1f;
+        collider.radius = 0.4f;
+        var body = root.AddComponent<Rigidbody>();
+        body.isKinematic = true;
+        var agent = root.AddComponent<NavMeshAgent>();
+        agent.radius = 0.4f;
+        agent.height = 1f;
+        root.AddComponent<Damageable>();
+        root.AddComponent<EnemyCharger>();
+
+        var visual = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        visual.name = "Body";
+        visual.layer = enemyLayer;
+        Object.DestroyImmediate(visual.GetComponent<Collider>());
+        visual.transform.SetParent(root.transform, false);
+        visual.transform.localPosition = new Vector3(0f, 0.5f, 0f);
+        visual.transform.localScale = new Vector3(0.8f, 0.5f, 0.8f);
+        visual.GetComponent<Renderer>().sharedMaterial = material;
+
+        EnsureFolder("Assets/Game/Prefabs");
+        PrefabUtility.SaveAsPrefabAsset(root, ChargerPrefabPath);
+        Object.DestroyImmediate(root);
+        AssetDatabase.SaveAssets();
+        return "Charger prefab: " + ChargerPrefabPath;
+    }
+
+    // 한 판의 흐름을 맡는 오브젝트.
+    public static string BuildGame()
+    {
+        var old = GameObject.Find("Game");
+        if (old != null) Object.DestroyImmediate(old);
+        var game = new GameObject("Game");
+        var loop = game.AddComponent<GameLoop>();
+        var so = new SerializedObject(loop);
+        so.FindProperty("player").objectReferenceValue = Object.FindAnyObjectByType<Player>();
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return Save("Game object ready");
     }
 
     // 사격 연습용 표적 3개. 체력 100, 체력이 0이 되면 사라진다.

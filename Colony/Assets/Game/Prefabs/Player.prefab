@@ -105,6 +105,7 @@ GameObject:
   - component: {fileID: 3411115066702559365}
   - component: {fileID: 8495137017269242887}
   - component: {fileID: 4105676472607045937}
+  - component: {fileID: 677752152629341608}
   - component: {fileID: 3633877234430962447}
   m_Layer: 8
   m_Name: Player
@@ -193,6 +194,20 @@ MonoBehaviour:
   hitMask:
     serializedVersion: 2
     m_Bits: 4294967039
+--- !u!114 &677752152629341608
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4371094393032327254}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b9ffad3b70fb4ccba70650e05c18613, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Colony.Game::Colony.Game.Damageable
+  startingHealth: 0
+  destroyOnDeath: 0
 --- !u!114 &3633877234430962447
 MonoBehaviour:
   m_ObjectHideFlags: 0
