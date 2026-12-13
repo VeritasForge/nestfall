@@ -24,6 +24,8 @@ public static class ArenaBuilder
     const string ChargerTuningPath = "Assets/Game/Tuning/Charger.asset";
     const string ChargerPrefabPath = "Assets/Game/Prefabs/Charger.prefab";
     const string ChargerMaterialPath = "Assets/Game/Materials/Charger.mat";
+    const string HealthBarBackMaterialPath = "Assets/Game/Materials/HealthBarBack.mat";
+    const string HealthBarFillMaterialPath = "Assets/Game/Materials/HealthBarFill.mat";
     const string NavMeshPath = "Assets/Game/Scenes/Arena-NavMesh.asset";
     const string WaveTuningPath = "Assets/Game/Tuning/Waves.asset";
     const string AmmoPickupPrefabPath = "Assets/Game/Prefabs/AmmoPickup.prefab";
@@ -219,7 +221,6 @@ public static class ArenaBuilder
         var hitFlash = new SerializedObject(root.AddComponent<HitFlash>());
         hitFlash.FindProperty("feel").objectReferenceValue = feel;
         hitFlash.FindProperty("flashMaterial").objectReferenceValue = UnlitMaterial(HitFlashMaterialPath, Color.white);
-        hitFlash.ApplyModifiedPropertiesWithoutUndo();
         var knockback = new SerializedObject(root.AddComponent<Knockback>());
         knockback.FindProperty("feel").objectReferenceValue = feel;
         knockback.ApplyModifiedPropertiesWithoutUndo();
@@ -236,6 +237,23 @@ public static class ArenaBuilder
         visual.transform.localPosition = new Vector3(0f, 0.5f, 0f);
         visual.transform.localScale = new Vector3(0.8f, 0.5f, 0.8f);
         visual.GetComponent<Renderer>().sharedMaterial = material;
+        var flashTargets = hitFlash.FindProperty("targets");   // 번쩍이는 것은 몸뿐이다(체력 막대는 그대로)
+        flashTargets.arraySize = 1;
+        flashTargets.GetArrayElementAtIndex(0).objectReferenceValue = visual.GetComponent<Renderer>();
+        hitFlash.ApplyModifiedPropertiesWithoutUndo();
+
+        // 맞은 뒤에만 보이는 머리 위 체력 막대: 어두운 바탕 위에 붉은 채움.
+        var bar = new GameObject("HealthBar").transform;
+        bar.SetParent(root.transform, false);
+        bar.localPosition = new Vector3(0f, 1.35f, 0f);
+        BarQuad("Back", bar, new Vector3(0.7f, 0.1f, 1f), Vector3.zero,
+            UnlitMaterial(HealthBarBackMaterialPath, new Color(0.05f, 0.05f, 0.05f)), enemyLayer);
+        var fill = BarQuad("Fill", bar, new Vector3(0.64f, 0.06f, 1f), new Vector3(0f, 0f, -0.01f),
+            UnlitMaterial(HealthBarFillMaterialPath, new Color(0.95f, 0.22f, 0.16f)), enemyLayer);
+        var healthBar = new SerializedObject(root.AddComponent<EnemyHealthBar>());
+        healthBar.FindProperty("bar").objectReferenceValue = bar;
+        healthBar.FindProperty("fill").objectReferenceValue = fill;
+        healthBar.ApplyModifiedPropertiesWithoutUndo();
 
         EnsureFolder("Assets/Game/Prefabs");
         PrefabUtility.SaveAsPrefabAsset(root, ChargerPrefabPath);
@@ -360,6 +378,23 @@ public static class ArenaBuilder
         loopSo.FindProperty("hud").objectReferenceValue = hud;
         loopSo.ApplyModifiedPropertiesWithoutUndo();
         return Save("Hud ready");
+    }
+
+    // 충돌체와 그림자가 없는 사각형 한 장. 체력 막대에 쓴다.
+    static Transform BarQuad(string name, Transform parent, Vector3 scale, Vector3 position, Material material, int layer)
+    {
+        var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        quad.name = name;
+        quad.layer = layer;
+        Object.DestroyImmediate(quad.GetComponent<Collider>());
+        quad.transform.SetParent(parent, false);
+        quad.transform.localPosition = position;
+        quad.transform.localScale = scale;
+        var renderer = quad.GetComponent<Renderer>();
+        renderer.sharedMaterial = material;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
+        return quad.transform;
     }
 
     static Material UnlitMaterial(string path, Color color)

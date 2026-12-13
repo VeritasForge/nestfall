@@ -53,11 +53,31 @@ namespace Colony.Game.Tests
             var flash = body.gameObject.AddComponent<HitFlash>();
             TestRig.SetField(flash, "feel", _feel);
             TestRig.SetField(flash, "flashMaterial", _flash);
+            TestRig.SetField(flash, "targets", new[] { visual });
             yield return null;
             body.ApplyDamage(10);
             Assert.AreEqual(_flash, visual.sharedMaterial);
             yield return new WaitForSeconds(0.2f);           // hitFlashSeconds 0.06
             Assert.AreEqual(_skin, visual.sharedMaterial);
+        }
+
+        [UnityTest]
+        public IEnumerator Hit_flash_leaves_parts_outside_its_targets_alone()
+        {
+            var body = MakeBody(out Renderer visual);
+            var bar = GameObject.CreatePrimitive(PrimitiveType.Quad).GetComponent<Renderer>();   // 머리 위 체력 막대 같은 부분
+            bar.transform.SetParent(body.transform, false);
+            var barMaterial = new Material(_flash);
+            bar.sharedMaterial = barMaterial;
+            var flash = body.gameObject.AddComponent<HitFlash>();
+            TestRig.SetField(flash, "feel", _feel);
+            TestRig.SetField(flash, "flashMaterial", _flash);
+            TestRig.SetField(flash, "targets", new[] { visual });
+            yield return null;
+            body.ApplyDamage(10);
+            Assert.AreEqual(_flash, visual.sharedMaterial);
+            Assert.AreEqual(barMaterial, bar.sharedMaterial);
+            Object.Destroy(barMaterial);
         }
 
         [UnityTest]
@@ -68,6 +88,7 @@ namespace Colony.Game.Tests
             var flash = body.gameObject.AddComponent<HitFlash>();
             TestRig.SetField(flash, "feel", _feel);
             TestRig.SetField(flash, "flashMaterial", _flash);
+            TestRig.SetField(flash, "targets", new[] { visual });
             yield return null;
             body.ApplyDamage(10);
             Assert.AreEqual(_skin, visual.sharedMaterial);
