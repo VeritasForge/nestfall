@@ -24,9 +24,11 @@ namespace Colony.Game
         float _spawnTimer;
         float _pauseTimer;
         readonly List<Transform> _candidates = new List<Transform>();
+        readonly List<EnemyCharger> _enemies = new List<EnemyCharger>();
 
         public int Wave { get; private set; }     // 1부터
         public int Alive { get; private set; }
+        public IReadOnlyList<EnemyCharger> Enemies => _enemies;   // 살아 있는 적(레이더가 읽는다). 죽으면 바로 빠진다
         public event Action<int> WaveStarted;
 
         public void Configure(WaveTuning waves, EnemyTuning enemy, EnemyCharger charger,
@@ -86,6 +88,7 @@ namespace Colony.Game
             enemy.Init(enemyTuning, _target);
             enemy.SetMoveSpeed(WaveSchedule.EnemySpeed(Wave, tuning.firstWaveSpeed, tuning.speedPerWave, enemyTuning.moveSpeed));
             enemy.Died += OnEnemyDied;
+            _enemies.Add(enemy);
             Alive++;
             _toSpawn--;
             _spawnedThisWave++;
@@ -119,6 +122,7 @@ namespace Colony.Game
         void OnEnemyDied(EnemyCharger enemy)
         {
             Alive--;
+            _enemies.Remove(enemy);
             if (ammoPickupPrefab == null) return;
             float chance = enemyTuning.ammoDropChance;
             if (chance < 1f && UnityEngine.Random.value >= chance) return;

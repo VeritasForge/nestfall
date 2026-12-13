@@ -1,10 +1,12 @@
+using System.Collections.Generic;
+using Colony.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Colony.Game
 {
-    // 전투 중 화면 표시: 웨이브, 조준점, 대시, 체력, 무기와 탄약, 전사 안내,
+    // 전투 중 화면 표시: 웨이브, 레이더, 조준점, 대시, 체력, 무기와 탄약, 전사 안내,
     // 감도를 바꿨을 때 잠깐 보이는 안내,
     // 그리고 손맛 효과인 명중 표시(조준점 둘레의 X)와 피격 시 붉어지는 화면 가장자리.
     // 화면 요소는 프리팹 없이 코드로 만든다. 기준 해상도는 1920×1080이다.
@@ -30,6 +32,15 @@ namespace Colony.Game
         static readonly Color VignetteColor = new Color(0.85f, 0.05f, 0.02f);
         const float KillMarkerScale = 1.4f;
 
+        // 레이더: 왼쪽 위의 둥근 판. 반경 20m 안의 적을 붉은 점으로 보이고, 밖의 적은 가장자리에 흐리게 붙인다.
+        const float RadarRange = 20f;
+        const float RadarSize = 240f;
+        const float RadarMargin = 40f;
+        const float RadarDotSize = 14f;
+        static readonly Color RadarDotColor = new Color(1f, 0.25f, 0.2f);
+        static readonly Color RadarFarDotColor = new Color(1f, 0.25f, 0.2f, 0.45f);
+        static readonly Color RadarLineColor = new Color(1f, 1f, 1f, 0.35f);
+
         Player _player;
         WaveSpawner _waves;
         GameLoop _loop;
@@ -50,6 +61,10 @@ namespace Colony.Game
         RectTransform _marker;
         Image[] _markerBars;
         Image _vignette;
+        RectTransform _radar;
+        readonly List<Image> _radarDots = new List<Image>();
+        readonly List<Vector2> _radarPoints = new List<Vector2>();
+        Sprite _dotSprite;
         GameObject _sensitivityPlate;
         TMP_Text _sensitivity;
         float _markerLeft;
@@ -79,6 +94,8 @@ namespace Colony.Game
         public float DamageVignetteAlpha => _vignette.color.a;
         public bool SensitivityNoticeVisible => _sensitivityPlate.activeSelf;
         public string SensitivityNoticeText => _sensitivity.text;
+        public int RadarDotCount => _radarPoints.Count;
+        public Vector2 RadarDot(int index) => _radarPoints[index];   // 레이더 반경을 1로 잰 위치
 
         void Awake()
         {
@@ -96,6 +113,7 @@ namespace Colony.Game
             player.Body.Damaged += OnPlayerDamaged;
             player.Look.SensitivityChanged += OnSensitivityChanged;
             _wavePlate.SetActive(waves != null);
+            _radar.gameObject.SetActive(waves != null);
             BuildDashPips(player.Motor.Dash.Max);
             Refresh();
         }
@@ -104,7 +122,47 @@ namespace Colony.Game
         {
             if (_player == null) return;
             Refresh();
+            UpdateRadar();
             FadeEffects(Time.deltaTime);
+        }
+
+        void UpdateRadar()
+        {
+            _radarPoints.Clear();
+            if (_waves != null)
+            {
+                Vector3 origin = _player.transform.position;
+                float yaw = _player.transform.eulerAngles.y;
+                var enemies = _waves.Enemies;
+                for (int i = 0; i < enemies.Count; i++)
+                {
+                    if (enemies[i] == null) continue;
+                    Vector3 offset = enemies[i].transform.position - origin;
+                    bool inside = Radar.Project(offset.x, offset.z, yaw, RadarRange, out float x, out float y);
+                    var point = new Vector2(x, y);
+                    ShowRadarDot(_radarPoints.Count, point, inside);
+                    _radarPoints.Add(point);
+                }
+            }
+            for (int i = _radarPoints.Count; i < _radarDots.Count; i++)
+                if (_radarDots[i].gameObject.activeSelf) _radarDots[i].gameObject.SetActive(false);
+        }
+
+        void ShowRadarDot(int index, Vector2 point, bool inside)
+        {
+            if (index == _radarDots.Count)
+            {
+                var center = new Vector2(0.5f, 0.5f);
+                var dot = Box("Dot" + (index + 1), _radar, center, center, Vector2.zero,
+                    new Vector2(RadarDotSize, RadarDotSize), RadarDotColor);
+                dot.sprite = _dotSprite;
+                _radarDots.Add(dot);
+            }
+            Image image = _radarDots[index];
+            image.rectTransform.anchoredPosition = point * (RadarSize * 0.5f - RadarDotSize * 0.5f);
+            Color color = inside ? RadarDotColor : RadarFarDotColor;
+            if (image.color != color) image.color = color;
+            if (!image.gameObject.activeSelf) image.gameObject.SetActive(true);
         }
 
         void OnHitTarget(Damageable target, bool killed)
@@ -243,6 +301,17 @@ namespace Colony.Game
             _wave = Label("Wave", wavePlate.transform, center, center, Vector2.zero, new Vector2(240f, 56f),
                 40f, TextAlignmentOptions.Center, TextColor);
 
+            // 왼쪽 위: 레이더. 점이 매 프레임 움직이므로 따로 캔버스를 두어 나머지 화면 표시를 다시 그리지 않게 한다.
+            var radar = Box("Radar", root, new Vector2(0f, 1f), center,
+                new Vector2(RadarMargin + RadarSize * 0.5f, -(RadarMargin + RadarSize * 0.5f)), new Vector2(RadarSize, RadarSize), PlateColor);
+            radar.sprite = DiscSprite(128);
+            radar.gameObject.AddComponent<Canvas>();
+            _radar = radar.rectTransform;
+            Box("Edge", _radar, center, center, Vector2.zero, new Vector2(RadarSize, RadarSize), RadarLineColor).sprite = RingSprite(128, 0.03f);
+            Box("HalfRange", _radar, center, center, Vector2.zero, new Vector2(RadarSize * 0.5f, RadarSize * 0.5f), RadarLineColor).sprite = RingSprite(64, 0.05f);
+            Box("Me", _radar, center, center, Vector2.zero, new Vector2(18f, 22f), TextColor).sprite = TriangleSprite(32);
+            _dotSprite = DiscSprite(32);
+
             // 웨이브 아래: 감도를 바꿨을 때 잠깐 보이는 안내
             var sensitivityPlate = Box("SensitivityPlate", root, topCenter, topCenter, new Vector2(0f, -116f), new Vector2(360f, 56f), PlateColor);
             _sensitivityPlate = sensitivityPlate.gameObject;
@@ -364,6 +433,45 @@ namespace Colony.Game
                     float distance = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(half, half)) / half;
                     float alpha = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 1.15f, distance));
                     pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            return Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), size);
+        }
+
+        // 가장자리가 부드러운 꽉 찬 원.
+        static Sprite DiscSprite(int size)
+        {
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var pixels = new Color32[size * size];
+            float radius = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float distance = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(radius, radius));
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(radius - distance));
+                }
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            return Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), size);
+        }
+
+        // 위를 가리키는 삼각형. 레이더 가운데의 '나'.
+        static Sprite TriangleSprite(int size)
+        {
+            // 넓은 아랫줄이 위 끝으로 번져 보이지 않게 가장자리를 반복하지 않는다.
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                float halfWidth = (size - y - 0.5f) * 0.5f;          // 아래가 넓고 위가 뾰족하다
+                for (int x = 0; x < size; x++)
+                {
+                    float fromMiddle = Mathf.Abs(x + 0.5f - size * 0.5f);
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(halfWidth - fromMiddle + 0.5f));
                 }
             }
             texture.SetPixels32(pixels);

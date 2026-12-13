@@ -1,0 +1,100 @@
+using System.Collections;
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Colony.Game.Tests
+{
+    // 플레이어는 원점에서 z+를 보고, 적 하나가 10m 앞(z = 10)에 나와 거의 움직이지 않는다. 레이더 반경은 20m다.
+    public class HudRadarTests
+    {
+        GameObject _root;
+        Player _player;
+        WaveSpawner _spawner;
+        WaveTuning _waves;
+        EnemyTuning _enemy;
+        Hud _hud;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _root = new GameObject("TestRoot");
+            TestRig.MakeNavFloor(_root.transform, 40f);
+            _player = TestRig.MakePlayer(_root.transform, new Vector3(0f, 0.1f, 0f));
+            _player.SetControlEnabled(false);
+
+            var charger = new GameObject("Charger Template");
+            charger.transform.SetParent(_root.transform);
+            charger.transform.position = new Vector3(18f, 0f, -18f);
+            var capsule = charger.AddComponent<CapsuleCollider>();
+            capsule.center = new Vector3(0f, 0.5f, 0f);
+            capsule.height = 1f;
+            capsule.radius = 0.4f;
+            var template = charger.AddComponent<EnemyCharger>();
+
+            var spawn = new GameObject("Spawn Ahead").transform;
+            spawn.SetParent(_root.transform);
+            spawn.position = new Vector3(0f, 0f, 10f);
+
+            _waves = ScriptableObject.CreateInstance<WaveTuning>();
+            _waves.firstWaveCount = 1;
+            _waves.addPerWave = 0;
+            _waves.spawnInterval = 0.05f;
+            _waves.firstWaveSpeed = 0.01f;
+            _enemy = ScriptableObject.CreateInstance<EnemyTuning>();
+            _enemy.ammoDropChance = 0f;
+            _spawner = new GameObject("Waves").AddComponent<WaveSpawner>();
+            _spawner.transform.SetParent(_root.transform);
+            _spawner.Configure(_waves, _enemy, template, null, new[] { spawn });
+
+            _hud = new GameObject("Hud").AddComponent<Hud>();
+            _hud.transform.SetParent(_root.transform);
+            var loop = new GameObject("Game").AddComponent<GameLoop>();
+            loop.transform.SetParent(_root.transform);
+            loop.RestartAction = () => { };
+            loop.Begin(_player, _spawner, _hud);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Object.Destroy(_root);
+            Object.Destroy(_waves);
+            Object.Destroy(_enemy);
+        }
+
+        [UnityTest]
+        public IEnumerator Enemy_ahead_shows_as_one_dot_near_the_top()
+        {
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(1, _hud.RadarDotCount);
+            Vector2 dot = _hud.RadarDot(0);
+            Assert.AreEqual(0f, dot.x, 0.05f);
+            Assert.AreEqual(0.5f, dot.y, 0.05f);
+        }
+
+        [UnityTest]
+        public IEnumerator Turning_the_player_turns_the_radar()
+        {
+            yield return new WaitForSeconds(0.3f);
+            _player.transform.rotation = Quaternion.Euler(0f, 90f, 0f);    // 오른쪽으로 돌면 앞의 적은 왼쪽에 보인다
+            yield return null;
+            Vector2 dot = _hud.RadarDot(0);
+            Assert.AreEqual(-0.5f, dot.x, 0.05f);
+            Assert.AreEqual(0f, dot.y, 0.05f);
+        }
+
+        [UnityTest]
+        public IEnumerator Dead_enemy_leaves_the_radar()
+        {
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(1, _hud.RadarDotCount);
+            foreach (var enemy in new List<EnemyCharger>(_spawner.Enemies))   // 죽으면 목록에서 빠지므로 복사해서 돈다
+                enemy.GetComponent<Damageable>().ApplyDamage(1000);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(0, _hud.RadarDotCount);
+        }
+    }
+}
