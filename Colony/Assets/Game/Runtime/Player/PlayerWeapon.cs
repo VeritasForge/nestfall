@@ -13,9 +13,12 @@ namespace Colony.Game
         const float ImpactMarkerSize = 0.12f;
         public const float SwitchSeconds = 0.25f;   // 무기를 바꾼 뒤 이 시간 동안은 쏘지 못한다
         const int OwnedWeaponGiveMultiplier = 3;     // 이미 가진 무기를 또 주우면 탄약 상자 3개만큼
+        const float KillBlastRadius = 2.5f;           // 처치 폭발(강화)
+        const int KillBlastDamage = 20;
 
         [SerializeField] LayerMask hitMask = ~0;   // 맞을 수 있는 레이어. 플레이어 자신은 뺀다
         [SerializeField] LayerMask blockMask = 1;  // 폭발을 가리는 벽의 레이어(Default)
+        [SerializeField] Material blastFlash;      // 처치 폭발의 주황 공. 없으면 공 없이 터진다
 
         readonly List<WeaponSlot> _slots = new List<WeaponSlot>();
         PlayerTuning _player;
@@ -27,6 +30,8 @@ namespace Colony.Game
         readonly Collider[] _meleeHits = new Collider[16];
         readonly List<Vector3> _pelletPoints = new List<Vector3>();
         readonly Dictionary<Damageable, int> _pelletDamage = new Dictionary<Damageable, int>();
+        readonly List<Vector3> _pendingBlasts = new List<Vector3>();
+        bool _blasting;
         bool _fireHeld;
         float _reloadLeft;
         float _switchLeft;
@@ -38,6 +43,7 @@ namespace Colony.Game
         public WeaponSlot Current => _slots.Count > 0 ? _slots[CurrentIndex] : null;
         public WeaponAmmo Ammo => Current?.Ammo;
         public bool IsReloading => _reloadLeft > 0f;
+        public float ReloadSeconds => Tuning == null ? 0f : Tuning.reloadSeconds * (_stats != null ? _stats.ReloadTimeMultiplier : 1f);
         public float ShotsPerSecond => Tuning == null ? 0f : Tuning.shotsPerSecond * (_stats != null ? _stats.FireRateMultiplier : 1f);
 
         public event Action Fired;
@@ -126,17 +132,18 @@ namespace Colony.Game
         {
             if (Tuning == null || IsReloading) return;
             if (Ammo.Loaded >= Ammo.MagazineSize || Ammo.Reserve <= 0) return;
-            if (Tuning.reloadSeconds <= 0f) Ammo.Reload();
-            else _reloadLeft = Tuning.reloadSeconds;
+            if (ReloadSeconds <= 0f) Ammo.Reload();
+            else _reloadLeft = ReloadSeconds;
         }
 
-        // 카메라 앞 meleeRange 안에서 가장 가까운 대상을 때린다. 탄약과 무관하게 항상 쓸 수 있다.
+        // 카메라 앞 meleeRange 안에서 가장 가까운 대상(나 말고)을 때린다. 탄약과 무관하게 항상 쓸 수 있다.
+        // 근접 강화는 거리와 피해를 늘린다.
         public void RequestMelee()
         {
             if (_player == null || !_meleeGap.TryStart()) return;
 
             Transform aim = _aimCamera.transform;
-            float radius = _player.meleeRange * 0.5f;
+            float radius = _player.meleeRange * (_stats != null ? _stats.MeleeRangeMultiplier : 1f) * 0.5f;
             Vector3 center = aim.position + aim.forward * radius;
             int count = Physics.OverlapSphereNonAlloc(center, radius, _meleeHits, hitMask,
                 QueryTriggerInteraction.Ignore);
@@ -146,13 +153,13 @@ namespace Colony.Game
             for (int i = 0; i < count; i++)
             {
                 var candidate = _meleeHits[i].GetComponentInParent<Damageable>();
-                if (candidate == null) continue;
+                if (candidate == null || candidate == _self) continue;
                 float distance = (_meleeHits[i].ClosestPoint(aim.position) - aim.position).sqrMagnitude;
                 if (distance >= nearestDistance) continue;
                 nearest = candidate;
                 nearestDistance = distance;
             }
-            HitIfAlive(nearest, _player.meleeDamage);
+            HitIfAlive(nearest, Mathf.RoundToInt(_player.meleeDamage * (_stats != null ? _stats.MeleeDamageMultiplier : 1f)));
         }
 
         void Update()
@@ -264,16 +271,34 @@ namespace Colony.Game
             grenade.Launch(start, velocity, Tuning, hitMask, blockMask, _self, ReportExplosionHit, DamageMultiplier);
         }
 
-        void ReportExplosionHit(Damageable target, bool killed)
-        {
-            HitTarget?.Invoke(target, killed);
-        }
-
         void HitIfAlive(Damageable target, int damage)
         {
             if (target == null || target.Health == null || target.Health.IsDead) return;
             target.ApplyDamage(damage);
-            HitTarget?.Invoke(target, target.Health.IsDead);
+            ReportExplosionHit(target, target.Health.IsDead);
+        }
+
+        // 맞힌 것을 알린다(사격·근접·폭발 모두 여기로). 처치 폭발 강화가 있으면 죽은 자리에 폭발을 예약한다.
+        // 폭발 계산은 버퍼를 함께 쓰므로 폭발 도중에 또 터뜨리지 않고 프레임 끝(LateUpdate)에 터뜨린다.
+        // 처치 폭발로 죽은 적은 다시 폭발하지 않는다(연쇄 없음).
+        void ReportExplosionHit(Damageable target, bool killed)
+        {
+            HitTarget?.Invoke(target, killed);
+            if (killed && !_blasting && _stats != null && _stats.KillBlast)
+                _pendingBlasts.Add(target.transform.position + Vector3.up * 0.5f);
+        }
+
+        void LateUpdate()
+        {
+            if (_pendingBlasts.Count == 0) return;
+            _blasting = true;
+            foreach (var at in _pendingBlasts)
+            {
+                Explosion.Detonate(at, KillBlastRadius, KillBlastDamage, blockMask, _self, ReportExplosionHit);
+                if (blastFlash != null) ExplosionFlash.Spawn(at, KillBlastRadius, blastFlash);
+            }
+            _pendingBlasts.Clear();
+            _blasting = false;
         }
 
         // 회색 상자 단계의 임시 표시: 맞은 자리에 작은 흰 공을 잠깐 띄운다.

@@ -33,7 +33,7 @@ namespace Colony.Game
             Dash = new DashCharges(tuning.dashCharges, tuning.dashRechargeSeconds);
         }
 
-        // 고른 강화를 따른다(가벼운 장비, 추가 추진기). 강화가 바뀌면 대시 횟수를 다시 계산한다.
+        // 고른 강화를 따른다(가벼운 장비, 추가 추진기, 빠른 충전). 강화가 바뀌면 대시 횟수와 충전 시간을 다시 계산한다.
         public void UseStats(PlayerStats stats)
         {
             if (_stats != null) _stats.Changed -= ApplyStats;
@@ -45,6 +45,7 @@ namespace Colony.Game
         void ApplyStats()
         {
             Dash.SetMax(_tuning.dashCharges + (_stats != null ? _stats.ExtraDashCharges : 0));
+            Dash.SetRechargeSeconds(_tuning.dashRechargeSeconds * (_stats != null ? _stats.DashRechargeMultiplier : 1f));
         }
 
         public void SetMoveInput(Vector2 move)

@@ -95,9 +95,10 @@ public static class ArenaBuilder
         so.FindProperty("sensitivityKey").stringValue = SensitivityKey;
         so.ApplyModifiedPropertiesWithoutUndo();
 
-        // 자기 몸은 총에 맞지 않게 한다.
+        // 자기 몸은 총에 맞지 않게 한다. 처치 폭발(강화)은 유탄과 같은 주황 공을 쓴다(BuildWeaponTunings가 먼저 만든다).
         var weaponSo = new SerializedObject(weapon);
         weaponSo.FindProperty("hitMask").intValue = ~(1 << playerLayer);
+        weaponSo.FindProperty("blastFlash").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(ExplosionFlashMaterialPath);
         weaponSo.ApplyModifiedPropertiesWithoutUndo();
 
         EnsureFolder("Assets/Game/Prefabs");

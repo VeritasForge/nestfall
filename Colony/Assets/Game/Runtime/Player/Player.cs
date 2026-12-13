@@ -51,7 +51,8 @@ namespace Colony.Game
             Weapon.Init(tuning, weaponTuning, aimCamera);
             Weapon.UseStats(Stats);
             Weapon.HitTarget += OnHitTarget;
-            Stats.Changed += ApplyHealthStats;
+            Stats.Changed += ApplyBodyStats;
+            Body.IgnoreDamageWhen = () => Stats.DashInvulnerable && Motor.IsDashing;
 
             _view = cameraPivot.GetComponentInChildren<ViewKick>();
             if (_view != null) _view.Init(feel, aimCamera, Motor);
@@ -113,9 +114,10 @@ namespace Colony.Game
             if (killed && Stats.HealOnKill > 0) Body.Health.Heal(Stats.HealOnKill);
         }
 
-        // 강화 외골격: 최대 체력이 늘어난 만큼 바로 회복한다.
-        void ApplyHealthStats()
+        // 강화 외골격: 최대 체력이 늘어난 만큼 바로 회복한다. 방탄판: 받는 피해를 줄인다.
+        void ApplyBodyStats()
         {
+            Body.DamageTakenMultiplier = Stats.DamageTakenMultiplier;
             int max = tuning.maxHealth + Stats.MaxHealthBonus;
             int gained = max - Body.Health.Max;
             if (gained != 0) Body.Health.SetMax(max, gained);

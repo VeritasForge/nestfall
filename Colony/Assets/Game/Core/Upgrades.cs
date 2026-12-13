@@ -44,13 +44,8 @@ namespace Colony.Core
             Def(UpgradeId.Scavenger, UpgradeGroup.Survival, "청소부", "탄약이 떨어질 확률 +20%p", 2),
         };
 
-        // 지금 카드에 나오는 강화. 효과를 아직 연결하지 않은 7종은 빠진다(Task 12에서 모두로 바꾼다).
-        public static readonly IReadOnlyList<UpgradeDef> Available = new[]
-        {
-            Get(UpgradeId.HighVelocityRounds), Get(UpgradeId.QuickBolt), Get(UpgradeId.ExtendedMagazine),
-            Get(UpgradeId.LightGear), Get(UpgradeId.ExtraThruster),
-            Get(UpgradeId.Exoskeleton), Get(UpgradeId.Leech), Get(UpgradeId.FirstAid),
-        };
+        // 카드에 나오는 강화: 15종 모두.
+        public static readonly IReadOnlyList<UpgradeDef> Available = All;
 
         public static UpgradeDef Get(UpgradeId id)
         {

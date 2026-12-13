@@ -137,5 +137,88 @@ namespace Colony.Game.Tests
             Assert.IsTrue(target.Health.IsDead);
             Assert.AreEqual(52, _player.Body.Health.Current);
         }
+
+        [UnityTest]
+        public IEnumerator Reload_upgrade_shortens_reload()
+        {
+            yield return null;
+            Assert.AreEqual(1.2f, _player.Weapon.ReloadSeconds, 0.001f);
+            _player.Stats.Apply(UpgradeId.PracticedReload);
+            Assert.AreEqual(0.9f, _player.Weapon.ReloadSeconds, 0.001f);
+            yield return FireOneShot();
+            _player.Weapon.RequestReload();
+            Assert.IsTrue(_player.Weapon.IsReloading);
+            yield return new WaitForSeconds(0.97f);                // 기본 1.2초였다면 아직 재장전 중
+            Assert.IsFalse(_player.Weapon.IsReloading);
+        }
+
+        [UnityTest]
+        public IEnumerator Kill_blast_damages_nearby_enemies()
+        {
+            var bystander = MakeTargetInFront(100);
+            bystander.transform.position = new Vector3(1.6f, 1.7f, 4f);   // 조준선 옆 1.6m
+            var first = MakeTargetInFront(10);
+            yield return FireOneShot();
+            Assert.IsTrue(first.Health.IsDead);
+            Assert.AreEqual(100, bystander.Health.Current);           // 강화가 없으면 옆은 멀쩡하다
+            Object.Destroy(first.gameObject);
+            yield return null;
+
+            _player.Stats.Apply(UpgradeId.KillBlast);
+            var second = MakeTargetInFront(10);
+            yield return FireOneShot();
+            yield return null;
+            Assert.IsTrue(second.Health.IsDead);
+            Assert.Less(bystander.Health.Current, 100);
+            Assert.AreEqual(100, _player.Body.Health.Current);        // 쏜 사람은 다치지 않는다
+        }
+
+        [UnityTest]
+        public IEnumerator Fast_recharge_shortens_dash_recharge()
+        {
+            yield return null;
+            Assert.AreEqual(1.5f, _player.Motor.Dash.RechargeSeconds, 0.001f);
+            _player.Stats.Apply(UpgradeId.FastRecharge);
+            Assert.AreEqual(1.125f, _player.Motor.Dash.RechargeSeconds, 0.001f);
+        }
+
+        [UnityTest]
+        public IEnumerator Evasive_dash_ignores_damage_while_dashing()
+        {
+            yield return null;
+            _player.Stats.Apply(UpgradeId.EvasiveDash);
+            Assert.IsTrue(_player.Motor.RequestDash());
+            _player.Body.ApplyDamage(30);
+            Assert.AreEqual(100, _player.Body.Health.Current);
+            yield return new WaitForSeconds(0.3f);                  // 대시(0.15초)가 끝난 뒤
+            _player.Body.ApplyDamage(30);
+            Assert.AreEqual(70, _player.Body.Health.Current);
+        }
+
+        [UnityTest]
+        public IEnumerator Melee_upgrade_hits_harder_and_further()
+        {
+            var target = MakeTargetInFront(1000);
+            target.transform.position = new Vector3(0f, 1.7f, 3f);   // 앞면이 2.5m: 기본 거리 2.2m 밖
+            Physics.SyncTransforms();
+            int last = 0;
+            target.Damaged += amount => last = amount;
+            yield return null;
+            _player.Weapon.RequestMelee();
+            Assert.AreEqual(0, last);
+            yield return new WaitForSeconds(0.7f);                   // 근접 간격 0.6초
+            _player.Stats.Apply(UpgradeId.MeleeBoost);               // 거리 2.2 × 1.3 = 2.86m
+            _player.Weapon.RequestMelee();
+            Assert.AreEqual(64, last);                               // 40 × 1.6
+        }
+
+        [UnityTest]
+        public IEnumerator Armor_plate_reduces_damage_taken()
+        {
+            yield return null;
+            _player.Stats.Apply(UpgradeId.ArmorPlate);
+            _player.Body.ApplyDamage(10);
+            Assert.AreEqual(91, _player.Body.Health.Current);        // 10 × 0.85 = 8.5 → 9
+        }
     }
 }

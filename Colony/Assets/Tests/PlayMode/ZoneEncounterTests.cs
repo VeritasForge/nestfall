@@ -294,5 +294,25 @@ namespace Colony.Game.Tests
             yield return new WaitForSeconds(2.8f);
             Assert.AreEqual(1, _cleared);
         }
+
+        [UnityTest]
+        public IEnumerator Scavenger_raises_ammo_drop_chance()
+        {
+            UnityEngine.Random.InitState(20261214);                 // 같은 결과가 나오게
+            _swarmer.ammoDropChance = 0.4f;
+            _tuning.spawnInterval = 0f;
+            var stats = new PlayerStats();
+            stats.Apply(UpgradeId.Scavenger);                       // 0.4 + 0.2
+            _encounter.BeginWaves(_player.Body, _player.Weapon, stats, new[] { new WaveSpec { Swarmers = 300 } }, 1);
+            float end = Time.realtimeSinceStartup + 60f;
+            while (_cleared == 0 && Time.realtimeSinceStartup < end)
+            {
+                foreach (var enemy in new List<Enemy>(_encounter.Enemies)) enemy.GetComponent<Damageable>().ApplyDamage(100000);
+                yield return null;
+            }
+            Assert.AreEqual(1, _cleared);
+            float ratio = _encounter.GetComponentsInChildren<AmmoPickup>(true).Length / 300f;
+            Assert.AreEqual(0.6f, ratio, 0.07f);
+        }
     }
 }

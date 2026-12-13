@@ -59,5 +59,16 @@ namespace Colony.Core.Tests
             d.SetMax(1);
             Assert.AreEqual(1, d.Available);
         }
+
+        [Test]
+        public void SetRechargeSeconds_changes_the_refill_time()
+        {
+            var d = new DashCharges(2, 1.5f);
+            d.SetRechargeSeconds(1.125f);
+            Assert.AreEqual(1.125f, d.RechargeSeconds);
+            d.TryUse();
+            d.Tick(1.13f);
+            Assert.AreEqual(2, d.Available);
+        }
     }
 }

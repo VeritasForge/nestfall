@@ -439,6 +439,10 @@ MonoBehaviour:
   hitMask:
     serializedVersion: 2
     m_Bits: 4294967039
+  blockMask:
+    serializedVersion: 2
+    m_Bits: 1
+  blastFlash: {fileID: 2100000, guid: 3b99d008219e0498e90b91f598008484, type: 2}
 --- !u!114 &677752152629341608
 MonoBehaviour:
   m_ObjectHideFlags: 0

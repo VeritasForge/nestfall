@@ -11,6 +11,8 @@ namespace Colony.Game
         [SerializeField] bool destroyOnDeath;
 
         public Health Health { get; private set; }
+        public float DamageTakenMultiplier { get; set; } = 1f;   // 받는 피해 배율(방탄판). 플레이어 몸에만 쓴다
+        public Func<bool> IgnoreDamageWhen { get; set; }         // 참이면 피해를 받지 않는다(회피 기동: 대시 중)
         public event Action<int> Damaged;   // 실제로 깎인 양
         public event Action Died;           // 한 번만 발생
 
@@ -26,9 +28,13 @@ namespace Colony.Game
             Health.Damaged += OnDamaged;
         }
 
+        // 받는 피해 배율은 반올림한다(10 × 0.85 = 8.5 → 9).
         public void ApplyDamage(int amount)
         {
-            Health?.Damage(amount);
+            if (Health == null || amount <= 0) return;
+            if (IgnoreDamageWhen != null && IgnoreDamageWhen()) return;
+            if (DamageTakenMultiplier != 1f) amount = Mathf.FloorToInt(amount * DamageTakenMultiplier + 0.5f);
+            Health.Damage(amount);
         }
 
         void OnDamaged(int amount)

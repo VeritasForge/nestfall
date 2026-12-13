@@ -10,11 +10,11 @@ namespace Colony.Core.Tests
         static readonly Dictionary<UpgradeId, int> None = new Dictionary<UpgradeId, int>();
 
         [Test]
-        public void Catalog_has_fifteen_upgrades_and_eight_are_offered_for_now()
+        public void Catalog_has_fifteen_upgrades_and_all_are_offered()
         {
             Assert.AreEqual(15, UpgradeCatalog.All.Count);
             Assert.AreEqual(15, UpgradeCatalog.All.Select(u => u.Id).Distinct().Count());
-            Assert.AreEqual(8, UpgradeCatalog.Available.Count);
+            Assert.AreEqual(15, UpgradeCatalog.Available.Count);
             Assert.AreEqual("고속탄", UpgradeCatalog.Get(UpgradeId.HighVelocityRounds).Title);
             Assert.AreEqual(3, UpgradeCatalog.Get(UpgradeId.HighVelocityRounds).MaxStacks);
             Assert.AreEqual(UpgradeGroup.Survival, UpgradeCatalog.Get(UpgradeId.FirstAid).Group);

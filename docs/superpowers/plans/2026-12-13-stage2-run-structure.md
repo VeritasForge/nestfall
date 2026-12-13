@@ -555,11 +555,11 @@ public void Waves_follow_the_depth_rules(int depth, int waves, int swarmers, int
 **Files:**
 - Modify: `Core/Upgrades.cs`(Available = All), `Runtime/Player/{PlayerWeapon,PlayerMotor}.cs`, `Runtime/Combat/Damageable.cs`, `Runtime/Zones/ZoneEncounter.cs`, `Tests/PlayMode/UpgradeEffectTests.cs`
 
-- [ ] **Step 1: 실패하는 검사 7개** — `Reload_upgrade_shortens_reload`(1.2 → 0.9초), `Kill_blast_damages_nearby_enemies`, `Fast_recharge_shortens_dash_recharge`(1.5 → 1.125초), `Evasive_dash_ignores_damage_while_dashing`, `Melee_upgrade_hits_harder_and_further`, `Armor_plate_reduces_damage_taken`(10 → 8.5 → 반올림 9), `Scavenger_raises_ammo_drop_chance`(0.4 → 0.6, 많은 처치로 비율 확인 ±0.07).
-- [ ] **Step 2: 실행해서 실패 확인.**
-- [ ] **Step 3: 구현.** 처치 폭발은 Task 4의 `Explosion.Detonate`를 쓴다(쏜 사람 제외).
-- [ ] **Step 4: 전체 검사 통과.**
-- [ ] **Step 5: 커밋 "나머지 강화 7종" 후 push.**
+- [x] **Step 1: 실패하는 검사 7개** — `Reload_upgrade_shortens_reload`(1.2 → 0.9초), `Kill_blast_damages_nearby_enemies`, `Fast_recharge_shortens_dash_recharge`(1.5 → 1.125초), `Evasive_dash_ignores_damage_while_dashing`, `Melee_upgrade_hits_harder_and_further`, `Armor_plate_reduces_damage_taken`(10 → 8.5 → 반올림 9), `Scavenger_raises_ammo_drop_chance`(0.4 → 0.6, 많은 처치로 비율 확인 ±0.07).
+- [x] **Step 2: 실행해서 실패 확인.**
+- [x] **Step 3: 구현.** 처치 폭발은 Task 4의 `Explosion.Detonate`를 쓴다(쏜 사람 제외).
+- [x] **Step 4: 전체 검사 통과.**
+- [x] **Step 5: 커밋 "나머지 강화 7종" 후 push.**
 
 ---
 

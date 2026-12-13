@@ -5,7 +5,7 @@ namespace Colony.Core
     // 대시 충전. 쓰면 한 칸 줄고, 일정 시간마다 한 칸씩 다시 찬다.
     public sealed class DashCharges
     {
-        readonly float _rechargeSeconds;
+        float _rechargeSeconds;
         float _progress;
 
         public DashCharges(int max, float rechargeSeconds)
@@ -25,6 +25,14 @@ namespace Colony.Core
             if (max > Max) Available += max - Max;
             Max = max;
             Available = Math.Min(Available, Max);
+        }
+
+        public float RechargeSeconds => _rechargeSeconds;
+
+        // 한 칸이 다시 차는 시간을 바꾼다(빠른 충전). 이미 쌓인 진행은 그대로 둔다.
+        public void SetRechargeSeconds(float seconds)
+        {
+            _rechargeSeconds = Math.Max(0f, seconds);
         }
 
         public bool TryUse()
