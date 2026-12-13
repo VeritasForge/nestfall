@@ -21,6 +21,8 @@ namespace Colony.Game
         const string ZoneFormat = "구역 {0} / {1}";
         const string RunCompleteFormat = "구역 {0}개 정리 — 걸린 시간 {1}:{2:00}";
         const string NewRunHint = "클릭하면 새 판을 시작합니다";
+        const string ZoneTimesLabel = "구역별  ";
+        const string ZoneTimesSeparator = " · ";
         const string DeathMessage = "전사 — 다음 대원 투입 준비 중";
         const string SensitivityFormat = "마우스 감도 {0:0.00}";
         const float NoticeSeconds = 1.5f;
@@ -61,6 +63,7 @@ namespace Colony.Game
         Image[] _zonePips = new Image[0];
         GameObject _resultPanel;
         TMP_Text _result;
+        TMP_Text _resultZones;
         GameObject _wavePlate;
         TMP_Text _wave;
         TMP_Text _healthValue;
@@ -127,6 +130,7 @@ namespace Colony.Game
         public int ZonePipsLit { get; private set; }     // 정리한 구역 수만큼 밝다
         public bool RunCompleteVisible => _resultPanel.activeSelf;
         public string RunCompleteText => _result.text;
+        public string RunCompleteZonesText => _resultZones.text;
 
         void Awake()
         {
@@ -237,12 +241,20 @@ namespace Colony.Game
                 _zonePips[i].color = i < ZonePipsLit ? TextColor : i == depth - 1 ? CurrentZoneColor : AheadZoneColor;
         }
 
-        // 판을 끝냈을 때의 결과: "구역 9개 정리 — 걸린 시간 12:34"와 새 판 안내. 조준점은 숨긴다.
-        public void ShowRunComplete(int zones, float seconds)
+        // 판을 끝냈을 때의 결과: "구역 9개 정리 — 걸린 시간 12:34", 그 아래 구역마다 걸린 시간, 새 판 안내. 조준점은 숨긴다.
+        public void ShowRunComplete(int zones, float seconds, IReadOnlyList<float> zoneSeconds)
         {
             Build();
             int whole = Mathf.FloorToInt(Mathf.Max(0f, seconds));
             _result.text = string.Format(RunCompleteFormat, zones, whole / 60, whole % 60);
+            var line = new System.Text.StringBuilder(ZoneTimesLabel);
+            for (int i = 0; i < zoneSeconds.Count; i++)
+            {
+                if (i > 0) line.Append(ZoneTimesSeparator);
+                int zone = Mathf.FloorToInt(Mathf.Max(0f, zoneSeconds[i]));
+                line.Append(zone / 60).Append(':').Append((zone % 60).ToString("00"));
+            }
+            _resultZones.text = line.ToString();
             _resultPanel.SetActive(true);
             _aim.SetActive(false);
         }
@@ -504,13 +516,15 @@ namespace Colony.Game
             _deathPanel.SetActive(false);
 
             // 가운데 띠: 판을 끝냈을 때의 결과와 새 판 안내
-            var resultBand = Box("ResultBand", root, center, center, Vector2.zero, new Vector2(0f, 200f), new Color(0f, 0f, 0f, 0.6f));
+            var resultBand = Box("ResultBand", root, center, center, Vector2.zero, new Vector2(0f, 240f), new Color(0f, 0f, 0f, 0.6f));
             resultBand.rectTransform.anchorMin = new Vector2(0f, 0.5f);
             resultBand.rectTransform.anchorMax = new Vector2(1f, 0.5f);
             _resultPanel = resultBand.gameObject;
-            _result = Label("Result", resultBand.transform, center, center, new Vector2(0f, 26f), new Vector2(1600f, 90f),
+            _result = Label("Result", resultBand.transform, center, center, new Vector2(0f, 52f), new Vector2(1600f, 90f),
                 56f, TextAlignmentOptions.Center, TextColor);
-            Label("NewRunHint", resultBand.transform, center, center, new Vector2(0f, -52f), new Vector2(1600f, 50f),
+            _resultZones = Label("ResultZones", resultBand.transform, center, center, new Vector2(0f, -14f), new Vector2(1700f, 44f),
+                26f, TextAlignmentOptions.Center, DimTextColor);
+            Label("NewRunHint", resultBand.transform, center, center, new Vector2(0f, -72f), new Vector2(1600f, 50f),
                 30f, TextAlignmentOptions.Center, DimTextColor).text = NewRunHint;
             _resultPanel.SetActive(false);
         }

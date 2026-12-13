@@ -34,7 +34,9 @@ namespace Colony.Game
 
         InputAction _click;
         UpgradeDeck _deck;
-        readonly List<Transform> _markers = new List<Transform>();   // 레이더의 노란 점(아직 줍지 않은 무기 상자)
+        readonly List<Transform> _markers = new List<Transform>();
+        readonly List<float> _zoneSeconds = new List<float>();
+        float _lastClearAt;   // 레이더의 노란 점(아직 줍지 않은 무기 상자)
         bool _running;
         float _completedAt;
 
@@ -44,6 +46,7 @@ namespace Colony.Game
         public ZoneLayout NextZone { get; private set; } // 지금 구역을 정리한 뒤 통로 끝에 붙은 구역
         public float Elapsed { get; private set; }       // 판을 시작한 뒤 흐른 시간(멈춘 시간 제외)
         public bool IsComplete { get; private set; }
+        public IReadOnlyList<float> ZoneSeconds => _zoneSeconds;   // 구역마다: 앞 구역을 정리한 때(처음은 판 시작)부터 이 구역을 정리한 때까지
         public event Action<int> ZoneStarted;
         public event Action<int> ZoneCleared;
         public event Action RunCompleted;
@@ -72,6 +75,8 @@ namespace Colony.Game
             Depth = 1;
             Elapsed = 0f;
             IsComplete = false;
+            _zoneSeconds.Clear();
+            _lastClearAt = 0f;
             _running = true;
             player.Body.Died += OnPlayerDied;
             if (hud != null) hud.SetMarkers(_markers);
@@ -171,6 +176,8 @@ namespace Colony.Game
 
         void OnZoneCleared()
         {
+            _zoneSeconds.Add(Elapsed - _lastClearAt);
+            _lastClearAt = Elapsed;
             ShowZone(cleared: Depth);
             HealOnClear();
             ZoneCleared?.Invoke(Depth);
@@ -227,7 +234,7 @@ namespace Colony.Game
             _completedAt = Time.time;
             player.SetControlEnabled(false);
             _click.Enable();
-            if (hud != null) hud.ShowRunComplete(ZoneCount, Elapsed);
+            if (hud != null) hud.ShowRunComplete(ZoneCount, Elapsed, ZoneSeconds);
             RunCompleted?.Invoke();
         }
 

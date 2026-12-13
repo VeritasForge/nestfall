@@ -247,6 +247,11 @@ namespace Colony.Game.Tests
             float elapsed = _director.Elapsed;
             Assert.Greater(elapsed, 0.5f);
             Assert.AreEqual($"구역 3개 정리 — 걸린 시간 0:{(int)elapsed:00}", _hud.RunCompleteText);
+            Assert.AreEqual(3, _director.ZoneSeconds.Count);                 // 앞 구역을 정리한 때부터 이번 구역을 정리한 때까지
+            float sum = 0f;
+            foreach (float seconds in _director.ZoneSeconds) { Assert.Greater(seconds, 0f); sum += seconds; }
+            Assert.AreEqual(elapsed, sum, 0.01f);
+            StringAssert.StartsWith("구역별  0:", _hud.RunCompleteZonesText);
             yield return new WaitForSeconds(0.3f);
             Assert.AreEqual(elapsed, _director.Elapsed);            // 끝난 뒤에는 시간이 멈춘다
         }
