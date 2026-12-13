@@ -162,8 +162,8 @@ namespace Colony.Game.Tests
         {
             _waves.firstWaveCount = 1;
             _enemy.ammoDropChance = 1f;
-            _enemy.ammoDropAmount = 12;
             _spawner.Begin(_player.Body, _player.Weapon);
+            _player.Weapon.Current.Tuning.pickupAmount = 12;   // 줍는 양은 무기마다 정한다
             yield return new WaitForSeconds(0.2f);
             var ammo = _player.Weapon.Ammo;
             while (ammo.TryConsume()) { }

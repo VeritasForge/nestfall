@@ -67,6 +67,20 @@ namespace Colony.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Weapon_slots_show_owned_weapons_and_the_current_one()
+        {
+            yield return null;
+            Assert.AreEqual("1 소총", _hud.WeaponSlotsText);
+            var shotgun = ScriptableObject.CreateInstance<WeaponTuning>();
+            shotgun.displayName = "산탄총";
+            _player.Weapon.Give(shotgun);
+            yield return null;
+            Assert.AreEqual("1 소총   2 산탄총", _hud.WeaponSlotsText);
+            Assert.AreEqual("산탄총", _hud.WeaponNameText);
+            Object.Destroy(shotgun);
+        }
+
+        [UnityTest]
         public IEnumerator Health_number_and_bar_follow_damage()
         {
             yield return null;

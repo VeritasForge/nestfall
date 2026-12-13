@@ -15,6 +15,11 @@ namespace Colony.Game
         [Header("체력")]
         public int maxHealth = 100;
 
+        [Header("근접 타격 (무기와 상관없이 언제든)")]
+        public int meleeDamage = 40;
+        public float meleeRange = 2.2f;
+        public float meleeCooldown = 0.6f;
+
         [Header("대시")]
         public float dashDistance = 6f;
         public float dashDuration = 0.15f;

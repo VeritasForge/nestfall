@@ -43,7 +43,7 @@ namespace Colony.Game
             Body.Init(tuning.maxHealth);
             Weapon = GetComponent<PlayerWeapon>();
             var aimCamera = cameraPivot.GetComponentInChildren<Camera>();
-            Weapon.Init(weaponTuning, aimCamera);
+            Weapon.Init(tuning, weaponTuning, aimCamera);
 
             _view = cameraPivot.GetComponentInChildren<ViewKick>();
             if (_view != null) _view.Init(feel, aimCamera, Motor);
@@ -113,6 +113,8 @@ namespace Colony.Game
             Weapon.SetFireHeld(_fireGate.Allow(aiming, _controls.FireHeld, lockedThisFrame));
             if (_controls.ReloadPressed) Weapon.RequestReload();
             if (_controls.MeleePressed) Weapon.RequestMelee();
+            int weaponKey = _controls.WeaponKeyPressed;
+            if (weaponKey > 0) Weapon.Equip(weaponKey - 1);
             if (_controls.SensitivityDownPressed) _look.AdjustSensitivity(-1);
             if (_controls.SensitivityUpPressed) _look.AdjustSensitivity(+1);
         }

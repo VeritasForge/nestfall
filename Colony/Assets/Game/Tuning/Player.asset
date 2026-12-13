@@ -17,6 +17,9 @@ MonoBehaviour:
   gravity: -25
   mouseSensitivity: 0.33
   maxHealth: 100
+  meleeDamage: 40
+  meleeRange: 2.2
+  meleeCooldown: 0.6
   dashDistance: 6
   dashDuration: 0.15
   dashCharges: 2

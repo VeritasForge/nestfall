@@ -2,16 +2,14 @@ using UnityEngine;
 
 namespace Colony.Game
 {
-    // 바닥에 떨어진 탄약. 플레이어가 닿으면 예비 탄약을 채우고 사라진다.
-    // 예비 탄약이 가득이면 줍지 않고 남는다.
+    // 바닥에 떨어진 탄약. 플레이어가 닿으면 가진 무기마다 정해진 양을 예비 탄약에 채우고 사라진다.
+    // 모든 무기의 예비 탄약이 가득이면 줍지 않고 남는다.
     public sealed class AmmoPickup : MonoBehaviour
     {
-        int _amount;
         PlayerWeapon _weapon;
 
-        public void Init(int amount, PlayerWeapon weapon)
+        public void Init(PlayerWeapon weapon)
         {
-            _amount = amount;
             _weapon = weapon;
         }
 
@@ -19,7 +17,7 @@ namespace Colony.Game
         void OnTriggerStay(Collider other)
         {
             if (_weapon == null || other.GetComponentInParent<PlayerWeapon>() != _weapon) return;
-            if (_weapon.Ammo.AddReserve(_amount) > 0) Destroy(gameObject);
+            if (_weapon.AddPickupAmmo() > 0) Destroy(gameObject);
         }
     }
 }

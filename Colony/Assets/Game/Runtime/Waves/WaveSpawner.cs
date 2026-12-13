@@ -129,7 +129,7 @@ namespace Colony.Game
 
             Vector3 position = enemy.transform.position + Vector3.up * PickupHeight;
             AmmoPickup pickup = Instantiate(ammoPickupPrefab, position, Quaternion.identity, transform);
-            pickup.Init(enemyTuning.ammoDropAmount, _weapon);
+            pickup.Init(_weapon);
         }
     }
 }

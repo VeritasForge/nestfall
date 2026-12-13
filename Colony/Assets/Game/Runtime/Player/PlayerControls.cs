@@ -14,6 +14,7 @@ namespace Colony.Game
         readonly InputAction _fire;
         readonly InputAction _reload;
         readonly InputAction _melee;
+        readonly InputAction[] _weaponKeys;
         readonly InputAction _sensitivityDown;
         readonly InputAction _sensitivityUp;
 
@@ -31,6 +32,9 @@ namespace Colony.Game
             _fire = new InputAction("Fire", InputActionType.Button, "<Mouse>/leftButton");
             _reload = new InputAction("Reload", InputActionType.Button, "<Keyboard>/r");
             _melee = new InputAction("Melee", InputActionType.Button, "<Keyboard>/f");
+            _weaponKeys = new InputAction[3];
+            for (int i = 0; i < _weaponKeys.Length; i++)
+                _weaponKeys[i] = new InputAction("Weapon" + (i + 1), InputActionType.Button, "<Keyboard>/" + (i + 1));
             _sensitivityDown = new InputAction("SensitivityDown", InputActionType.Button, "<Keyboard>/minus");
             _sensitivityUp = new InputAction("SensitivityUp", InputActionType.Button, "<Keyboard>/equals");
         }
@@ -42,6 +46,17 @@ namespace Colony.Game
         public bool FireHeld => _fire.IsPressed();
         public bool ReloadPressed => _reload.WasPressedThisFrame();
         public bool MeleePressed => _melee.WasPressedThisFrame();
+        // 이번 프레임에 누른 무기 숫자 키(1~3). 없으면 0.
+        public int WeaponKeyPressed
+        {
+            get
+            {
+                for (int i = 0; i < _weaponKeys.Length; i++)
+                    if (_weaponKeys[i].WasPressedThisFrame()) return i + 1;
+                return 0;
+            }
+        }
+
         public bool SensitivityDownPressed => _sensitivityDown.WasPressedThisFrame();
         public bool SensitivityUpPressed => _sensitivityUp.WasPressedThisFrame();
 
@@ -50,6 +65,7 @@ namespace Colony.Game
             _move.Enable(); _look.Enable(); _jump.Enable(); _dash.Enable();
             _fire.Enable(); _reload.Enable(); _melee.Enable();
             _sensitivityDown.Enable(); _sensitivityUp.Enable();
+            foreach (var key in _weaponKeys) key.Enable();
         }
 
         public void Disable()
@@ -57,6 +73,7 @@ namespace Colony.Game
             _move.Disable(); _look.Disable(); _jump.Disable(); _dash.Disable();
             _fire.Disable(); _reload.Disable(); _melee.Disable();
             _sensitivityDown.Disable(); _sensitivityUp.Disable();
+            foreach (var key in _weaponKeys) key.Disable();
         }
 
         public void Dispose()
@@ -64,6 +81,7 @@ namespace Colony.Game
             _move.Dispose(); _look.Dispose(); _jump.Dispose(); _dash.Dispose();
             _fire.Dispose(); _reload.Dispose(); _melee.Dispose();
             _sensitivityDown.Dispose(); _sensitivityUp.Dispose();
+            foreach (var key in _weaponKeys) key.Dispose();
         }
     }
 }

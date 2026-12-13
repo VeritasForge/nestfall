@@ -151,17 +151,17 @@ Colony/AgentScripts/
   - `EnemyTuning.knockbackScale` (float, 기본 1)
   - `WaveSpawner.Enemies : IReadOnlyList<Enemy>`, `Knockback`은 `Enemy`를 읽고 `knockbackScale`을 곱한다.
 
-- [ ] **Step 1: 검사 고치기.** `EnemyChargerTests`, `EnemyFeelTests`, `WaveSpawnerTests`, `HudRadarTests`에서 `EnemyCharger`를 `Enemy`로 받는 곳을 바꾸고, 새 검사 하나를 더한다:
+- [x] **Step 1: 검사 고치기.** `EnemyChargerTests`, `EnemyFeelTests`, `WaveSpawnerTests`, `HudRadarTests`에서 `EnemyCharger`를 `Enemy`로 받는 곳을 바꾸고, 새 검사 하나를 더한다:
 
 ```csharp
 [UnityTest] public IEnumerator Knockback_is_scaled_by_the_enemy_tuning()
 // knockbackScale 0.2인 적을 맞히면 밀려난 거리가 knockbackDistance × 0.2 (±0.02)
 ```
 
-- [ ] **Step 2: 실행해서 실패 확인.** `run-tests.sh playmode` → 컴파일은 되고(검사는 `Enemy`가 없으니 먼저 빈 `Enemy` 껍데기를 만들어 둔다) 새 검사가 실패한다.
-- [ ] **Step 3: `Enemy`를 만들고 `EnemyCharger : Enemy`로 옮긴다.** EnemyCharger에는 "가까우면 때린다"만 남긴다(`Think`). `Knockback`은 `GetComponent<Enemy>()`와 `knockbackScale`을 쓴다.
-- [ ] **Step 4: 전체 검사 통과, `checks/`의 `EnemyCharger` 참조를 `Enemy`로 바꾸고 `playcheck.sh checks/enemy.cs`로 확인.**
-- [ ] **Step 5: 커밋 "적 공통 바탕(Enemy)" 후 push.**
+- [x] **Step 2: 실행해서 실패 확인.** `run-tests.sh playmode` → 컴파일은 되고(검사는 `Enemy`가 없으니 먼저 빈 `Enemy` 껍데기를 만들어 둔다) 새 검사가 실패한다.
+- [x] **Step 3: `Enemy`를 만들고 `EnemyCharger : Enemy`로 옮긴다.** EnemyCharger에는 "가까우면 때린다"만 남긴다(`Think`). `Knockback`은 `GetComponent<Enemy>()`와 `knockbackScale`을 쓴다.
+- [x] **Step 4: 전체 검사 통과, `checks/`의 `EnemyCharger` 참조를 `Enemy`로 바꾸고 `playcheck.sh checks/enemy.cs`로 확인.**
+- [x] **Step 5: 커밋 "적 공통 바탕(Enemy)" 후 push.**
 
 ---
 
@@ -187,7 +187,7 @@ Colony/AgentScripts/
   - `AmmoPickup.Init(PlayerWeapon weapon)`(양은 무기마다), `PlayerControls.WeaponKeyPressed : int`(1~3, 없으면 0)
   - `Hud`: `WeaponNameText`(지금 무기), `WeaponSlotsText`(예: "1 소총   2 산탄총"), 지금 무기 칸 강조
 
-- [ ] **Step 1: 실패하는 검사 쓰기** (`WeaponSlotsTests`, TestRig 플레이어에 산탄총 수치를 하나 더 만들어 쓴다)
+- [x] **Step 1: 실패하는 검사 쓰기** (`WeaponSlotsTests`, TestRig 플레이어에 산탄총 수치를 하나 더 만들어 쓴다)
 
 ```csharp
 [UnityTest] public IEnumerator Giving_a_new_weapon_adds_a_slot_and_equips_it()
@@ -204,10 +204,10 @@ Colony/AgentScripts/
 
 `HudTests`에 `Weapon_slots_show_owned_weapons_and_the_current_one`(Give 뒤 WeaponSlotsText == "1 소총   2 산탄총", WeaponNameText == "산탄총") 추가.
 
-- [ ] **Step 2: 실행해서 실패 확인.** 새 멤버가 없어 컴파일이 깨지지 않도록 빈 멤버부터 만들고 실행 → 새 검사 6개 실패.
-- [ ] **Step 3: 구현.** `PlayerWeapon`은 칸 목록과 지금 칸을 갖고, 사격·재장전은 지금 칸의 수치와 탄약으로 한다(이 Task에서 `kind`는 `Hitscan`만 처리). 근접은 `PlayerTuning` 값을 쓴다. `Player.Update`에서 `WeaponKeyPressed`가 0이 아니면 `Equip(key - 1)`. 수치 자산: `Rifle.asset`에 `displayName "소총"`, `kind Hitscan`, `pickupAmount 8`; `Player.asset`에 근접 값(40, 2.2, 0.6). `EnemyTuning.ammoDropAmount`는 지운다(양은 무기마다).
-- [ ] **Step 4: 전체 검사 통과, 재생 캡처로 무기 칸 표시 확인.**
-- [ ] **Step 5: 커밋 "무기 여러 개, 숫자 키, 무기마다 탄약 줍기" 후 push.**
+- [x] **Step 2: 실행해서 실패 확인.** 새 멤버가 없어 컴파일이 깨지지 않도록 빈 멤버부터 만들고 실행 → 새 검사 6개 실패.
+- [x] **Step 3: 구현.** `PlayerWeapon`은 칸 목록과 지금 칸을 갖고, 사격·재장전은 지금 칸의 수치와 탄약으로 한다(이 Task에서 `kind`는 `Hitscan`만 처리). 근접은 `PlayerTuning` 값을 쓴다. `Player.Update`에서 `WeaponKeyPressed`가 0이 아니면 `Equip(key - 1)`. 수치 자산: `Rifle.asset`에 `displayName "소총"`, `kind Hitscan`, `pickupAmount 8`; `Player.asset`에 근접 값(40, 2.2, 0.6). `EnemyTuning.ammoDropAmount`는 지운다(양은 무기마다).
+- [x] **Step 4: 전체 검사 통과, 재생 캡처로 무기 칸 표시 확인.**
+- [x] **Step 5: 커밋 "무기 여러 개, 숫자 키, 무기마다 탄약 줍기" 후 push.**
 
 ---
 

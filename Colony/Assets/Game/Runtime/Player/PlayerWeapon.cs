@@ -1,41 +1,87 @@
 using System;
+using System.Collections.Generic;
 using Colony.Core;
 using UnityEngine;
 
 namespace Colony.Game
 {
-    // 소총과 근접 타격. 사격은 카메라 한가운데로 곧게 쏘는 방식이다.
+    // 플레이어가 가진 무기들과 근접 타격. 숫자 키로 무기를 바꾸고, 사격은 카메라 한가운데로 한다.
     public sealed class PlayerWeapon : MonoBehaviour
     {
         const float ImpactMarkerSeconds = 0.1f;
         const float ImpactMarkerSize = 0.12f;
+        public const float SwitchSeconds = 0.25f;   // 무기를 바꾼 뒤 이 시간 동안은 쏘지 못한다
+        const int OwnedWeaponGiveMultiplier = 3;     // 이미 가진 무기를 또 주우면 탄약 상자 3개만큼
 
         [SerializeField] LayerMask hitMask = ~0;   // 맞을 수 있는 레이어. 플레이어 자신은 뺀다
 
-        WeaponTuning _tuning;
+        readonly List<WeaponSlot> _slots = new List<WeaponSlot>();
+        PlayerTuning _player;
         Camera _aimCamera;
         Cooldown _fireGap;
         Cooldown _meleeGap;
         readonly Collider[] _meleeHits = new Collider[16];
         bool _fireHeld;
         float _reloadLeft;
+        float _switchLeft;
         GameObject _impactMarker;
         float _impactMarkerLeft;
 
-        public WeaponAmmo Ammo { get; private set; }
+        public IReadOnlyList<WeaponSlot> Slots => _slots;
+        public int CurrentIndex { get; private set; }
+        public WeaponSlot Current => _slots.Count > 0 ? _slots[CurrentIndex] : null;
+        public WeaponAmmo Ammo => Current?.Ammo;
         public bool IsReloading => _reloadLeft > 0f;
 
         public event Action Fired;
         public event Action<Vector3> Impact;   // 맞은 지점
         public event Action<Damageable, bool> HitTarget;   // 살아 있는 대상을 맞혔을 때. bool은 이번 공격으로 죽었는지
+        public event Action<WeaponSlot> Equipped;
 
-        public void Init(WeaponTuning tuning, Camera aimCamera)
+        WeaponTuning Tuning => Current?.Tuning;
+
+        public void Init(PlayerTuning player, WeaponTuning startWeapon, Camera aimCamera)
         {
-            _tuning = tuning;
+            _player = player;
             _aimCamera = aimCamera;
-            Ammo = new WeaponAmmo(tuning.magazineSize, tuning.startReserve, tuning.reserveMax);
-            _fireGap = new Cooldown(1f / Mathf.Max(0.01f, tuning.shotsPerSecond));
-            _meleeGap = new Cooldown(tuning.meleeCooldown);
+            _meleeGap = new Cooldown(player.meleeCooldown);
+            _slots.Clear();
+            _slots.Add(new WeaponSlot(startWeapon));
+            CurrentIndex = 0;
+            _fireGap = new Cooldown(1f / Mathf.Max(0.01f, startWeapon.shotsPerSecond));
+        }
+
+        // 새 무기면 칸을 더하고 그 무기로 바꾼 뒤 true. 이미 가진 무기면 예비 탄약을 더하고 false.
+        public bool Give(WeaponTuning weapon)
+        {
+            for (int i = 0; i < _slots.Count; i++)
+            {
+                if (_slots[i].Tuning != weapon) continue;
+                _slots[i].Ammo.AddReserve(weapon.pickupAmount * OwnedWeaponGiveMultiplier);
+                return false;
+            }
+            _slots.Add(new WeaponSlot(weapon));
+            Equip(_slots.Count - 1);
+            return true;
+        }
+
+        // 없는 칸이나 지금 무기는 무시한다. 바꾸면 재장전이 취소되고 잠시 쏘지 못한다.
+        public void Equip(int index)
+        {
+            if (index < 0 || index >= _slots.Count || index == CurrentIndex) return;
+            CurrentIndex = index;
+            _reloadLeft = 0f;
+            _switchLeft = SwitchSeconds;
+            _fireGap = new Cooldown(1f / Mathf.Max(0.01f, Tuning.shotsPerSecond));
+            Equipped?.Invoke(Current);
+        }
+
+        // 적이 떨어뜨린 탄약 상자: 가진 무기마다 정해진 양을 예비에 더하고, 실제로 더한 합을 돌려준다.
+        public int AddPickupAmmo()
+        {
+            int added = 0;
+            foreach (var slot in _slots) added += slot.Ammo.AddReserve(slot.Tuning.pickupAmount);
+            return added;
         }
 
         public void SetFireHeld(bool held)
@@ -46,19 +92,19 @@ namespace Colony.Game
         // 탄창이 가득이거나 예비 탄약이 없으면 무시한다.
         public void RequestReload()
         {
-            if (_tuning == null || IsReloading) return;
+            if (Tuning == null || IsReloading) return;
             if (Ammo.Loaded >= Ammo.MagazineSize || Ammo.Reserve <= 0) return;
-            if (_tuning.reloadSeconds <= 0f) Ammo.Reload();
-            else _reloadLeft = _tuning.reloadSeconds;
+            if (Tuning.reloadSeconds <= 0f) Ammo.Reload();
+            else _reloadLeft = Tuning.reloadSeconds;
         }
 
         // 카메라 앞 meleeRange 안에서 가장 가까운 대상을 때린다. 탄약과 무관하게 항상 쓸 수 있다.
         public void RequestMelee()
         {
-            if (_tuning == null || !_meleeGap.TryStart()) return;
+            if (_player == null || !_meleeGap.TryStart()) return;
 
             Transform aim = _aimCamera.transform;
-            float radius = _tuning.meleeRange * 0.5f;
+            float radius = _player.meleeRange * 0.5f;
             Vector3 center = aim.position + aim.forward * radius;
             int count = Physics.OverlapSphereNonAlloc(center, radius, _meleeHits, hitMask,
                 QueryTriggerInteraction.Ignore);
@@ -74,17 +120,24 @@ namespace Colony.Game
                 nearest = candidate;
                 nearestDistance = distance;
             }
-            HitIfAlive(nearest, _tuning.meleeDamage);
+            HitIfAlive(nearest, _player.meleeDamage);
         }
 
         void Update()
         {
-            if (_tuning == null) return;
+            if (Tuning == null) return;
             float dt = Time.deltaTime;
             _fireGap.Tick(dt);
             _meleeGap.Tick(dt);
             _meleeGap.DropCredit();   // 근접 타격은 누를 때마다 한 번이라 넘친 시간을 쌓지 않는다
             UpdateImpactMarker(dt);
+
+            if (_switchLeft > 0f)
+            {
+                _switchLeft -= dt;
+                _fireGap.DropCredit();
+                return;
+            }
 
             if (IsReloading)
             {
@@ -122,14 +175,14 @@ namespace Colony.Game
         {
             // 먼저 조준선을 쏘고 나서 사격을 알린다. 알림을 받은 반동이 이번 발의 방향을 바꾸지 않게 하려는 것이다.
             Transform aim = _aimCamera.transform;
-            bool hitSomething = Physics.Raycast(aim.position, aim.forward, out RaycastHit hit, _tuning.range,
+            bool hitSomething = Physics.Raycast(aim.position, aim.forward, out RaycastHit hit, Tuning.range,
                 hitMask, QueryTriggerInteraction.Ignore);
             Fired?.Invoke();
             if (!hitSomething) return;
 
             ShowImpactMarker(hit.point);
             Impact?.Invoke(hit.point);
-            HitIfAlive(hit.collider.GetComponentInParent<Damageable>(), _tuning.damage);
+            HitIfAlive(hit.collider.GetComponentInParent<Damageable>(), Tuning.damage);
         }
 
         void HitIfAlive(Damageable target, int damage)

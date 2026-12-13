@@ -6,14 +6,14 @@ using UnityEngine.UI;
 
 namespace Colony.Game
 {
-    // 전투 중 화면 표시: 웨이브, 레이더, 조준점, 대시, 체력, 무기와 탄약, 전사 안내,
+    // 전투 중 화면 표시: 웨이브, 레이더, 조준점, 대시, 체력, 가진 무기 칸과 지금 무기의 탄약, 전사 안내,
     // 감도를 바꿨을 때 잠깐 보이는 안내,
     // 그리고 손맛 효과인 명중 표시(조준점 둘레의 X)와 피격 시 붉어지는 화면 가장자리.
     // 화면 요소는 프리팹 없이 코드로 만든다. 기준 해상도는 1920×1080이다.
     // 글꼴은 프로젝트의 TextMesh Pro 기본 글꼴(한글 글꼴로 설정됨)을 쓴다.
     public sealed class Hud : MonoBehaviour
     {
-        const string WeaponName = "소총";
+        const string SlotSeparator = "   ";
         const string HealthLabel = "체력";
         const string ReloadingLabel = "재장전 중";
         const string WaveFormat = "웨이브 {0}";
@@ -50,6 +50,9 @@ namespace Colony.Game
         TMP_Text _wave;
         TMP_Text _healthValue;
         TMP_Text _weaponName;
+        TMP_Text _weaponSlots;
+        RectTransform _weaponSlotsPlate;
+        string _slotsPlain = "";
         TMP_Text _magazine;
         TMP_Text _reserve;
         TMP_Text _death;
@@ -82,6 +85,7 @@ namespace Colony.Game
         public string HealthText => _healthValue.text;
         public float HealthFill => _healthFill.anchorMax.x;
         public string WeaponNameText => _weaponName.text;
+        public string WeaponSlotsText => _slotsPlain;   // 예: "1 소총   2 산탄총" (화면에서는 지금 무기만 밝게)
         public string MagazineText => _magazine.text;
         public string ReserveText => _reserve.text;
         public int DashPipCount => _dashPips.Length;
@@ -110,6 +114,8 @@ namespace Colony.Game
             _loop = loop;
             _feel = player.Feel;
             player.Weapon.HitTarget += OnHitTarget;
+            player.Weapon.Equipped += OnWeaponEquipped;
+            ShowWeapons();
             player.Body.Damaged += OnPlayerDamaged;
             player.Look.SensitivityChanged += OnSensitivityChanged;
             _wavePlate.SetActive(waves != null);
@@ -163,6 +169,36 @@ namespace Colony.Game
             Color color = inside ? RadarDotColor : RadarFarDotColor;
             if (image.color != color) image.color = color;
             if (!image.gameObject.activeSelf) image.gameObject.SetActive(true);
+        }
+
+        void OnWeaponEquipped(WeaponSlot slot)
+        {
+            ShowWeapons();
+        }
+
+        // 지금 무기 이름과, 가진 무기 칸 목록(지금 무기만 밝게).
+        void ShowWeapons()
+        {
+            var weapon = _player.Weapon;
+            _weaponName.text = weapon.Current.Tuning.displayName;
+            var plain = new System.Text.StringBuilder();
+            var rich = new System.Text.StringBuilder();
+            for (int i = 0; i < weapon.Slots.Count; i++)
+            {
+                string entry = (i + 1) + " " + weapon.Slots[i].Tuning.displayName;
+                if (i > 0)
+                {
+                    plain.Append(SlotSeparator);
+                    rich.Append(SlotSeparator);
+                }
+                plain.Append(entry);
+                rich.Append(i == weapon.CurrentIndex ? entry : "<alpha=#99>" + entry + "<alpha=#FF>");
+            }
+            _slotsPlain = plain.ToString();
+            _weaponSlots.text = rich.ToString();
+            // 밝은 벽 앞에서도 읽히게 글자 길이에 맞춘 받침 판을 깐다
+            float width = _weaponSlots.GetPreferredValues(_weaponSlots.text).x + 28f;
+            _weaponSlotsPlate.sizeDelta = new Vector2(width, _weaponSlotsPlate.sizeDelta.y);
         }
 
         void OnHitTarget(Damageable target, bool killed)
@@ -352,11 +388,14 @@ namespace Colony.Game
             _healthFill.offsetMin = Vector2.zero;
             _healthFill.offsetMax = Vector2.zero;
 
-            // 오른쪽 아래: 무기와 탄약
+            // 오른쪽 아래: 가진 무기 칸(숫자 키), 지금 무기와 탄약
+            _weaponSlotsPlate = Box("WeaponSlotsPlate", root, bottomRight, bottomRight, new Vector2(-40f, 248f),
+                new Vector2(160f, 44f), PlateColor).rectTransform;
+            _weaponSlots = Label("WeaponSlots", root, bottomRight, bottomRight, new Vector2(-54f, 252f),
+                new Vector2(620f, 36f), 24f, TextAlignmentOptions.Right, TextColor);
             Box("AmmoPlate", root, bottomRight, bottomRight, new Vector2(-40f, 40f), new Vector2(300f, 200f), PlateColor);
             _weaponName = Label("WeaponName", root, bottomRight, bottomRight, new Vector2(-60f, 186f),
                 new Vector2(260f, 44f), 32f, TextAlignmentOptions.Right, TextColor);
-            _weaponName.text = WeaponName;
             _magazine = Label("Magazine", root, bottomRight, bottomRight, new Vector2(-60f, 86f),
                 new Vector2(260f, 104f), 96f, TextAlignmentOptions.Right, TextColor);
             _reserve = Label("Reserve", root, bottomRight, bottomRight, new Vector2(-60f, 50f),

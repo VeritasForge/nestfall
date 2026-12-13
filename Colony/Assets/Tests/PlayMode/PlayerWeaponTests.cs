@@ -11,6 +11,7 @@ namespace Colony.Game.Tests
         GameObject _root;
         PlayerWeapon _weapon;
         WeaponTuning _tuning;
+        PlayerTuning _player;
         Damageable _target;
         int _fired;
 
@@ -32,6 +33,7 @@ namespace Colony.Game.Tests
             _target.Init(100);
 
             _tuning = ScriptableObject.CreateInstance<WeaponTuning>();
+            _player = ScriptableObject.CreateInstance<PlayerTuning>();   // 근접 타격 수치
             _fired = 0;
             Physics.SyncTransforms();
         }
@@ -39,7 +41,7 @@ namespace Colony.Game.Tests
         // 검사마다 수치를 바꾼 뒤에 부른다.
         void Arm()
         {
-            _weapon.Init(_tuning, _weapon.GetComponent<Camera>());
+            _weapon.Init(_player, _tuning, _weapon.GetComponent<Camera>());
             _weapon.Fired += () => _fired++;
         }
 
@@ -48,6 +50,7 @@ namespace Colony.Game.Tests
         {
             Object.Destroy(_root);
             Object.Destroy(_tuning);
+            Object.Destroy(_player);
         }
 
         [UnityTest]

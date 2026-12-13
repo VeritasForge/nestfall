@@ -18,9 +18,9 @@ namespace Colony.Game
         public float attackRange = 1.6f;
 
         [Header("탄약 떨어뜨리기")]
-        // 한 마리당 평균 0.4 × 8 = 3.2발이 돌아온다. 한 마리를 잡는 데 2발(다 맞힐 때)~4발이 드므로
-        // 탄약이 조금씩 줄어, 웨이브가 커질수록 탄약을 주우러 달려들거나 근접 타격을 써야 한다.
+        // 상자 하나에 담긴 양은 무기마다 다르다(WeaponTuning.pickupAmount, 소총 8).
+        // 소총 기준 한 마리당 평균 0.4 × 8 = 3.2발이 돌아온다. 한 마리를 잡는 데 2발(다 맞힐 때)~4발이 드므로
+        // 탄약이 조금씩 줄어, 적이 많아질수록 탄약을 주우러 달려들거나 근접 타격을 써야 한다.
         [Range(0f, 1f)] public float ammoDropChance = 0.4f;
-        public int ammoDropAmount = 8;
     }
 }
