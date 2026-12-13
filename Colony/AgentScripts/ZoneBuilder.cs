@@ -61,6 +61,194 @@ public static class ZoneBuilder
         weaponSpots: new[] { new Vector3(-12f, 0f, 20f), new Vector3(12f, 0f, 20f) });
     }
 
+    // 02 긴 복도: 폭 12m·길이 44m. 양옆 벽에 움푹한 곳 6개(4×4m)가 있어 적이 숨어 있다가 나온다.
+    public static string BuildZone02()
+    {
+        return BuildZone("Zone02", "긴 복도", 20f, 44f, room =>
+        {
+            // 양옆 4m 두께의 벽을 세우되, 움푹한 곳(z 8~12, 20~24, 32~36)은 비운다.
+            float[,] solid = { { 0f, 8f }, { 12f, 20f }, { 24f, 32f }, { 36f, 44f } };
+            for (int i = 0; i < solid.GetLength(0); i++)
+            {
+                float z0 = solid[i, 0], z1 = solid[i, 1];
+                foreach (float x in new[] { -8f, 8f })
+                    Box(room, $"Side {x:0} {z0:0}", new Vector3(x, 2f, (z0 + z1) * 0.5f), new Vector3(4f, 4f, z1 - z0));
+            }
+            Box(room, "Cover 1", new Vector3(0f, 0.6f, 16f), new Vector3(3f, 1.2f, 1f));
+            Box(room, "Cover 2", new Vector3(-3f, 0.6f, 28f), new Vector3(2f, 1.2f, 1f));
+            Box(room, "Cover 3", new Vector3(3f, 0.6f, 38f), new Vector3(2f, 1.2f, 1f));
+        },
+        spawns: new[]
+        {
+            new Vector3(-8f, 0f, 22f), new Vector3(8f, 0f, 22f), new Vector3(-8f, 0f, 34f), new Vector3(8f, 0f, 34f),
+            new Vector3(0f, 0f, 41f), new Vector3(-4f, 0f, 41f), new Vector3(4f, 0f, 41f),
+        },
+        weaponSpots: new[] { new Vector3(-8f, 0f, 10f), new Vector3(8f, 0f, 10f) });
+    }
+
+    // 04 L자 정비소: 30×30 방의 남동쪽을 큰 덩어리가 막아 ㄴ자로 꺾이고, 안쪽 모서리에서 벽이 북쪽으로 조금 더 나와
+    // 북동쪽에 숨는 곳이 생긴다. 서쪽에 정비대(낮은 상자) 두 개.
+    public static string BuildZone04()
+    {
+        return BuildZone("Zone04", "L자 정비소", 30f, 30f, room =>
+        {
+            Box(room, "Block", new Vector3(9.5f, 2f, 8.5f), new Vector3(11f, 4f, 17f));
+            Box(room, "Inner Corner Wall", new Vector3(4.5f, 2f, 20f), new Vector3(1f, 4f, 6f));
+            Box(room, "Bench South", new Vector3(-9f, 0.75f, 9f), new Vector3(3f, 1.5f, 2f));
+            Box(room, "Bench North", new Vector3(-9f, 0.75f, 20f), new Vector3(2f, 1.5f, 3f));
+        },
+        spawns: new[]
+        {
+            new Vector3(-13f, 0f, 27f), new Vector3(-6f, 0f, 28f), new Vector3(6f, 0f, 28f), new Vector3(12f, 0f, 27f),
+            new Vector3(11f, 0f, 20f), new Vector3(-13f, 0f, 15f), new Vector3(-13f, 0f, 4f),
+        },
+        weaponSpots: new[] { new Vector3(-13f, 0f, 9f), new Vector3(10f, 0f, 25f) });
+    }
+
+    // 05 두 층 저장고: 26×26. 동쪽과 서쪽에 높이 2m 단이 있고, 단마다 남쪽에서 오르는 경사로가 있다. 가운데에 상자 더미.
+    public static string BuildZone05()
+    {
+        return BuildZone("Zone05", "두 층 저장고", 26f, 26f, room =>
+        {
+            foreach (float x in new[] { -9.5f, 9.5f })
+            {
+                Box(room, $"Deck {x:0}", new Vector3(x, 1f, 16f), new Vector3(7f, 2f, 12f));
+                Ramp(room, $"Ramp {x:0}", new Vector3(x, 0f, 4f), new Vector3(x, 2f, 10f), 5f);
+            }
+            Box(room, "Crates", new Vector3(0f, 0.75f, 14f), new Vector3(3f, 1.5f, 3f));
+        },
+        spawns: new[]
+        {
+            new Vector3(-9.5f, 2f, 20f), new Vector3(9.5f, 2f, 20f), new Vector3(-9.5f, 2f, 14f), new Vector3(9.5f, 2f, 14f),
+            new Vector3(-3f, 0f, 23f), new Vector3(3f, 0f, 23f), new Vector3(0f, 0f, 20f),
+        },
+        weaponSpots: new[] { new Vector3(-11f, 2f, 21f), new Vector3(11f, 2f, 21f) });
+    }
+
+    // 06 고리 통로: 30×30 방 가운데를 큰 덩어리가 막아, 덩어리를 도는 폭 6~7m의 사각 고리가 된다.
+    public static string BuildZone06()
+    {
+        return BuildZone("Zone06", "고리 통로", 30f, 30f, room =>
+        {
+            Box(room, "Core", new Vector3(0f, 2f, 15f), new Vector3(18f, 4f, 16f));
+        },
+        spawns: new[]
+        {
+            new Vector3(-12f, 0f, 27f), new Vector3(12f, 0f, 27f), new Vector3(0f, 0f, 27f),
+            new Vector3(-12f, 0f, 15f), new Vector3(12f, 0f, 15f), new Vector3(-12f, 0f, 4f), new Vector3(12f, 0f, 4f),
+        },
+        weaponSpots: new[] { new Vector3(-12f, 0f, 22f), new Vector3(12f, 0f, 8f) });
+    }
+
+    // 07 구덩이: 30×30 방 가운데(16×14m)가 1.5m 꺼져 있고, 남쪽과 북쪽 가장자리에서 경사로로 내려간다. 둘레는 평평한 길.
+    public static string BuildZone07()
+    {
+        return BuildZone("Zone07", "구덩이", 30f, 30f, room =>
+        {
+            // 바닥을 구덩이 둘레의 두꺼운 판 넷으로 만든다(판의 옆면이 구덩이 벽이 된다).
+            Box(room, "Floor South", new Vector3(0f, -1.5f, 3.5f), new Vector3(32f, 3f, 9f));
+            Box(room, "Floor North", new Vector3(0f, -1.5f, 26.5f), new Vector3(32f, 3f, 9f));
+            Box(room, "Floor West", new Vector3(-12f, -1.5f, 15f), new Vector3(8f, 3f, 14f));
+            Box(room, "Floor East", new Vector3(12f, -1.5f, 15f), new Vector3(8f, 3f, 14f));
+            Box(room, "Pit Floor", new Vector3(0f, -2.25f, 15f), new Vector3(16f, 1.5f, 14f));
+            Ramp(room, "Ramp South", new Vector3(0f, 0f, 8f), new Vector3(0f, -1.5f, 12f), 4f);
+            Ramp(room, "Ramp North", new Vector3(0f, -1.5f, 18f), new Vector3(0f, 0f, 22f), 4f);
+        },
+        spawns: new[]
+        {
+            new Vector3(-5f, -1.5f, 15f), new Vector3(5f, -1.5f, 15f), new Vector3(-12f, 0f, 26f), new Vector3(12f, 0f, 26f),
+            new Vector3(-12f, 0f, 12f), new Vector3(12f, 0f, 12f), new Vector3(0f, 0f, 27f),
+        },
+        weaponSpots: new[] { new Vector3(0f, -1.5f, 15f), new Vector3(-13f, 0f, 20f) },
+        flatFloor: false);
+    }
+
+    // 08 컨테이너 마당: 34×30 마당에 컨테이너(6×2.6×2.5m) 덩어리가 흩어져 있다. 하나는 두 단으로 쌓였다.
+    public static string BuildZone08()
+    {
+        return BuildZone("Zone08", "컨테이너 마당", 34f, 30f, room =>
+        {
+            var along = new Vector3(6f, 2.6f, 2.5f);
+            var across = new Vector3(2.5f, 2.6f, 6f);
+            Box(room, "Container 1", new Vector3(-9f, 1.3f, 8f), along);
+            Box(room, "Container 1 Top", new Vector3(-9f, 3.9f, 8f), along);
+            Box(room, "Container 2", new Vector3(8f, 1.3f, 7f), across);
+            Box(room, "Container 3", new Vector3(-3f, 1.3f, 15f), along);
+            Box(room, "Container 4", new Vector3(10f, 1.3f, 17f), along);
+            Box(room, "Container 5", new Vector3(-11f, 1.3f, 20f), across);
+            Box(room, "Container 6", new Vector3(3f, 1.3f, 23f), across);
+        },
+        spawns: new[]
+        {
+            new Vector3(-15f, 0f, 27f), new Vector3(15f, 0f, 27f), new Vector3(-6f, 0f, 27f), new Vector3(8f, 0f, 27f),
+            new Vector3(15f, 0f, 12f), new Vector3(-15f, 0f, 14f), new Vector3(0f, 0f, 28f), new Vector3(14f, 0f, 23f),
+        },
+        weaponSpots: new[] { new Vector3(-15f, 0f, 8f), new Vector3(6f, 0f, 15f) });
+    }
+
+    // 09 십자 교차로: 30×30 방의 네 모서리를 10×10 덩어리가 막아 폭 10m의 십자가 된다. 가운데에 낮은 상자.
+    public static string BuildZone09()
+    {
+        return BuildZone("Zone09", "십자 교차로", 30f, 30f, room =>
+        {
+            foreach (float x in new[] { -10f, 10f })
+                foreach (float z in new[] { 5f, 25f })
+                    Box(room, $"Corner {x:0} {z:0}", new Vector3(x, 2f, z), new Vector3(10f, 4f, 10f));
+            Box(room, "Center Crate", new Vector3(0f, 0.6f, 15f), new Vector3(2f, 1.2f, 2f));
+        },
+        spawns: new[]
+        {
+            new Vector3(-13f, 0f, 12f), new Vector3(-13f, 0f, 18f), new Vector3(13f, 0f, 12f), new Vector3(13f, 0f, 18f),
+            new Vector3(0f, 0f, 27f), new Vector3(-3f, 0f, 27f), new Vector3(3f, 0f, 27f),
+        },
+        weaponSpots: new[] { new Vector3(-9f, 0f, 15f), new Vector3(9f, 0f, 15f) });
+    }
+
+    // 11 다리: 24×34 방의 남쪽·북쪽 끝은 높이 0의 단이고, 가운데 20m는 3m 아래층이다. 폭 3m 다리가 아래층 위를 지나고,
+    // 남서쪽과 북동쪽의 경사로로 아래층에 내려갈 수 있다.
+    public static string BuildZone11()
+    {
+        return BuildZone("Zone11", "다리", 24f, 34f, room =>
+        {
+            Box(room, "Deck South", new Vector3(0f, -2f, 3f), new Vector3(26f, 4f, 8f));
+            Box(room, "Deck North", new Vector3(0f, -2f, 31f), new Vector3(26f, 4f, 8f));
+            Box(room, "Lower Floor", new Vector3(0f, -3.5f, 17f), new Vector3(26f, 1f, 20f));
+            Box(room, "Lower Wall West", new Vector3(-12.5f, -1.5f, 17f), new Vector3(1f, 3f, 20f));
+            Box(room, "Lower Wall East", new Vector3(12.5f, -1.5f, 17f), new Vector3(1f, 3f, 20f));
+            Box(room, "Bridge", new Vector3(0f, -0.25f, 17f), new Vector3(3f, 0.5f, 20f));
+            Ramp(room, "Ramp South West", new Vector3(-9f, 0f, 7f), new Vector3(-9f, -3f, 14.5f), 4f);
+            Ramp(room, "Ramp North East", new Vector3(9f, -3f, 19.5f), new Vector3(9f, 0f, 27f), 4f);
+        },
+        spawns: new[]
+        {
+            new Vector3(-6f, -3f, 17f), new Vector3(6f, -3f, 17f), new Vector3(-9f, -3f, 23f), new Vector3(9f, -3f, 11f),
+            new Vector3(-8f, 0f, 31f), new Vector3(8f, 0f, 31f), new Vector3(0f, 0f, 32f),
+        },
+        weaponSpots: new[] { new Vector3(-5f, -3f, 21f), new Vector3(5f, -3f, 13f) },
+        flatFloor: false);
+    }
+
+    // 12 둥지 입구: 30×30 방의 네 모서리를 비스듬한 벽 조각으로 깎아 둥근 방처럼 만들고, 굵은 기둥 셋을 세운다.
+    public static string BuildZone12()
+    {
+        return BuildZone("Zone12", "둥지 입구", 30f, 30f, room =>
+        {
+            foreach (float x in new[] { -15f, 15f })
+                foreach (float z in new[] { 0f, 30f })
+                    Part(room, $"Corner {x:0} {z:0}", PrimitiveType.Cube, new Vector3(x, 2f, z), new Vector3(10f, 4f, 10f),
+                        new Vector3(0f, 45f, 0f));
+            Part(room, "Pillar West", PrimitiveType.Cylinder, new Vector3(-6f, 2f, 13f), new Vector3(3f, 2f, 3f), Vector3.zero);
+            Part(room, "Pillar East", PrimitiveType.Cylinder, new Vector3(6f, 2f, 17f), new Vector3(3f, 2f, 3f), Vector3.zero);
+            Part(room, "Pillar North", PrimitiveType.Cylinder, new Vector3(0f, 2f, 22f), new Vector3(3f, 2f, 3f), Vector3.zero);
+        },
+        spawns: new[]
+        {
+            new Vector3(-10f, 0f, 24f), new Vector3(10f, 0f, 24f), new Vector3(-12f, 0f, 15f), new Vector3(12f, 0f, 15f),
+            new Vector3(0f, 0f, 27f), new Vector3(-5f, 0f, 27f), new Vector3(5f, 0f, 27f),
+        },
+        weaponSpots: new[] { new Vector3(-11f, 0f, 8f), new Vector3(11f, 0f, 20f) });
+    }
+
     // 10 넓은 광장: 36×30, 허리 높이(1.2m)의 낮은 엄폐물만 있어 멀리서 오는 적이 잘 보인다.
     public static string BuildZone10()
     {
@@ -84,12 +272,14 @@ public static class ZoneBuilder
     // 지금 있는 구역 모양을 모두 만든다.
     public static string BuildAllZones()
     {
-        return string.Join("\n", BuildZone01(), BuildZone03(), BuildZone10());
+        return string.Join("\n", BuildZone01(), BuildZone02(), BuildZone03(), BuildZone04(), BuildZone05(), BuildZone06(),
+            BuildZone07(), BuildZone08(), BuildZone09(), BuildZone10(), BuildZone11(), BuildZone12());
     }
 
     // 공통 틀을 만들고, interior로 안쪽 모양을 더한 뒤, 지도를 굽고 프리팹으로 저장한다.
+    // flatFloor가 false면 평평한 바닥을 깔지 않는다(꺼진 바닥이나 아래층이 있는 모양은 interior가 바닥을 만든다).
     static string BuildZone(string file, string title, float width, float depth, Action<Transform> interior,
-        Vector3[] spawns, Vector3[] weaponSpots)
+        Vector3[] spawns, Vector3[] weaponSpots, bool flatFloor = true)
     {
         var root = new GameObject(file + " " + title);
         var shape = new GameObject("Shape").transform;
@@ -97,7 +287,7 @@ public static class ZoneBuilder
         float half = width * 0.5f;
 
         // 바닥(문 아래까지), 둘레 벽(남·북은 가운데 문 자리를 비움)
-        Box(shape, "Floor", new Vector3(0f, -0.5f, depth * 0.5f), new Vector3(width + 2f, 1f, depth + 2f));
+        if (flatFloor) Box(shape, "Floor", new Vector3(0f, -0.5f, depth * 0.5f), new Vector3(width + 2f, 1f, depth + 2f));
         WallWithDoorGap(shape, "Wall South", -0.5f, half);
         WallWithDoorGap(shape, "Wall North", depth + 0.5f, half);
         Box(shape, "Wall East", new Vector3(half + 0.5f, WallHeight * 0.5f, depth * 0.5f), new Vector3(1f, WallHeight, depth + 2f));
@@ -218,6 +408,31 @@ public static class ZoneBuilder
         box.transform.localScale = scale;
         box.isStatic = true;
         return box.transform;
+    }
+
+    // from에서 to까지 오르내리는 폭 width의 경사로(남북 방향). 윗면이 두 점을 잇도록 판의 두께만큼 내려 놓는다.
+    static void Ramp(Transform parent, string name, Vector3 from, Vector3 to, float width)
+    {
+        const float thickness = 0.3f;
+        Vector3 run = to - from;
+        float length = run.magnitude;
+        float pitch = -Mathf.Atan2(run.y, run.z) * Mathf.Rad2Deg;   // +z 쪽이 올라가면 음수
+        var rotation = Quaternion.Euler(pitch, 0f, 0f);
+        Vector3 center = (from + to) * 0.5f - rotation * Vector3.up * (thickness * 0.5f);
+        var ramp = Box(parent, name, center, new Vector3(width, thickness, length));
+        ramp.localRotation = rotation;
+    }
+
+    // 회전하거나 상자가 아닌 모양(비스듬한 벽 조각, 둥근 기둥).
+    static void Part(Transform parent, string name, PrimitiveType type, Vector3 position, Vector3 scale, Vector3 euler)
+    {
+        var part = GameObject.CreatePrimitive(type);
+        part.name = name;
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = position;
+        part.transform.localScale = scale;
+        part.transform.localEulerAngles = euler;
+        part.isStatic = true;
     }
 
     static int Layer(string name)

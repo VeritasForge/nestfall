@@ -540,11 +540,11 @@ public void Waves_follow_the_depth_rules(int depth, int waves, int swarmers, int
 | 11 | 다리 | 아래층 위를 지나는 좁은 다리, 양끝 경사로로 내려갈 수 있음 |
 | 12 | 둥지 입구 | 비스듬한 벽 조각으로 둥글게 만든 방, 굵은 기둥 |
 
-- [ ] **Step 1: 실패하는 확인(`checks/zones.cs`): 12개 프리팹 각각 — 출현 지점마다 `NavMesh.SamplePosition` 1m 안에 지도가 있음, 입구에서 출구까지 길이 이어짐(`NavMesh.CalculatePath` 완전), 출현 지점이 입구에서 8m 넘게 떨어진 곳이 3곳 이상, 무기 자리 2곳이 지도 위.** 지금은 Zone02~12가 없어 실패한다.
-- [ ] **Step 2: 실행해서 실패 확인.**
-- [ ] **Step 3: `ZoneBuilder`에 모양마다 `BuildZoneNN()`과 `BuildAllZones()`.** 공통 부품(바닥, 벽, 문 틀, 통로, 지도 굽기)은 함수 하나씩. `RunBuilder`가 `RunDirector.shapes`에 12개를 넣는다.
-- [ ] **Step 4: `checks/zones.cs` 통과, 구역마다 위에서 내려다본 캡처 12장으로 모양 확인, 짧은 판 확인 스크립트로 서로 다른 모양 3개 이어서 통과, 콘솔 오류 0.**
-- [ ] **Step 5: 커밋 "구역 모양 12종" 후 push.**
+- [x] **Step 1: 실패하는 확인(`checks/zones.cs`): 12개 프리팹 각각 — 출현 지점마다 `NavMesh.SamplePosition` 1m 안에 지도가 있음, 입구에서 출구까지 길이 이어짐(`NavMesh.CalculatePath` 완전), 출현 지점이 입구에서 8m 넘게 떨어진 곳이 3곳 이상, 무기 자리 2곳이 지도 위.** 지금은 Zone02~12가 없어 실패한다.
+- [x] **Step 2: 실행해서 실패 확인.**
+- [x] **Step 3: `ZoneBuilder`에 모양마다 `BuildZoneNN()`과 `BuildAllZones()`.** 공통 부품(바닥, 벽, 문 틀, 통로, 지도 굽기)은 함수 하나씩. `RunBuilder`가 `RunDirector.shapes`에 12개를 넣는다.
+- [x] **Step 4: `checks/zones.cs` 통과, 구역마다 위에서 내려다본 캡처 12장으로 모양 확인, 짧은 판 확인 스크립트로 서로 다른 모양 3개 이어서 통과, 콘솔 오류 0.**
+- [x] **Step 5: 커밋 "구역 모양 12종" 후 push.**
 
 ---
 

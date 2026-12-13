@@ -19,7 +19,10 @@ public static class RunBuilder
     const string WeaponCachePrefabPath = "Assets/Game/Prefabs/WeaponCache.prefab";
     static readonly string[] ZonePrefabs =
     {
-        "Assets/Game/Zones/Zone01.prefab", "Assets/Game/Zones/Zone03.prefab", "Assets/Game/Zones/Zone10.prefab",
+        "Assets/Game/Zones/Zone01.prefab", "Assets/Game/Zones/Zone02.prefab", "Assets/Game/Zones/Zone03.prefab",
+        "Assets/Game/Zones/Zone04.prefab", "Assets/Game/Zones/Zone05.prefab", "Assets/Game/Zones/Zone06.prefab",
+        "Assets/Game/Zones/Zone07.prefab", "Assets/Game/Zones/Zone08.prefab", "Assets/Game/Zones/Zone09.prefab",
+        "Assets/Game/Zones/Zone10.prefab", "Assets/Game/Zones/Zone11.prefab", "Assets/Game/Zones/Zone12.prefab",
     };
 
     public static string BuildRunScene()
