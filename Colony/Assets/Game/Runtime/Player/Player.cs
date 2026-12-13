@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace Colony.Game
 {
-    // 플레이어의 뿌리. 입력을 읽어 각 부품에 넘긴다.
+    // 플레이어의 뿌리. 입력을 읽어 각 부품에 넘기고, 고른 강화(Stats)를 무기·이동·체력 부품에 이어 준다.
     [RequireComponent(typeof(PlayerMotor), typeof(PlayerLook), typeof(PlayerWeapon))]
     [RequireComponent(typeof(Damageable))]
     public sealed class Player : MonoBehaviour
@@ -22,6 +22,8 @@ namespace Colony.Game
         MuzzleFlash _muzzle;
         readonly FireGate _fireGate = new FireGate();
         bool _controlEnabled = true;
+        bool _menuOpen;
+        int _menuClosedFrame = -1;
 
         public PlayerMotor Motor { get; private set; }
         public PlayerLook Look => _look;
@@ -29,12 +31,15 @@ namespace Colony.Game
         public Damageable Body { get; private set; }
         public bool ControlEnabled => _controlEnabled;
         public FeelTuning Feel => feel;
+        public PlayerStats Stats { get; private set; }
 
         void Awake()
         {
+            Stats = new PlayerStats();
             Motor = GetComponent<PlayerMotor>();
             _look = GetComponent<PlayerLook>();
             Motor.Init(tuning);
+            Motor.UseStats(Stats);
             _look.Init(tuning, cameraPivot);
             if (!string.IsNullOrEmpty(sensitivityKey) && PlayerPrefs.HasKey(sensitivityKey))
                 _look.SetSensitivity(PlayerPrefs.GetFloat(sensitivityKey));
@@ -44,6 +49,9 @@ namespace Colony.Game
             Weapon = GetComponent<PlayerWeapon>();
             var aimCamera = cameraPivot.GetComponentInChildren<Camera>();
             Weapon.Init(tuning, weaponTuning, aimCamera);
+            Weapon.UseStats(Stats);
+            Weapon.HitTarget += OnHitTarget;
+            Stats.Changed += ApplyHealthStats;
 
             _view = cameraPivot.GetComponentInChildren<ViewKick>();
             if (_view != null) _view.Init(feel, aimCamera, Motor);
@@ -99,6 +107,33 @@ namespace Colony.Game
             if (_view != null) _view.Shake();
         }
 
+        // 흡혈: 처치할 때마다 체력을 조금 회복한다(사격·근접·폭발 모두).
+        void OnHitTarget(Damageable target, bool killed)
+        {
+            if (killed && Stats.HealOnKill > 0) Body.Health.Heal(Stats.HealOnKill);
+        }
+
+        // 강화 외골격: 최대 체력이 늘어난 만큼 바로 회복한다.
+        void ApplyHealthStats()
+        {
+            int max = tuning.maxHealth + Stats.MaxHealthBonus;
+            int gained = max - Body.Health.Max;
+            if (gained != 0) Body.Health.SetMax(max, gained);
+        }
+
+        // 보급품 화면처럼 마우스로 고르는 화면이 열려 있는 동안: 조작을 끄고 마우스를 풀며, 클릭이 마우스를 다시 잠그지 않게 한다.
+        // 닫히면 조작을 켜고 마우스를 잠근다. 닫힌 프레임의 키(카드를 고른 1·2·3)는 무기 바꾸기로 읽지 않고,
+        // 카드를 고른 클릭은 뗄 때까지 사격으로 치지 않는다.
+        public void SetMenuOpen(bool open)
+        {
+            _menuOpen = open;
+            SetControlEnabled(!open);
+            SetCursorLocked(!open);
+            if (open) return;
+            _menuClosedFrame = Time.frameCount;
+            _fireGate.Allow(false, true, true);
+        }
+
         public void SetControlEnabled(bool enabled)
         {
             _controlEnabled = enabled;
@@ -112,7 +147,7 @@ namespace Colony.Game
         void Update()
         {
             bool lockedThisFrame = UpdateCursorLock();
-            if (!_controlEnabled) return;
+            if (!_controlEnabled || Time.frameCount == _menuClosedFrame) return;
 
             Motor.SetMoveInput(_controls.Move);
             if (Cursor.lockState == CursorLockMode.Locked) _look.AddLook(_controls.LookDelta);
@@ -132,6 +167,7 @@ namespace Colony.Game
         // Esc로 마우스를 풀고, 화면을 클릭하면 다시 잠근다. 이번 프레임에 잠갔으면 true.
         bool UpdateCursorLock()
         {
+            if (_menuOpen) return false;
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 SetCursorLocked(false);

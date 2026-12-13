@@ -47,5 +47,20 @@ namespace Colony.Core.Tests
             h.Heal(50);
             Assert.AreEqual(0, h.Current);
         }
+
+        [Test]
+        public void SetMax_raises_max_and_heals_by_the_given_amount()
+        {
+            var h = new Health(100);
+            h.Damage(50);
+            h.SetMax(125, 25);
+            Assert.AreEqual(125, h.Max);
+            Assert.AreEqual(75, h.Current);
+            h.SetMax(60, 0);                    // 줄면 지금 체력도 넘지 않게
+            Assert.AreEqual(60, h.Current);
+            h.Damage(60);
+            h.SetMax(100, 40);                  // 죽은 뒤에는 회복하지 않는다
+            Assert.AreEqual(0, h.Current);
+        }
     }
 }

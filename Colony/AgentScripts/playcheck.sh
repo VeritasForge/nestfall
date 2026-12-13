@@ -3,6 +3,7 @@
 # 사용: AgentScripts/playcheck.sh AgentScripts/checks/<파일>.cs [대기 시간 초]
 export PATH="$HOME/.unity/bin:$PATH"
 PROJECT="$(cd "$(dirname "$0")/.." && pwd)"
+bash "$(dirname "$0")/wait-idle.sh"
 FILE="$1"; TIMEOUT="${2:-60}"
 unity status --until-ready --project-path "$PROJECT" >/dev/null 2>&1
 unity command editor set_auto_tick --project-path "$PROJECT" >/dev/null 2>&1

@@ -45,5 +45,19 @@ namespace Colony.Core.Tests
             Assert.AreEqual(192, a.Reserve);
             Assert.AreEqual(0, a.AddReserve(-3));
         }
+
+        [Test]
+        public void SetMagazineSize_moves_overflow_to_reserve()
+        {
+            var a = new WeaponAmmo(30, 10, 100);
+            a.SetMagazineSize(20);
+            Assert.AreEqual(20, a.MagazineSize);
+            Assert.AreEqual(20, a.Loaded);
+            Assert.AreEqual(20, a.Reserve);
+            a.SetMagazineSize(39);              // 늘면 다음 재장전에 채운다
+            Assert.AreEqual(39, a.MagazineSize);
+            Assert.AreEqual(20, a.Loaded);
+            Assert.AreEqual(19, a.Reload());
+        }
     }
 }

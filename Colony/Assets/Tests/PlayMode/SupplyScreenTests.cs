@@ -1,0 +1,85 @@
+using System.Collections;
+using System.Collections.Generic;
+using Colony.Core;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.TestTools;
+
+namespace Colony.Game.Tests
+{
+    // 보급품 카드 화면: 카드 3장을 보이는 동안 게임을 멈추고, 클릭이나 1·2·3 키로 하나를 고르면 닫힌다.
+    // 키 입력은 입력 패키지의 검사 도구로 흉내 낸다(실제 키보드와 따로 노는 가짜 키보드).
+    public class SupplyScreenTests : InputTestFixture
+    {
+        static readonly UpgradeDef[] Options =
+        {
+            UpgradeCatalog.Get(UpgradeId.HighVelocityRounds),
+            UpgradeCatalog.Get(UpgradeId.LightGear),
+            UpgradeCatalog.Get(UpgradeId.Leech),
+        };
+
+        Keyboard _keyboard;
+        SupplyScreen _screen;
+        List<UpgradeDef> _chosen;
+
+        public override void Setup()
+        {
+            base.Setup();
+            _keyboard = InputSystem.AddDevice<Keyboard>();
+            _screen = new GameObject("Supplies").AddComponent<SupplyScreen>();
+            _chosen = new List<UpgradeDef>();
+        }
+
+        public override void TearDown()
+        {
+            Object.Destroy(_screen.gameObject);
+            Time.timeScale = 1f;
+            base.TearDown();
+        }
+
+        [UnityTest]
+        public IEnumerator Shows_three_cards_and_pauses_the_game()
+        {
+            yield return null;
+            Assert.IsFalse(_screen.IsOpen);
+            _screen.Show(Options, card => _chosen.Add(card));
+            yield return null;
+            Assert.IsTrue(_screen.IsOpen);
+            Assert.AreEqual(0f, Time.timeScale);
+            Assert.AreEqual(3, _screen.OptionCount);
+            Assert.AreEqual("고속탄", _screen.OptionTitle(0));
+            Assert.AreEqual("가벼운 장비", _screen.OptionTitle(1));
+            Assert.AreEqual("흡혈", _screen.OptionTitle(2));
+        }
+
+        [UnityTest]
+        public IEnumerator Choosing_closes_and_reports_once()
+        {
+            _screen.Show(Options, card => _chosen.Add(card));
+            yield return null;
+            _screen.Choose(1);
+            _screen.Choose(0);
+            Assert.AreEqual(1, _chosen.Count);
+            Assert.AreSame(Options[1], _chosen[0]);
+            Assert.IsFalse(_screen.IsOpen);
+            Assert.AreEqual(1f, Time.timeScale);
+        }
+
+        [UnityTest]
+        public IEnumerator Number_key_picks_a_card()
+        {
+            Press(_keyboard.digit1Key);                    // 닫혀 있을 때의 키는 무시
+            Release(_keyboard.digit1Key);
+            yield return null;
+            _screen.Show(Options, card => _chosen.Add(card));
+            yield return null;
+            Assert.AreEqual(0, _chosen.Count);
+            Press(_keyboard.digit2Key);
+            yield return null;
+            Assert.AreEqual(1, _chosen.Count);
+            Assert.AreSame(Options[1], _chosen[0]);
+            Assert.IsFalse(_screen.IsOpen);
+        }
+    }
+}

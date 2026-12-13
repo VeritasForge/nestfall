@@ -6,8 +6,9 @@ using UnityEngine.InputSystem;
 namespace Colony.Game
 {
     // 한 판의 흐름: 계획(RunPlan)의 순서대로 구역을 하나씩 잇는다.
-    //   구역 안쪽으로 들어오면 입구를 잠그고 전투 → 정리하면 출구를 열고 통로 끝에 다음 구역을 붙임
-    //   → 다음 구역에 들어오면 뒤 문을 잠그고 앞 구역을 없앰 → 마지막 구역을 정리하면 결과를 보이고, 클릭하면 새 판.
+    //   구역 안쪽으로 들어오면 입구를 잠그고 전투 → 정리하면 통로 끝에 다음 구역을 붙이고 보급품 카드 3장
+    //   → 하나 고르면 강화를 적용하고 출구를 엶 → 다음 구역에 들어오면 뒤 문을 잠그고 앞 구역을 없앰
+    //   → 마지막 구역을 정리하면 카드 없이 결과를 보이고, 클릭하면 새 판.
     // 화면에는 지금 구역과 다음 구역만 있다. 구역은 이 오브젝트 아래에 만들어 판과 함께 사라진다.
     // 전사하면 GameLoop가 장면을 다시 불러오고, 새 판은 새 시드(시계)로 시작한다.
     public sealed class RunDirector : MonoBehaviour
@@ -18,6 +19,7 @@ namespace Colony.Game
         [SerializeField] Player player;
         [SerializeField] Hud hud;
         [SerializeField] GameLoop loop;
+        [SerializeField] SupplyScreen supplies;
         [SerializeField] ZoneLayout[] shapes;            // 구역 모양 프리팹들
         [SerializeField] EncounterTuning encounterTuning;
         [SerializeField] EnemyRoster roster;
@@ -25,8 +27,8 @@ namespace Colony.Game
         [SerializeField] int zonesPerRun = 9;
         [SerializeField] bool autoStart = true;          // 검사에서는 끄고 Begin을 직접 부른다
 
-        readonly PlayerStats _stats = new PlayerStats();
         InputAction _click;
+        UpgradeDeck _deck;
         bool _running;
         float _completedAt;
 
@@ -60,10 +62,12 @@ namespace Colony.Game
         public void Begin(int seed)
         {
             Plan = RunPlan.Create(seed, shapes.Length, zonesPerRun);
+            _deck = new UpgradeDeck(UpgradeCatalog.Available, unchecked(seed * 31 + 7));   // 구역 순서와 다른 흐름
             Depth = 1;
             Elapsed = 0f;
             IsComplete = false;
             _running = true;
+            player.Body.Died += OnPlayerDied;
             CurrentZone = Spawn(ShapeAt(1), Vector3.zero);
             CurrentZone.EntryDoor.Close();               // 첫 구역의 입구 밖은 허공이다
             PlacePlayer(CurrentZone.PlayerStart);
@@ -124,26 +128,60 @@ namespace Colony.Game
             zone.Encounter.ZoneCleared += OnZoneCleared;
             if (hud != null) hud.SetEncounter(zone.Encounter);
             ShowZone(cleared: Depth - 1);
-            zone.Encounter.Begin(player.Body, player.Weapon, _stats, Depth);
+            zone.Encounter.Begin(player.Body, player.Weapon, player.Stats, Depth);
             ZoneStarted?.Invoke(Depth);
         }
 
         void OnZoneCleared()
         {
             ShowZone(cleared: Depth);
+            HealOnClear();
             ZoneCleared?.Invoke(Depth);
             if (Depth >= ZoneCount)
             {
                 CompleteRun();
                 return;
             }
-            // 다음 구역의 입구 기준점을 지금 구역의 출구 기준점(통로 끝)에 맞춘다.
+            AttachNextZone();
+            var options = _deck.Draw(3, player.Stats.Owned);
+            if (options.Count == 0)
+            {
+                CurrentZone.ExitDoor.Open();             // 고를 강화가 남지 않았으면 바로 연다
+                return;
+            }
+            player.SetMenuOpen(true);
+            supplies.Show(options, OnSupplyChosen);
+        }
+
+        // 카드가 뜬 프레임에 쓰러지면 강화 없이 닫는다(시간이 다시 흘러야 GameLoop가 다시 시작한다).
+        // 쓰러진 뒤에는 구역 전투가 멈추므로 카드가 새로 뜨지는 않는다.
+        void OnPlayerDied()
+        {
+            if (supplies != null) supplies.Close();
+        }
+
+        void OnSupplyChosen(UpgradeDef choice)
+        {
+            player.Stats.Apply(choice.Id);
+            player.SetMenuOpen(false);
+            CurrentZone.ExitDoor.Open();
+        }
+
+        // 응급 처치: 구역을 정리할 때마다 최대 체력의 일정 비율을 회복한다.
+        void HealOnClear()
+        {
+            var health = player.Body.Health;
+            health.Heal(Mathf.RoundToInt(health.Max * player.Stats.HealOnClearFraction));
+        }
+
+        // 다음 구역의 입구 기준점을 지금 구역의 출구 기준점(통로 끝)에 맞춰 붙이고, 통로 끝을 뚫는다.
+        void AttachNextZone()
+        {
             var shape = ShapeAt(Depth + 1);
             Vector3 entryOffset = shape.Entry.position - shape.transform.position;
             NextZone = Spawn(shape, CurrentZone.Exit.position - entryOffset);
             Prepare(NextZone);
             CurrentZone.OpenCorridor();
-            CurrentZone.ExitDoor.Open();
         }
 
         void CompleteRun()

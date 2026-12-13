@@ -11,6 +11,7 @@ namespace Colony.Game
 
         CharacterController _controller;
         PlayerTuning _tuning;
+        PlayerStats _stats;
         Vector2 _move;
         bool _jumpRequested;
         float _verticalVelocity;
@@ -20,6 +21,7 @@ namespace Colony.Game
         public DashCharges Dash { get; private set; }
         public bool IsDashing => _dashTimeLeft > 0f;
         public bool IsGrounded => _controller != null && _controller.isGrounded;
+        public float MoveSpeed => _tuning == null ? 0f : _tuning.moveSpeed * (_stats != null ? _stats.MoveSpeedMultiplier : 1f);
 
         public void Init(PlayerTuning tuning)
         {
@@ -29,6 +31,20 @@ namespace Colony.Game
             // 땅에 닿았는지가 깜빡인다. 0으로 두어 아주 작은 이동도 항상 처리하게 한다.
             _controller.minMoveDistance = 0f;
             Dash = new DashCharges(tuning.dashCharges, tuning.dashRechargeSeconds);
+        }
+
+        // 고른 강화를 따른다(가벼운 장비, 추가 추진기). 강화가 바뀌면 대시 횟수를 다시 계산한다.
+        public void UseStats(PlayerStats stats)
+        {
+            if (_stats != null) _stats.Changed -= ApplyStats;
+            _stats = stats;
+            if (_stats != null) _stats.Changed += ApplyStats;
+            ApplyStats();
+        }
+
+        void ApplyStats()
+        {
+            Dash.SetMax(_tuning.dashCharges + (_stats != null ? _stats.ExtraDashCharges : 0));
         }
 
         public void SetMoveInput(Vector2 move)
@@ -78,7 +94,7 @@ namespace Colony.Game
             _jumpRequested = false;
             _verticalVelocity += _tuning.gravity * dt;
 
-            Vector3 planar = (transform.right * _move.x + transform.forward * _move.y) * _tuning.moveSpeed;
+            Vector3 planar = (transform.right * _move.x + transform.forward * _move.y) * MoveSpeed;
             _controller.Move((planar + Vector3.up * _verticalVelocity) * dt);
         }
     }

@@ -15,8 +15,17 @@ namespace Colony.Core
             Available = Max;
         }
 
-        public int Max { get; }
+        public int Max { get; private set; }
         public int Available { get; private set; }
+
+        // 대시 횟수를 바꾼다(추가 추진기). 늘어난 칸은 바로 쓸 수 있고, 줄면 남은 칸도 넘지 않게 깎는다.
+        public void SetMax(int max)
+        {
+            max = Math.Max(0, max);
+            if (max > Max) Available += max - Max;
+            Max = max;
+            Available = Math.Min(Available, Max);
+        }
 
         public bool TryUse()
         {

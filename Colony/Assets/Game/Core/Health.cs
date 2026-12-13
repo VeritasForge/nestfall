@@ -11,7 +11,7 @@ namespace Colony.Core
             Current = Max;
         }
 
-        public int Max { get; }
+        public int Max { get; private set; }
         public int Current { get; private set; }
         public bool IsDead => Current <= 0;
 
@@ -25,6 +25,14 @@ namespace Colony.Core
             Current -= applied;
             Damaged?.Invoke(applied);
             if (IsDead) Died?.Invoke();
+        }
+
+        // 최대 체력을 바꾸고 healBy만큼 회복한다(강화 외골격). 줄면 지금 체력도 넘지 않게 깎는다. 죽은 뒤에는 회복하지 않는다.
+        public void SetMax(int max, int healBy)
+        {
+            Max = Math.Max(1, max);
+            if (IsDead) return;
+            Current = Math.Min(Max, Current + Math.Max(0, healBy));
         }
 
         public void Heal(int amount)

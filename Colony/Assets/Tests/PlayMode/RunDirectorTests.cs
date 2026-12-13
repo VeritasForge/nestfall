@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using Colony.Core;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.AI;
@@ -8,6 +9,7 @@ using UnityEngine.TestTools;
 namespace Colony.Game.Tests
 {
     // 한 판의 흐름: 구역에 들어가면 입구가 잠기고 전투가 시작되며, 정리하면 출구가 열리고 통로 끝에 다음 구역이 붙는다.
+    // 정리하면 보급품 카드 3장이 뜨고, 고르면 출구가 열린다(마지막 구역은 카드 없이 결과).
     // 다음 구역에 들어가면 뒤 문이 잠기고 앞 구역은 사라진다. 마지막 구역을 정리하면 결과가 뜨고, 클릭하면 새 판.
     // 검사에서는 구역 모양 3종으로 3구역짜리 짧은 판을 돈다(웨이브마다 떼 생물 깊이만큼).
     public class RunDirectorTests
@@ -18,6 +20,7 @@ namespace Colony.Game.Tests
         Player _player;
         Hud _hud;
         GameLoop _loop;
+        SupplyScreen _supplies;
         RunDirector _director;
         EncounterTuning _tuning;
         EnemyRoster _roster;
@@ -61,6 +64,8 @@ namespace Colony.Game.Tests
             _restarts = 0;
             _loop.RestartAction = () => _restarts++;
             _loop.Begin(_player, _hud);
+            _supplies = new GameObject("Supplies").AddComponent<SupplyScreen>();
+            _supplies.transform.SetParent(_root.transform);
 
             var holder = new GameObject("Run");
             holder.SetActive(false);
@@ -69,6 +74,7 @@ namespace Colony.Game.Tests
             TestRig.SetField(_director, "player", _player);
             TestRig.SetField(_director, "hud", _hud);
             TestRig.SetField(_director, "loop", _loop);
+            TestRig.SetField(_director, "supplies", _supplies);
             TestRig.SetField(_director, "shapes", shapes);
             TestRig.SetField(_director, "encounterTuning", _tuning);
             TestRig.SetField(_director, "roster", _roster);
@@ -81,6 +87,7 @@ namespace Colony.Game.Tests
         public void TearDown()
         {
             Object.Destroy(_root);   // 판이 만든 구역은 RunDirector 아래에 있어 함께 사라진다
+            Time.timeScale = 1f;
             Object.Destroy(_tuning);
             Object.Destroy(_roster);
             Object.Destroy(_swarmer);
@@ -101,16 +108,18 @@ namespace Colony.Game.Tests
             yield return new WaitForSeconds(0.2f);
         }
 
-        IEnumerator ClearCurrentZone()
+        // 적을 모두 처치하고, 보급품 카드가 뜨면 chooseSupply일 때 첫 카드를 고른다.
+        IEnumerator ClearCurrentZone(bool chooseSupply = true)
         {
             var encounter = _director.CurrentZone.Encounter;
-            float end = Time.time + 5f;
-            while (!encounter.IsCleared && Time.time < end)
+            float end = Time.realtimeSinceStartup + 5f;
+            while (!encounter.IsCleared && Time.realtimeSinceStartup < end)
             {
                 foreach (var enemy in new List<Enemy>(encounter.Enemies)) enemy.GetComponent<Damageable>().ApplyDamage(100000);
                 yield return null;
             }
             yield return null;
+            if (chooseSupply && _supplies.IsOpen) _supplies.Choose(0);
         }
 
         IEnumerator PlayWholeRun()
@@ -241,6 +250,80 @@ namespace Colony.Game.Tests
             Assert.AreEqual(1, _restarts);
             _director.StartNewRun();
             Assert.AreEqual(1, _restarts);
+        }
+
+        [UnityTest]
+        public IEnumerator Clearing_a_zone_offers_supplies_and_choosing_opens_the_exit()
+        {
+            _director.Begin(1);
+            yield return null;
+            var zone = _director.CurrentZone;
+            yield return Enter(zone);
+            yield return ClearCurrentZone(chooseSupply: false);
+
+            Assert.IsTrue(_supplies.IsOpen);
+            Assert.AreEqual(3, _supplies.OptionCount);
+            Assert.AreEqual(0f, Time.timeScale);
+            Assert.IsFalse(_player.ControlEnabled);
+            Assert.IsFalse(zone.ExitDoor.IsOpen);                    // 고르기 전에는 닫혀 있다
+            Assert.IsNotNull(_director.NextZone);
+
+            string title = _supplies.OptionTitle(1);
+            _supplies.Choose(1);
+            var chosen = UpgradeCatalog.All[0];
+            foreach (var upgrade in UpgradeCatalog.All) if (upgrade.Title == title) chosen = upgrade;
+            Assert.AreEqual(1, _player.Stats.Count(chosen.Id));
+            Assert.IsTrue(zone.ExitDoor.IsOpen);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsTrue(_player.ControlEnabled);
+        }
+
+        [UnityTest]
+        public IEnumerator First_aid_heals_when_the_zone_is_cleared()
+        {
+            _director.Begin(1);
+            yield return null;
+            _player.Stats.Apply(UpgradeId.FirstAid);
+            _player.Body.ApplyDamage(60);
+            yield return Enter(_director.CurrentZone);
+            yield return ClearCurrentZone(chooseSupply: false);
+            Assert.AreEqual(70, _player.Body.Health.Current);        // 40 + 최대 체력 100의 30%
+        }
+
+        [UnityTest]
+        public IEnumerator Zone_cleared_after_death_does_not_open_supplies()
+        {
+            _director.Begin(1);
+            yield return null;
+            var zone = _director.CurrentZone;
+            yield return Enter(zone);
+            _player.Body.ApplyDamage(100000);                         // 마지막 적과 함께 쓰러짐
+            yield return ClearCurrentZone(chooseSupply: false);       // 쓰러진 뒤에는 구역 전투가 멈춰 정리되지 않는다
+            Assert.IsFalse(_supplies.IsOpen);
+            Assert.IsFalse(zone.ExitDoor.IsOpen);
+            Assert.IsNull(_director.NextZone);
+            Assert.AreEqual(1f, Time.timeScale);
+            yield return new WaitForSeconds(2.2f);
+            Assert.AreEqual(1, _restarts);                           // 다시 시작만 한 번
+        }
+
+        [UnityTest]
+        public IEnumerator Death_while_choosing_closes_the_supplies_and_restarts_once()
+        {
+            _director.Begin(1);
+            yield return null;
+            var zone = _director.CurrentZone;
+            yield return Enter(zone);
+            yield return ClearCurrentZone(chooseSupply: false);
+            Assert.IsTrue(_supplies.IsOpen);
+            _player.Body.ApplyDamage(100000);                         // 카드가 뜬 프레임에 날아오던 점액에 맞음
+            Assert.IsFalse(_supplies.IsOpen);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsFalse(zone.ExitDoor.IsOpen);
+            Assert.AreEqual(0, _player.Stats.Owned.Count);
+            yield return new WaitForSeconds(2.2f);
+            Assert.AreEqual(1, _restarts);
+            Assert.IsFalse(_player.ControlEnabled);
         }
     }
 }

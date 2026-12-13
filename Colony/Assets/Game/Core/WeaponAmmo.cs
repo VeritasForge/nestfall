@@ -13,7 +13,7 @@ namespace Colony.Core
             Loaded = MagazineSize;
         }
 
-        public int MagazineSize { get; }
+        public int MagazineSize { get; private set; }
         public int Loaded { get; private set; }
         public int Reserve { get; private set; }
         public int ReserveMax { get; }
@@ -33,6 +33,15 @@ namespace Colony.Core
             Loaded += moved;
             Reserve -= moved;
             return moved;
+        }
+
+        // 탄창 크기를 바꾼다(확장 탄창). 줄면 넘친 탄은 예비로 옮기고, 늘면 다음 재장전에 채운다.
+        public void SetMagazineSize(int size)
+        {
+            MagazineSize = Math.Max(1, size);
+            if (Loaded <= MagazineSize) return;
+            Reserve += Loaded - MagazineSize;
+            Loaded = MagazineSize;
         }
 
         // 실제로 늘어난 양을 돌려준다.

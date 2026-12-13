@@ -3,6 +3,7 @@ using Colony.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using static Colony.Game.UiParts;
 
 namespace Colony.Game
 {
@@ -87,6 +88,7 @@ namespace Colony.Game
 
         // 값이 바뀔 때만 글자를 다시 만든다.
         int _shownHealth = -1;
+        int _shownMaxHealth = -1;
         int _shownMagazine = -1;
         int _shownReserve = -1;
         int _shownWave = -1;
@@ -305,9 +307,10 @@ namespace Colony.Game
         void Refresh()
         {
             var health = _player.Body.Health;
-            if (health.Current != _shownHealth)
+            if (health.Current != _shownHealth || health.Max != _shownMaxHealth)
             {
                 _shownHealth = health.Current;
+                _shownMaxHealth = health.Max;
                 _healthValue.text = health.Current.ToString();
                 _healthFill.anchorMax = new Vector2(Mathf.Clamp01((float)health.Current / health.Max), 1f);
             }
@@ -325,6 +328,7 @@ namespace Colony.Game
                 _reserve.text = weapon.IsReloading ? ReloadingLabel : "/ " + weapon.Ammo.Reserve;
             }
 
+            if (_dashPips.Length != _player.Motor.Dash.Max) BuildDashPips(_player.Motor.Dash.Max);   // 추가 추진기
             int available = _player.Motor.Dash.Available;
             if (available != DashPipsLit)
             {
@@ -504,37 +508,6 @@ namespace Colony.Game
                 float x = -total * 0.5f + width * 0.5f + i * (width + spacing);
                 _zonePips[i] = Box("Zone" + (i + 1), _zonePipRow, middle, middle, new Vector2(x, 0f), new Vector2(width, 10f), AheadZoneColor);
             }
-        }
-
-        static RectTransform Rect(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
-        {
-            var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = anchor;
-            rect.anchorMax = anchor;
-            rect.pivot = pivot;
-            rect.anchoredPosition = position;
-            rect.sizeDelta = size;
-            return rect;
-        }
-
-        static Image Box(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size, Color color)
-        {
-            var image = Rect(name, parent, anchor, pivot, position, size).gameObject.AddComponent<Image>();
-            image.color = color;
-            image.raycastTarget = false;
-            return image;
-        }
-
-        TMP_Text Label(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size,
-            float fontSize, TextAlignmentOptions alignment, Color color)
-        {
-            var text = Rect(name, parent, anchor, pivot, position, size).gameObject.AddComponent<TextMeshProUGUI>();
-            text.fontSize = fontSize;
-            text.alignment = alignment;
-            text.color = color;
-            text.raycastTarget = false;
-            return text;
         }
 
         // 가운데는 투명하고 가장자리로 갈수록 진해지는 그림. 화면 전체에 늘여 붙인다.

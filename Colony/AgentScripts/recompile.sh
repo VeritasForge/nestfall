@@ -2,6 +2,7 @@
 # 열려 있는 Unity 에디터에서 스크립트를 다시 컴파일하고, 오류가 있으면 보여 주고 0이 아닌 값으로 끝난다.
 export PATH="$HOME/.unity/bin:$PATH"
 PROJECT="$(cd "$(dirname "$0")/.." && pwd)"
+bash "$(dirname "$0")/wait-idle.sh"
 unity status --until-ready --project-path "$PROJECT" >/dev/null 2>&1
 unity command script recompile --project-path "$PROJECT" >/dev/null 2>&1
 STATUS=""

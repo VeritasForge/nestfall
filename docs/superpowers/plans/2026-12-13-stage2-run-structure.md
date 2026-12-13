@@ -458,7 +458,7 @@ public void Waves_follow_the_depth_rules(int depth, int waves, int swarmers, int
 | 움직임 | ● 가벼운 장비 — 이동 속도 +10% — 3 / ● 추가 추진기 — 대시 +1회 — 2 / 빠른 충전 — 대시 충전 시간 -25% — 2 / 회피 기동 — 대시 중 피해를 받지 않음 — 1 / 근접 강화 — 근접 피해 +60%, 거리 +30% — 2 |
 | 생존 | ● 강화 외골격 — 최대 체력 +25, 바로 25 회복 — 3 / ● 흡혈 — 처치마다 체력 +2 — 3 / ● 응급 처치 — 구역을 정리할 때마다 최대 체력의 30% 회복 — 2 / 방탄판 — 받는 피해 -15% — 2 / 청소부 — 탄약이 떨어질 확률 +20%p — 2 |
 
-- [ ] **Step 1: 실패하는 검사**
+- [x] **Step 1: 실패하는 검사**
 
 ```csharp
 // UpgradeDeckTests
@@ -484,10 +484,10 @@ public void Waves_follow_the_depth_rules(int depth, int waves, int swarmers, int
 [UnityTest] public IEnumerator Zone_cleared_after_death_does_not_open_supplies()
 ```
 
-- [ ] **Step 2: 실행해서 실패 확인.**
-- [ ] **Step 3: 구현.** 흡혈(과 Task 12의 처치 폭발)은 `PlayerWeapon.HitTarget`의 `killed`로 안다(사격·근접·폭발이 모두 이 알림을 낸다). 응급 처치는 `RunDirector`가 `ZoneCleared`에서 부른다. 무기·이동·체력 부품은 `PlayerStats.Changed`에 맞춰 값을 다시 계산한다(체력 최대치, 탄창 크기, 대시 횟수는 Core 크기 바꾸기 함수로). 카드 화면은 Hud처럼 코드로 만든 uGUI: 어두운 바탕, "보급품 도착" 제목, 카드 3장(갈래 색 띠, 제목, 설명, "1"·"2"·"3" 키 표시). 시간은 멈춰 있으므로 카드 화면 안의 움직임은 `unscaledDeltaTime`.
-- [ ] **Step 4: 재생 확인 스크립트(`checks/supply.cs`: 구역 정리 → 카드 → 키 2 → 강화 적용·출구 열림), 1920×1080 캡처로 카드 화면 확인, 콘솔 오류 0.**
-- [ ] **Step 5: 커밋 "보급품 카드와 강화 8종" 후 push.**
+- [x] **Step 2: 실행해서 실패 확인.**
+- [x] **Step 3: 구현.** 흡혈(과 Task 12의 처치 폭발)은 `PlayerWeapon.HitTarget`의 `killed`로 안다(사격·근접·폭발이 모두 이 알림을 낸다). 응급 처치는 `RunDirector`가 `ZoneCleared`에서 부른다. 무기·이동·체력 부품은 `PlayerStats.Changed`에 맞춰 값을 다시 계산한다(체력 최대치, 탄창 크기, 대시 횟수는 Core 크기 바꾸기 함수로). 카드 화면은 Hud처럼 코드로 만든 uGUI: 어두운 바탕, "보급품 도착" 제목, 카드 3장(갈래 색 띠, 제목, 설명, "1"·"2"·"3" 키 표시). 시간은 멈춰 있으므로 카드 화면 안의 움직임은 `unscaledDeltaTime`.
+- [x] **Step 4: 재생 확인 스크립트(`checks/supply.cs`: 구역 정리 → 카드 → 키 2 → 강화 적용·출구 열림), 1920×1080 캡처로 카드 화면 확인, 콘솔 오류 0.**
+- [x] **Step 5: 커밋 "보급품 카드와 강화 8종" 후 push.**
 
 ---
 

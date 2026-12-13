@@ -47,5 +47,17 @@ namespace Colony.Core.Tests
             d.Tick(0.01f);
             Assert.AreEqual(2, d.Available);
         }
+
+        [Test]
+        public void SetMax_adds_a_dash_charge_ready_to_use()
+        {
+            var d = new DashCharges(2, 1.5f);
+            d.TryUse();
+            d.SetMax(3);
+            Assert.AreEqual(3, d.Max);
+            Assert.AreEqual(2, d.Available);
+            d.SetMax(1);
+            Assert.AreEqual(1, d.Available);
+        }
     }
 }

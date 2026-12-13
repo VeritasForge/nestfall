@@ -4,6 +4,7 @@
 # 사용: AgentScripts/run-tests.sh [editor|playmode|all]
 export PATH="$HOME/.unity/bin:$PATH"
 PROJECT="$(cd "$(dirname "$0")/.." && pwd)"
+bash "$(dirname "$0")/wait-idle.sh"
 MODE="${1:-all}"
 unity status --until-ready --project-path "$PROJECT" >/dev/null 2>&1
 unity command editor set_auto_tick --project-path "$PROJECT" >/dev/null 2>&1

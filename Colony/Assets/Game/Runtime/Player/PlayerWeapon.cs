@@ -21,6 +21,7 @@ namespace Colony.Game
         PlayerTuning _player;
         Camera _aimCamera;
         Damageable _self;   // 내 유탄에 내가 다치지 않게
+        PlayerStats _stats;
         Cooldown _fireGap;
         Cooldown _meleeGap;
         readonly Collider[] _meleeHits = new Collider[16];
@@ -37,6 +38,7 @@ namespace Colony.Game
         public WeaponSlot Current => _slots.Count > 0 ? _slots[CurrentIndex] : null;
         public WeaponAmmo Ammo => Current?.Ammo;
         public bool IsReloading => _reloadLeft > 0f;
+        public float ShotsPerSecond => Tuning == null ? 0f : Tuning.shotsPerSecond * (_stats != null ? _stats.FireRateMultiplier : 1f);
 
         public event Action Fired;
         public event Action<Vector3> Impact;   // 맞은 지점
@@ -44,6 +46,8 @@ namespace Colony.Game
         public event Action<WeaponSlot> Equipped;
 
         WeaponTuning Tuning => Current?.Tuning;
+        float DamageMultiplier => _stats != null ? _stats.DamageMultiplier : 1f;
+        float MagazineMultiplier => _stats != null ? _stats.MagazineMultiplier : 1f;
 
         public void Init(PlayerTuning player, WeaponTuning startWeapon, Camera aimCamera)
         {
@@ -54,8 +58,30 @@ namespace Colony.Game
             _slots.Clear();
             _slots.Add(new WeaponSlot(startWeapon));
             CurrentIndex = 0;
-            _fireGap = new Cooldown(1f / Mathf.Max(0.01f, startWeapon.shotsPerSecond));
+            ResetFireGap();
         }
+
+        // 고른 강화를 따른다. 강화가 바뀔 때마다 탄창 크기와 연사 간격을 다시 계산한다.
+        public void UseStats(PlayerStats stats)
+        {
+            if (_stats != null) _stats.Changed -= ApplyStats;
+            _stats = stats;
+            if (_stats != null) _stats.Changed += ApplyStats;
+            ApplyStats();
+        }
+
+        void ApplyStats()
+        {
+            foreach (var slot in _slots) slot.Ammo.SetMagazineSize(WeaponSlot.MagazineSize(slot.Tuning, MagazineMultiplier));
+            if (Tuning != null) ResetFireGap();
+        }
+
+        void ResetFireGap()
+        {
+            _fireGap = new Cooldown(1f / Mathf.Max(0.01f, ShotsPerSecond));
+        }
+
+        int Scaled(int damage) => Mathf.RoundToInt(damage * DamageMultiplier);
 
         // 새 무기면 칸을 더하고 그 무기로 바꾼 뒤 true. 이미 가진 무기면 예비 탄약을 더하고 false.
         public bool Give(WeaponTuning weapon)
@@ -66,7 +92,7 @@ namespace Colony.Game
                 _slots[i].Ammo.AddReserve(weapon.pickupAmount * OwnedWeaponGiveMultiplier);
                 return false;
             }
-            _slots.Add(new WeaponSlot(weapon));
+            _slots.Add(new WeaponSlot(weapon, MagazineMultiplier));
             Equip(_slots.Count - 1);
             return true;
         }
@@ -78,7 +104,7 @@ namespace Colony.Game
             CurrentIndex = index;
             _reloadLeft = 0f;
             _switchLeft = SwitchSeconds;
-            _fireGap = new Cooldown(1f / Mathf.Max(0.01f, Tuning.shotsPerSecond));
+            ResetFireGap();
             Equipped?.Invoke(Current);
         }
 
@@ -195,7 +221,7 @@ namespace Colony.Game
 
             ShowImpactMarker(hit.point);
             Impact?.Invoke(hit.point);
-            HitIfAlive(hit.collider.GetComponentInParent<Damageable>(), Tuning.damage);
+            HitIfAlive(hit.collider.GetComponentInParent<Damageable>(), Scaled(Tuning.damage));
         }
 
         // 알갱이마다 원뿔 안의 방향으로 쏜다. 같은 대상에 맞은 피해는 모아서 한 번에 준다(죽음이 한 번만 알려지게).
@@ -217,7 +243,7 @@ namespace Colony.Game
                 var target = hit.collider.GetComponentInParent<Damageable>();
                 if (target == null) continue;
                 _pelletDamage.TryGetValue(target, out int sum);
-                _pelletDamage[target] = sum + Tuning.damage;
+                _pelletDamage[target] = sum + Scaled(Tuning.damage);
             }
 
             Fired?.Invoke();
@@ -235,7 +261,7 @@ namespace Colony.Game
             Fired?.Invoke();
             if (Tuning.grenadePrefab == null) return;
             var grenade = Instantiate(Tuning.grenadePrefab, start, Quaternion.LookRotation(velocity));
-            grenade.Launch(start, velocity, Tuning, hitMask, blockMask, _self, ReportExplosionHit);
+            grenade.Launch(start, velocity, Tuning, hitMask, blockMask, _self, ReportExplosionHit, DamageMultiplier);
         }
 
         void ReportExplosionHit(Damageable target, bool killed)

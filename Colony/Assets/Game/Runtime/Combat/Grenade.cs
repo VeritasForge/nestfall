@@ -14,6 +14,7 @@ namespace Colony.Game
         [SerializeField] Material flashMaterial;   // 터질 때 잠깐 보이는 공. 없으면 공 없이 터진다
 
         WeaponTuning _tuning;
+        int _damage;
         Vector3 _velocity;
         LayerMask _hitMask;
         LayerMask _blockers;
@@ -23,11 +24,12 @@ namespace Colony.Game
         bool _flying;
 
         public void Launch(Vector3 position, Vector3 velocity, WeaponTuning tuning, LayerMask hitMask,
-            LayerMask blockers, Damageable owner, Action<Damageable, bool> onHit)
+            LayerMask blockers, Damageable owner, Action<Damageable, bool> onHit, float damageMultiplier = 1f)
         {
             transform.position = position;
             _velocity = velocity;
             _tuning = tuning;
+            _damage = Mathf.RoundToInt(tuning.explosionDamage * damageMultiplier);
             _hitMask = hitMask;
             _blockers = blockers;
             _owner = owner;
@@ -57,7 +59,7 @@ namespace Colony.Game
         void Explode(Vector3 at)
         {
             _flying = false;
-            Explosion.Detonate(at, _tuning.explosionRadius, _tuning.explosionDamage, _blockers, _owner, _onHit);
+            Explosion.Detonate(at, _tuning.explosionRadius, _damage, _blockers, _owner, _onHit);
             if (flashMaterial != null) ExplosionFlash.Spawn(at, _tuning.explosionRadius, flashMaterial);
             Destroy(gameObject);
         }

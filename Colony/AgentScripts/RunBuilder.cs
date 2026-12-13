@@ -1,4 +1,4 @@
-// 한 판 장면(Run.unity)을 조립한다: 플레이어, 화면 표시, 게임 흐름(GameLoop), 한 판의 흐름(RunDirector).
+// 한 판 장면(Run.unity)을 조립한다: 플레이어, 화면 표시, 보급품 카드 화면, 게임 흐름(GameLoop), 한 판의 흐름(RunDirector).
 // 구역은 장면에 두지 않고 RunDirector가 판을 시작할 때 프리팹에서 만든다.
 // 실행: unity command script run --file AgentScripts/RunBuilder.cs --entry RunBuilder.BuildRunScene --project-path <프로젝트>
 // 먼저 ArenaBuilder(부품)와 ZoneBuilder(구역)를 실행해 두어야 한다.
@@ -35,11 +35,14 @@ public static class RunBuilder
         loopSo.FindProperty("hud").objectReferenceValue = hud;
         loopSo.ApplyModifiedPropertiesWithoutUndo();
 
+        var supplies = new GameObject("Supplies").AddComponent<SupplyScreen>();
+
         var director = new GameObject("Run").AddComponent<RunDirector>();
         var so = new SerializedObject(director);
         so.FindProperty("player").objectReferenceValue = player;
         so.FindProperty("hud").objectReferenceValue = hud;
         so.FindProperty("loop").objectReferenceValue = loop;
+        so.FindProperty("supplies").objectReferenceValue = supplies;
         var shapes = so.FindProperty("shapes");
         shapes.arraySize = ZonePrefabs.Length;
         for (int i = 0; i < ZonePrefabs.Length; i++)
