@@ -369,7 +369,7 @@ Colony/AgentScripts/
   - `PlayerStats`는 Task 9에서 채운다. 이 Task에서는 빈 클래스(`AmmoDropBonus => 0`)를 Core에 만든다.
   - `GameLoop.Begin(Player player, Hud hud = null)`(웨이브 인자 삭제), `Hud.Bind(Player player, GameLoop loop)`, `Hud.SetEncounter(ZoneEncounter encounter)`(레이더 점과 적 목록의 출처. null이면 점 없음)
 
-- [ ] **Step 1: 실패하는 검사**
+- [x] **Step 1: 실패하는 검사**
 
 ```csharp
 // EncounterPlanTests (EditMode)
@@ -387,10 +387,10 @@ public void Waves_follow_the_depth_rules(int depth, int waves, int swarmers, int
 // 플레이어가 입구 문 앞 1m: 문 열림 / StartTrigger(안쪽 3m) 통과 뒤: 닫힘, 전투 시작
 ```
 
-- [ ] **Step 2: 실행해서 실패 확인.**
-- [ ] **Step 3: 구현.** 끼임 복구는 `Enemy`에 둔다: 2초 넘게 `!Agent.isOnNavMesh`이거나 높이가 구역 바닥 - 5m 아래면 `NavMesh.SamplePosition`(반경 6m)으로 옮기고, 못 찾으면 죽음 처리. `ZoneBuilder.BuildZone01()`은 1단계 방(30×20, 기둥 4, 상자 2)을 남쪽 입구·북쪽 출구·출구 뒤 6m 통로가 있는 구역 프리팹으로 만들고 `NavMeshSurface`를 구워 `Zone01-NavMesh.asset`으로 저장한다. `RunBuilder.BuildRunScene()`은 플레이어·화면 표시·GameLoop·조명과 구역 하나를 놓은 `Run.unity`를 만들고 빌드 목록을 `Run.unity` 하나로 바꾼다. 이 Task의 임시 흐름: 장면의 구역 하나가 깊이 1로 시작한다(Task 8에서 RunDirector로 바뀐다).
-- [ ] **Step 4: 측정 도구를 `Run` 장면에 맞추고(적 20마리: 떼 14·점액 4·큰 것 2) `bench.sh`로 59장 이상 확인. 재생 캡처, 콘솔 오류 0.**
-- [ ] **Step 5: 커밋 "구역 하나: 문, 시작 감지, 섞인 적" 후 push.**
+- [x] **Step 2: 실행해서 실패 확인.**
+- [x] **Step 3: 구현.** 끼임 복구는 `Enemy`에 둔다: 2초 넘게 `!Agent.isOnNavMesh`이거나 높이가 구역 바닥 - 5m 아래면 `NavMesh.SamplePosition`(반경 6m)으로 옮기고, 못 찾으면 죽음 처리. `ZoneBuilder.BuildZone01()`은 1단계 방(30×20, 기둥 4, 상자 2)을 남쪽 입구·북쪽 출구·출구 뒤 6m 통로가 있는 구역 프리팹으로 만들고 `NavMeshSurface`를 구워 `Zone01-NavMesh.asset`으로 저장한다. `RunBuilder.BuildRunScene()`은 플레이어·화면 표시·GameLoop·조명과 구역 하나를 놓은 `Run.unity`를 만들고 빌드 목록을 `Run.unity` 하나로 바꾼다. 이 Task의 임시 흐름: 장면의 구역 하나가 깊이 1로 시작한다(Task 8에서 RunDirector로 바뀐다).
+- [x] **Step 4: 측정 도구를 `Run` 장면에 맞추고(적 20마리: 떼 14·점액 4·큰 것 2) `bench.sh`로 59장 이상 확인. 재생 캡처, 콘솔 오류 0.**
+- [x] **Step 5: 커밋 "구역 하나: 문, 시작 감지, 섞인 적" 후 push.**
 
 ---
 

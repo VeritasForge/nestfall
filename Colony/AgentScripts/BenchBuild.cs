@@ -9,7 +9,7 @@ public static class BenchBuild
     {
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
-            scenes = new[] { "Assets/Game/Scenes/Arena.unity" },
+            scenes = new[] { "Assets/Game/Scenes/Run.unity" },
             locationPathName = "Builds/Bench/Colony.app",
             target = BuildTarget.StandaloneOSX,
             options = BuildOptions.None,

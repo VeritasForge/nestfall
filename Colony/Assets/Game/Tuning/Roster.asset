@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90e39e78686624b5baffe2a827cfd327, type: 3}
+  m_Name: Roster
+  m_EditorClassIdentifier: Colony.Game::Colony.Game.EnemyRoster
+  swarmer: {fileID: 1715936713146429323, guid: 57c211d44f3a245128e587baef80fa95, type: 3}
+  swarmerTuning: {fileID: 11400000, guid: d419034f75606456faa77c5078f57cfa, type: 2}
+  spitter: {fileID: 8330512341273095373, guid: f31ad891fd75f4f01bf4f1bc97d2ce86, type: 3}
+  spitterTuning: {fileID: 11400000, guid: 74e8b3cee6a384b87875fdb5ed25ec50, type: 2}
+  brute: {fileID: 1397286403053755306, guid: 98efb5484f57542389f1bf0b18cbf0ae, type: 3}
+  bruteTuning: {fileID: 11400000, guid: 9c54f78eda28444e9a16bf5446a01778, type: 2}

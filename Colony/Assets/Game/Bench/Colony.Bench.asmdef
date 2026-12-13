@@ -2,6 +2,7 @@
     "name": "Colony.Bench",
     "rootNamespace": "Colony.Bench",
     "references": [
+        "Colony.Core",
         "Colony.Game"
     ],
     "defineConstraints": [

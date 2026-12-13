@@ -10,7 +10,7 @@ var p = Object.FindAnyObjectByType<Player>();
 p.SetControlEnabled(false);
 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Spitter.prefab");
 var tuning = AssetDatabase.LoadAssetAtPath<SpitterTuning>("Assets/Game/Tuning/Spitter.asset");
-var spitter = Object.Instantiate(prefab, p.transform.position + p.transform.forward * 12f, Quaternion.identity).GetComponent<EnemySpitter>();
+var spitter = Object.Instantiate(prefab, p.transform.position + p.transform.forward * 12f + p.transform.right * 4f, Quaternion.identity).GetComponent<EnemySpitter>();
 spitter.Init(tuning, p.Body);
 
 float closest = 999f, start = Time.time;
