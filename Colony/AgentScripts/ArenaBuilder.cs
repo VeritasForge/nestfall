@@ -29,6 +29,11 @@ public static class ArenaBuilder
     const string ChargerTuningPath = "Assets/Game/Tuning/Charger.asset";
     const string ChargerPrefabPath = "Assets/Game/Prefabs/Charger.prefab";
     const string ChargerMaterialPath = "Assets/Game/Materials/Charger.mat";
+    const string SpitterTuningPath = "Assets/Game/Tuning/Spitter.asset";
+    const string SpitterPrefabPath = "Assets/Game/Prefabs/Spitter.prefab";
+    const string SpitterMaterialPath = "Assets/Game/Materials/Spitter.mat";
+    const string AcidGlobPrefabPath = "Assets/Game/Prefabs/AcidGlob.prefab";
+    const string AcidGlobMaterialPath = "Assets/Game/Materials/AcidGlob.mat";
     const string HealthBarBackMaterialPath = "Assets/Game/Materials/HealthBarBack.mat";
     const string HealthBarFillMaterialPath = "Assets/Game/Materials/HealthBarFill.mat";
     const string NavMeshPath = "Assets/Game/Scenes/Arena-NavMesh.asset";
@@ -204,53 +209,121 @@ public static class ArenaBuilder
     public static string BuildChargerPrefab()
     {
         LoadOrCreate<EnemyTuning>(ChargerTuningPath);
-        int enemyLayer = EnsureLayer(EnemyLayer);
-
         var material = ColoredMaterial(ChargerMaterialPath, new Color(0.85f, 0.2f, 0.15f));
+        var root = NewEnemyRoot<EnemyCharger>("Charger", 1f, 0.4f);
+        var body = EnemyPart(PrimitiveType.Capsule, "Body", root.transform, new Vector3(0f, 0.5f, 0f),
+            new Vector3(0.8f, 0.5f, 0.8f), material);
+        FinishEnemy(root, material, new[] { body }, 1.35f);
+        SaveEnemyPrefab(root, ChargerPrefabPath);
+        return "Charger prefab: " + ChargerPrefabPath;
+    }
 
-        var root = new GameObject("Charger") { layer = enemyLayer };
+    // 점액 생물: 보라색의 키 큰 몸에 납작한 머리. 예고 때 몸(Shape)이 위로 늘어난다.
+    public static string BuildSpitterPrefab()
+    {
+        var glob = BuildAcidGlobPrefab();
+        bool created = AssetDatabase.LoadAssetAtPath<SpitterTuning>(SpitterTuningPath) == null;
+        var tuning = LoadOrCreate<SpitterTuning>(SpitterTuningPath);
+        if (created)
+        {
+            tuning.maxHealth = 60;
+            tuning.moveSpeed = 3.5f;
+            tuning.ammoDropChance = 0.4f;
+            tuning.knockbackScale = 0.8f;
+        }
+        tuning.glob = glob;
+        EditorUtility.SetDirty(tuning);
+
+        var material = ColoredMaterial(SpitterMaterialPath, new Color(0.45f, 0.2f, 0.6f));
+        var root = NewEnemyRoot<EnemySpitter>("Spitter", 1.6f, 0.45f);
+        var shape = new GameObject("Shape").transform;
+        shape.SetParent(root.transform, false);
+        var body = EnemyPart(PrimitiveType.Capsule, "Body", shape, new Vector3(0f, 0.7f, 0f),
+            new Vector3(0.8f, 0.7f, 0.8f), material);
+        var head = EnemyPart(PrimitiveType.Sphere, "Head", shape, new Vector3(0f, 1.45f, 0.1f),
+            new Vector3(0.7f, 0.35f, 0.8f), material);
+        var spitter = new SerializedObject(root.GetComponent<EnemySpitter>());
+        spitter.FindProperty("body").objectReferenceValue = shape;
+        spitter.ApplyModifiedPropertiesWithoutUndo();
+        FinishEnemy(root, material, new[] { body, head }, 2.05f);
+        SaveEnemyPrefab(root, SpitterPrefabPath);
+        return "Spitter prefab: " + SpitterPrefabPath + (created ? " (tuning created)" : " (tuning kept)");
+    }
+
+    // 점액 탄: 빛나는 연두색 작은 공(충돌체 없음).
+    static AcidGlob BuildAcidGlobPrefab()
+    {
+        var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        ball.name = "AcidGlob";
+        Object.DestroyImmediate(ball.GetComponent<Collider>());
+        ball.transform.localScale = Vector3.one * 0.25f;
+        var renderer = ball.GetComponent<Renderer>();
+        renderer.sharedMaterial = UnlitMaterial(AcidGlobMaterialPath, new Color(0.6f, 0.95f, 0.2f));
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        ball.AddComponent<AcidGlob>();
+        EnsureFolder("Assets/Game/Prefabs");
+        var prefab = PrefabUtility.SaveAsPrefabAsset(ball, AcidGlobPrefabPath);
+        Object.DestroyImmediate(ball);
+        return prefab.GetComponent<AcidGlob>();
+    }
+
+    // 적 프리팹의 뿌리: 몸 충돌체(캡슐), 움직이지 않는 Rigidbody, 길 찾기, 체력, 적 종류 컴포넌트.
+    static GameObject NewEnemyRoot<T>(string name, float height, float radius) where T : Enemy
+    {
+        int enemyLayer = EnsureLayer(EnemyLayer);
+        var root = new GameObject(name) { layer = enemyLayer };
         var collider = root.AddComponent<CapsuleCollider>();
-        collider.center = new Vector3(0f, 0.5f, 0f);
-        collider.height = 1f;
-        collider.radius = 0.4f;
-        var body = root.AddComponent<Rigidbody>();
-        body.isKinematic = true;
+        collider.center = new Vector3(0f, height * 0.5f, 0f);
+        collider.height = height;
+        collider.radius = radius;
+        root.AddComponent<Rigidbody>().isKinematic = true;
         var agent = root.AddComponent<NavMeshAgent>();
-        agent.radius = 0.4f;
-        agent.height = 1f;
+        agent.radius = 0.4f;   // 구역의 길 찾기 지도는 한 가지 크기(반지름 0.4)로 굽는다
+        agent.height = height;
         root.AddComponent<Damageable>();
-        root.AddComponent<EnemyCharger>();
+        root.AddComponent<T>();
+        return root;
+    }
 
-        // 손맛: 맞으면 흰색으로 번쩍이고 밀려나며, 죽으면 붉은 조각으로 흩어진다.
+    // 보이기만 하는 몸 부분(충돌체 없음).
+    static Renderer EnemyPart(PrimitiveType type, string name, Transform parent, Vector3 position, Vector3 scale,
+        Material material)
+    {
+        var part = GameObject.CreatePrimitive(type);
+        part.name = name;
+        part.layer = parent.gameObject.layer;
+        Object.DestroyImmediate(part.GetComponent<Collider>());
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = position;
+        part.transform.localScale = scale;
+        var renderer = part.GetComponent<Renderer>();
+        renderer.sharedMaterial = material;
+        return renderer;
+    }
+
+    // 손맛(맞으면 몸이 하얗게 번쩍이고 밀려남, 죽으면 몸 색 조각으로 흩어짐)과 맞은 뒤에만 보이는 머리 위 체력 막대.
+    static void FinishEnemy(GameObject root, Material skin, Renderer[] body, float barHeight)
+    {
+        int enemyLayer = root.layer;
         var feel = LoadOrCreate<FeelTuning>(FeelTuningPath);
         var hitFlash = new SerializedObject(root.AddComponent<HitFlash>());
         hitFlash.FindProperty("feel").objectReferenceValue = feel;
         hitFlash.FindProperty("flashMaterial").objectReferenceValue = UnlitMaterial(HitFlashMaterialPath, Color.white);
+        var flashTargets = hitFlash.FindProperty("targets");   // 번쩍이는 것은 몸뿐이다(체력 막대는 그대로)
+        flashTargets.arraySize = body.Length;
+        for (int i = 0; i < body.Length; i++) flashTargets.GetArrayElementAtIndex(i).objectReferenceValue = body[i];
+        hitFlash.ApplyModifiedPropertiesWithoutUndo();
         var knockback = new SerializedObject(root.AddComponent<Knockback>());
         knockback.FindProperty("feel").objectReferenceValue = feel;
         knockback.ApplyModifiedPropertiesWithoutUndo();
         var deathBurst = new SerializedObject(root.AddComponent<DeathBurst>());
         deathBurst.FindProperty("feel").objectReferenceValue = feel;
-        deathBurst.FindProperty("debrisMaterial").objectReferenceValue = material;
+        deathBurst.FindProperty("debrisMaterial").objectReferenceValue = skin;
         deathBurst.ApplyModifiedPropertiesWithoutUndo();
 
-        var visual = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        visual.name = "Body";
-        visual.layer = enemyLayer;
-        Object.DestroyImmediate(visual.GetComponent<Collider>());
-        visual.transform.SetParent(root.transform, false);
-        visual.transform.localPosition = new Vector3(0f, 0.5f, 0f);
-        visual.transform.localScale = new Vector3(0.8f, 0.5f, 0.8f);
-        visual.GetComponent<Renderer>().sharedMaterial = material;
-        var flashTargets = hitFlash.FindProperty("targets");   // 번쩍이는 것은 몸뿐이다(체력 막대는 그대로)
-        flashTargets.arraySize = 1;
-        flashTargets.GetArrayElementAtIndex(0).objectReferenceValue = visual.GetComponent<Renderer>();
-        hitFlash.ApplyModifiedPropertiesWithoutUndo();
-
-        // 맞은 뒤에만 보이는 머리 위 체력 막대: 어두운 바탕 위에 붉은 채움.
         var bar = new GameObject("HealthBar").transform;
         bar.SetParent(root.transform, false);
-        bar.localPosition = new Vector3(0f, 1.35f, 0f);
+        bar.localPosition = new Vector3(0f, barHeight, 0f);
         BarQuad("Back", bar, new Vector3(0.7f, 0.1f, 1f), Vector3.zero,
             UnlitMaterial(HealthBarBackMaterialPath, new Color(0.05f, 0.05f, 0.05f)), enemyLayer);
         var fill = BarQuad("Fill", bar, new Vector3(0.64f, 0.06f, 1f), new Vector3(0f, 0f, -0.01f),
@@ -260,12 +333,14 @@ public static class ArenaBuilder
         healthBar.FindProperty("fill").objectReferenceValue = fill;
         healthBar.ApplyModifiedPropertiesWithoutUndo();
         bar.gameObject.SetActive(false);   // 나오는 순간 한 프레임이라도 꽉 찬 막대가 보이지 않게 꺼 둔 채로 저장한다
+    }
 
+    static void SaveEnemyPrefab(GameObject root, string path)
+    {
         EnsureFolder("Assets/Game/Prefabs");
-        PrefabUtility.SaveAsPrefabAsset(root, ChargerPrefabPath);
+        PrefabUtility.SaveAsPrefabAsset(root, path);
         Object.DestroyImmediate(root);
         AssetDatabase.SaveAssets();
-        return "Charger prefab: " + ChargerPrefabPath;
     }
 
     // 바닥에 떨어지는 탄약의 프리팹: 작은 노란 상자.
@@ -359,6 +434,7 @@ public static class ArenaBuilder
         BuildPlayer();
         BuildWeaponTunings();
         BuildChargerPrefab();
+        BuildSpitterPrefab();
         BuildAmmoPickupPrefab();
         BuildHudFont();
         BuildGame();

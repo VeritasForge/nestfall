@@ -4,7 +4,7 @@ namespace Colony.Game
 {
     // 적의 조정 가능한 수치. Inspector에서 고친다.
     [CreateAssetMenu(menuName = "Colony/Enemy Tuning")]
-    public sealed class EnemyTuning : ScriptableObject
+    public class EnemyTuning : ScriptableObject
     {
         [Header("몸")]
         public int maxHealth = 50;

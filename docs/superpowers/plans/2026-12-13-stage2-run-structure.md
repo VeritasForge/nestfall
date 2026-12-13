@@ -289,7 +289,7 @@ Colony/AgentScripts/
   - `EnemySpitter : Enemy`, `public bool IsWindingUp`
   - `AcidGlob.Launch(Vector3 from, Vector3 velocity, int damage, Damageable target)` — 환경이나 플레이어에 닿으면 사라지고, 플레이어면 피해
 
-- [ ] **Step 1: 실패하는 검사**
+- [x] **Step 1: 실패하는 검사**
 
 ```csharp
 // SpitterBrainTests (EditMode)
@@ -305,10 +305,10 @@ Colony/AgentScripts/
 // 준비가 시작되면 플레이어를 옆으로 3m 옮김 → 그 점액은 맞지 않는다
 ```
 
-- [ ] **Step 2: 실행해서 실패 확인.**
-- [ ] **Step 3: 구현.** `EnemySpitter.Think`는 `canSee`를 눈높이 Raycast(환경 레이어)로 구하고 행동에 따라 `Chase`/물러날 지점으로 이동/멈춤/점액 발사. 준비 중에는 몸을 위로 1.2배 늘려 예고한다(회색 단계의 표시). 겉모습: 보라색 캡슐에 납작한 머리(4단계에서 교체).
-- [ ] **Step 4: 프리팹·수치 자산을 빌더로 만들고, 재생 중 적 하나를 꺼내 보는 확인(`checks/spitter.cs`), 콘솔 오류 0.**
-- [ ] **Step 5: 커밋 "점액 생물" 후 push.**
+- [x] **Step 2: 실행해서 실패 확인.**
+- [x] **Step 3: 구현.** `EnemySpitter.Think`는 `canSee`를 눈높이 Raycast(환경 레이어)로 구하고 행동에 따라 `Chase`/물러날 지점으로 이동/멈춤/점액 발사. 준비 중에는 몸을 위로 1.2배 늘려 예고한다(회색 단계의 표시). 겉모습: 보라색 캡슐에 납작한 머리(4단계에서 교체).
+- [x] **Step 4: 프리팹·수치 자산을 빌더로 만들고, 재생 중 적 하나를 꺼내 보는 확인(`checks/spitter.cs`), 콘솔 오류 0.**
+- [x] **Step 5: 커밋 "점액 생물" 후 push.**
 
 ---
 
