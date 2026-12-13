@@ -502,7 +502,7 @@ public void Waves_follow_the_depth_rules(int depth, int waves, int swarmers, int
 **Interfaces:**
 - Produces: `WeaponCache.Init(WeaponTuning weapon, PlayerWeapon player)`, `event Action<WeaponTuning> Taken`; `Hud.ShowNotice(string text)`(1.5초), `Hud.SetMarkers(IReadOnlyList<Transform>)`(레이더 노란 점)
 
-- [ ] **Step 1: 실패하는 검사**
+- [x] **Step 1: 실패하는 검사**
 
 ```csharp
 [UnityTest] public IEnumerator Touching_the_cache_gives_the_weapon_once()
@@ -510,10 +510,10 @@ public void Waves_follow_the_depth_rules(int depth, int waves, int swarmers, int
 [UnityTest] public IEnumerator Radar_shows_the_cache_as_a_marker()
 ```
 
-- [ ] **Step 2: 실행해서 실패 확인.**
-- [ ] **Step 3: 구현.** 겉모습(회색 단계): 바닥에 누운 회색 캡슐(대원), 옆에 무기 상자, 위로 8m 가는 빛기둥(밝은 노란 재질). 구역의 `WeaponSpots` 중 `RunPlan.WeaponSpotPick`이 고른 자리.
-- [ ] **Step 4: 재생 확인(`checks/cache.cs`), 캡처, 콘솔 오류 0.**
-- [ ] **Step 5: 커밋 "쓰러진 대원 자리의 무기 상자" 후 push.**
+- [x] **Step 2: 실행해서 실패 확인.**
+- [x] **Step 3: 구현.** 겉모습(회색 단계): 바닥에 누운 회색 캡슐(대원), 옆에 무기 상자, 위로 8m 가는 빛기둥(밝은 노란 재질). 구역의 `WeaponSpots` 중 `RunPlan.WeaponSpotPick`이 고른 자리.
+- [x] **Step 4: 재생 확인(`checks/cache.cs`), 캡처, 콘솔 오류 0.**
+- [x] **Step 5: 커밋 "쓰러진 대원 자리의 무기 상자" 후 push.**
 
 ---
 

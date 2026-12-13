@@ -8,7 +8,7 @@ using static Colony.Game.UiParts;
 namespace Colony.Game
 {
     // 전투 중 화면 표시: 구역 진행(구역 3 / 9와 칸), 웨이브, 레이더, 조준점, 대시, 체력, 가진 무기 칸과 지금 무기의 탄약, 전사 안내,
-    // 감도를 바꿨을 때 잠깐 보이는 안내, 판을 끝냈을 때의 결과,
+    // 잠깐 보이는 안내(감도, 무기 획득), 판을 끝냈을 때의 결과,
     // 그리고 손맛 효과인 명중 표시(조준점 둘레의 X)와 피격 시 붉어지는 화면 가장자리.
     // 화면 요소는 프리팹 없이 코드로 만든다. 기준 해상도는 1920×1080이다.
     // 글꼴은 프로젝트의 TextMesh Pro 기본 글꼴(한글 글꼴로 설정됨)을 쓴다.
@@ -23,7 +23,7 @@ namespace Colony.Game
         const string NewRunHint = "클릭하면 새 판을 시작합니다";
         const string DeathMessage = "전사 — 다음 대원 투입 준비 중";
         const string SensitivityFormat = "마우스 감도 {0:0.00}";
-        const float SensitivityNoticeSeconds = 1.5f;
+        const float NoticeSeconds = 1.5f;
 
         const float SpentPipAlpha = 0.25f;
         static readonly Vector2 ReferenceResolution = new Vector2(1920f, 1080f);
@@ -46,6 +46,9 @@ namespace Colony.Game
         static readonly Color RadarDotColor = new Color(1f, 0.25f, 0.2f);
         static readonly Color RadarFarDotColor = new Color(1f, 0.25f, 0.2f, 0.45f);
         static readonly Color RadarLineColor = new Color(1f, 1f, 1f, 0.35f);
+        const float RadarMarkerSize = 18f;                 // 무기 상자 같은 표시는 적 점보다 크고 노랗다
+        static readonly Color RadarMarkerColor = new Color(1f, 0.88f, 0.25f);
+        static readonly Color RadarFarMarkerColor = new Color(1f, 0.88f, 0.25f, 0.5f);
 
         Player _player;
         ZoneEncounter _encounter;
@@ -79,12 +82,15 @@ namespace Colony.Game
         RectTransform _radar;
         readonly List<Image> _radarDots = new List<Image>();
         readonly List<Vector2> _radarPoints = new List<Vector2>();
+        readonly List<Image> _markerDots = new List<Image>();
+        readonly List<Vector2> _markerPoints = new List<Vector2>();
+        IReadOnlyList<Transform> _markers = new Transform[0];
         Sprite _dotSprite;
-        GameObject _sensitivityPlate;
-        TMP_Text _sensitivity;
+        GameObject _noticePlate;
+        TMP_Text _notice;
         float _markerLeft;
         float _damageLeft;
-        float _sensitivityLeft;
+        float _noticeLeft;
 
         // 값이 바뀔 때만 글자를 다시 만든다.
         int _shownHealth = -1;
@@ -109,8 +115,10 @@ namespace Colony.Game
         public bool HitMarkerVisible => _markerLeft > 0f;
         public bool HitMarkerIsKill { get; private set; }
         public float DamageVignetteAlpha => _vignette.color.a;
-        public bool SensitivityNoticeVisible => _sensitivityPlate.activeSelf;
-        public string SensitivityNoticeText => _sensitivity.text;
+        public bool NoticeVisible => _noticePlate.activeSelf;
+        public string NoticeText => _notice.text;
+        public int RadarMarkerCount => _markerPoints.Count;
+        public Vector2 RadarMarker(int index) => _markerPoints[index];   // 레이더 반경을 1로 잰 위치
         public int RadarDotCount => _radarPoints.Count;
         public Vector2 RadarDot(int index) => _radarPoints[index];   // 레이더 반경을 1로 잰 위치
         public bool ZoneVisible => _zonePlate.activeSelf;
@@ -151,41 +159,62 @@ namespace Colony.Game
 
         void UpdateRadar()
         {
+            Vector3 origin = _player.transform.position;
+            float yaw = _player.transform.eulerAngles.y;
             _radarPoints.Clear();
             if (_encounter != null)
             {
-                Vector3 origin = _player.transform.position;
-                float yaw = _player.transform.eulerAngles.y;
                 var enemies = _encounter.Enemies;
                 for (int i = 0; i < enemies.Count; i++)
                 {
                     if (enemies[i] == null) continue;
-                    Vector3 offset = enemies[i].transform.position - origin;
-                    bool inside = Radar.Project(offset.x, offset.z, yaw, RadarRange, out float x, out float y);
-                    var point = new Vector2(x, y);
-                    ShowRadarDot(_radarPoints.Count, point, inside);
-                    _radarPoints.Add(point);
+                    ShowRadarDot(_radarDots, _radarPoints, enemies[i].transform.position - origin, yaw,
+                        RadarDotSize, RadarDotColor, RadarFarDotColor);
                 }
             }
-            for (int i = _radarPoints.Count; i < _radarDots.Count; i++)
-                if (_radarDots[i].gameObject.activeSelf) _radarDots[i].gameObject.SetActive(false);
+            HideUnused(_radarDots, _radarPoints.Count);
+
+            _markerPoints.Clear();
+            for (int i = 0; i < _markers.Count; i++)
+            {
+                if (_markers[i] == null) continue;          // 사라진 표시(주운 상자)는 건너뛴다
+                ShowRadarDot(_markerDots, _markerPoints, _markers[i].position - origin, yaw,
+                    RadarMarkerSize, RadarMarkerColor, RadarFarMarkerColor);
+            }
+            HideUnused(_markerDots, _markerPoints.Count);
         }
 
-        void ShowRadarDot(int index, Vector2 point, bool inside)
+        // 점 하나를 레이더에 놓는다. 반경 밖이면 가장자리에 흐리게 붙인다.
+        void ShowRadarDot(List<Image> dots, List<Vector2> points, Vector3 offset, float yaw, float size, Color near, Color far)
         {
-            if (index == _radarDots.Count)
+            bool inside = Radar.Project(offset.x, offset.z, yaw, RadarRange, out float x, out float y);
+            var point = new Vector2(x, y);
+            int index = points.Count;
+            points.Add(point);
+            if (index == dots.Count)
             {
                 var center = new Vector2(0.5f, 0.5f);
-                var dot = Box("Dot" + (index + 1), _radar, center, center, Vector2.zero,
-                    new Vector2(RadarDotSize, RadarDotSize), RadarDotColor);
+                var dot = Box("Dot" + (index + 1), _radar, center, center, Vector2.zero, new Vector2(size, size), near);
                 dot.sprite = _dotSprite;
-                _radarDots.Add(dot);
+                dots.Add(dot);
             }
-            Image image = _radarDots[index];
-            image.rectTransform.anchoredPosition = point * (RadarSize * 0.5f - RadarDotSize * 0.5f);
-            Color color = inside ? RadarDotColor : RadarFarDotColor;
+            Image image = dots[index];
+            image.rectTransform.anchoredPosition = point * (RadarSize * 0.5f - size * 0.5f);
+            Color color = inside ? near : far;
             if (image.color != color) image.color = color;
             if (!image.gameObject.activeSelf) image.gameObject.SetActive(true);
+        }
+
+        static void HideUnused(List<Image> dots, int used)
+        {
+            for (int i = used; i < dots.Count; i++)
+                if (dots[i].gameObject.activeSelf) dots[i].gameObject.SetActive(false);
+        }
+
+        // 레이더에 노란 점으로 보일 것들(쓰러진 대원 자리의 무기 상자). 사라진 것은 저절로 빠진다.
+        public void SetMarkers(IReadOnlyList<Transform> markers)
+        {
+            _markers = markers ?? new Transform[0];
         }
 
         // 지금 구역의 전투. 웨이브 표시와 레이더 점이 이 전투의 적을 따른다. null이면 둘 다 비운다.
@@ -268,9 +297,15 @@ namespace Colony.Game
 
         void OnSensitivityChanged(float value)
         {
-            _sensitivity.text = string.Format(SensitivityFormat, value);
-            _sensitivityPlate.SetActive(true);
-            _sensitivityLeft = SensitivityNoticeSeconds;
+            ShowNotice(string.Format(SensitivityFormat, value));
+        }
+
+        // 위 가운데(웨이브 아래)에 짧은 안내를 1.5초 보인다. 감도를 바꿨을 때, 무기를 주웠을 때.
+        public void ShowNotice(string text)
+        {
+            _notice.text = text;
+            _noticePlate.SetActive(true);
+            _noticeLeft = NoticeSeconds;
         }
 
         // 명중 표시는 짧게 보였다가 사라지고, 붉은 가장자리는 서서히 옅어진다. 감도 안내는 잠깐 보였다가 사라진다.
@@ -285,10 +320,10 @@ namespace Colony.Game
                     _marker.gameObject.SetActive(false);
                 }
             }
-            if (_sensitivityLeft > 0f)
+            if (_noticeLeft > 0f)
             {
-                _sensitivityLeft -= dt;
-                if (_sensitivityLeft <= 0f) _sensitivityPlate.SetActive(false);
+                _noticeLeft -= dt;
+                if (_noticeLeft <= 0f) _noticePlate.SetActive(false);
             }
             if (_damageLeft > 0f)
             {
@@ -405,12 +440,12 @@ namespace Colony.Game
             Box("Me", _radar, center, center, Vector2.zero, new Vector2(18f, 22f), TextColor).sprite = TriangleSprite(32);
             _dotSprite = DiscSprite(32);
 
-            // 웨이브 아래: 감도를 바꿨을 때 잠깐 보이는 안내
-            var sensitivityPlate = Box("SensitivityPlate", root, topCenter, topCenter, new Vector2(0f, -192f), new Vector2(360f, 56f), PlateColor);
-            _sensitivityPlate = sensitivityPlate.gameObject;
-            _sensitivity = Label("Sensitivity", sensitivityPlate.transform, center, center, Vector2.zero, new Vector2(360f, 48f),
+            // 웨이브 아래: 잠깐 보이는 안내(감도를 바꿨을 때, 무기를 주웠을 때)
+            var noticePlate = Box("NoticePlate", root, topCenter, topCenter, new Vector2(0f, -192f), new Vector2(360f, 56f), PlateColor);
+            _noticePlate = noticePlate.gameObject;
+            _notice = Label("Notice", noticePlate.transform, center, center, Vector2.zero, new Vector2(360f, 48f),
                 30f, TextAlignmentOptions.Center, TextColor);
-            _sensitivityPlate.SetActive(false);
+            _noticePlate.SetActive(false);
 
             // 한가운데: 조준점과 대시. 전사하면 함께 숨긴다.
             var aim = Rect("Aim", root, center, center, Vector2.zero, new Vector2(200f, 100f));

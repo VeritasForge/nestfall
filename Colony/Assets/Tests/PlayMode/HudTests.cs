@@ -61,13 +61,13 @@ namespace Colony.Game.Tests
         public IEnumerator Sensitivity_change_shows_the_new_value_briefly()
         {
             yield return null;
-            Assert.IsFalse(_hud.SensitivityNoticeVisible);
+            Assert.IsFalse(_hud.NoticeVisible);
             _player.Look.AdjustSensitivity(+1);
             yield return null;
-            Assert.IsTrue(_hud.SensitivityNoticeVisible);
-            Assert.AreEqual("마우스 감도 0.33", _hud.SensitivityNoticeText);
+            Assert.IsTrue(_hud.NoticeVisible);
+            Assert.AreEqual("마우스 감도 0.33", _hud.NoticeText);
             yield return new WaitForSeconds(2f);
-            Assert.IsFalse(_hud.SensitivityNoticeVisible);
+            Assert.IsFalse(_hud.NoticeVisible);
         }
 
         [UnityTest]
@@ -232,6 +232,18 @@ namespace Colony.Game.Tests
             Assert.IsTrue(_hud.RunCompleteVisible);
             Assert.AreEqual("구역 9개 정리 — 걸린 시간 12:34", _hud.RunCompleteText);
             Assert.IsFalse(_hud.AimVisible);
+        }
+
+        [UnityTest]
+        public IEnumerator Notice_shows_text_briefly()
+        {
+            yield return null;
+            _hud.ShowNotice("산탄총 획득");
+            yield return null;
+            Assert.IsTrue(_hud.NoticeVisible);
+            Assert.AreEqual("산탄총 획득", _hud.NoticeText);
+            yield return new WaitForSeconds(1.7f);
+            Assert.IsFalse(_hud.NoticeVisible);
         }
     }
 }

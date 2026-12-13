@@ -14,6 +14,9 @@ public static class RunBuilder
     const string AmmoPickupPrefabPath = "Assets/Game/Prefabs/AmmoPickup.prefab";
     const string EncounterTuningPath = "Assets/Game/Tuning/Encounter.asset";
     const string RosterPath = "Assets/Game/Tuning/Roster.asset";
+    const string ShotgunTuningPath = "Assets/Game/Tuning/Shotgun.asset";
+    const string LauncherTuningPath = "Assets/Game/Tuning/Launcher.asset";
+    const string WeaponCachePrefabPath = "Assets/Game/Prefabs/WeaponCache.prefab";
     static readonly string[] ZonePrefabs =
     {
         "Assets/Game/Zones/Zone01.prefab", "Assets/Game/Zones/Zone03.prefab", "Assets/Game/Zones/Zone10.prefab",
@@ -43,6 +46,10 @@ public static class RunBuilder
         so.FindProperty("hud").objectReferenceValue = hud;
         so.FindProperty("loop").objectReferenceValue = loop;
         so.FindProperty("supplies").objectReferenceValue = supplies;
+        so.FindProperty("shotgun").objectReferenceValue = AssetDatabase.LoadAssetAtPath<WeaponTuning>(ShotgunTuningPath);
+        so.FindProperty("launcher").objectReferenceValue = AssetDatabase.LoadAssetAtPath<WeaponTuning>(LauncherTuningPath);
+        so.FindProperty("cachePrefab").objectReferenceValue =
+            AssetDatabase.LoadAssetAtPath<GameObject>(WeaponCachePrefabPath).GetComponent<WeaponCache>();
         var shapes = so.FindProperty("shapes");
         shapes.arraySize = ZonePrefabs.Length;
         for (int i = 0; i < ZonePrefabs.Length; i++)

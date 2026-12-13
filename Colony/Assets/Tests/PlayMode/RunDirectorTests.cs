@@ -21,6 +21,7 @@ namespace Colony.Game.Tests
         Hud _hud;
         GameLoop _loop;
         SupplyScreen _supplies;
+        WeaponTuning _shotgun;
         RunDirector _director;
         EncounterTuning _tuning;
         EnemyRoster _roster;
@@ -66,6 +67,10 @@ namespace Colony.Game.Tests
             _loop.Begin(_player, _hud);
             _supplies = new GameObject("Supplies").AddComponent<SupplyScreen>();
             _supplies.transform.SetParent(_root.transform);
+            _shotgun = ScriptableObject.CreateInstance<WeaponTuning>();
+            _shotgun.displayName = "산탄총";
+            var cacheTemplate = WeaponCacheTests.MakeCache(_root.transform, new Vector3(900f, 0f, -900f));
+            cacheTemplate.gameObject.SetActive(false);
 
             var holder = new GameObject("Run");
             holder.SetActive(false);
@@ -75,6 +80,8 @@ namespace Colony.Game.Tests
             TestRig.SetField(_director, "hud", _hud);
             TestRig.SetField(_director, "loop", _loop);
             TestRig.SetField(_director, "supplies", _supplies);
+            TestRig.SetField(_director, "shotgun", _shotgun);
+            TestRig.SetField(_director, "cachePrefab", cacheTemplate);
             TestRig.SetField(_director, "shapes", shapes);
             TestRig.SetField(_director, "encounterTuning", _tuning);
             TestRig.SetField(_director, "roster", _roster);
@@ -91,6 +98,7 @@ namespace Colony.Game.Tests
             Object.Destroy(_tuning);
             Object.Destroy(_roster);
             Object.Destroy(_swarmer);
+            Object.Destroy(_shotgun);
         }
 
         void MovePlayer(Vector3 position)
@@ -132,6 +140,15 @@ namespace Colony.Game.Tests
                 yield return ClearCurrentZone();
             }
         }
+
+        // 3구역짜리 판에서 산탄총 상자가 2번째 구역에 놓이는 시드.
+        static int SeedWithShotgunAt(int depth)
+        {
+            for (int seed = 1; ; seed++)
+                if (RunPlan.Create(seed, 3, Zones).ShotgunDepth == depth) return seed;
+        }
+
+        static WeaponCache[] Caches(ZoneLayout zone) => zone.GetComponentsInChildren<WeaponCache>();
 
         static string ShapeName(ZoneLayout zone) => zone.name.Replace("(Clone)", "");
 
@@ -324,6 +341,44 @@ namespace Colony.Game.Tests
             yield return new WaitForSeconds(2.2f);
             Assert.AreEqual(1, _restarts);
             Assert.IsFalse(_player.ControlEnabled);
+        }
+
+        [UnityTest]
+        public IEnumerator Cache_is_placed_in_the_planned_zone_only()
+        {
+            _director.Begin(SeedWithShotgunAt(2));
+            yield return null;
+            Assert.AreEqual(0, Caches(_director.CurrentZone).Length);    // 1번째 구역에는 없다
+            Assert.AreEqual(0, _hud.RadarMarkerCount);
+            yield return Enter(_director.CurrentZone);
+            yield return ClearCurrentZone();
+
+            var next = _director.NextZone;
+            var caches = Caches(next);
+            Assert.AreEqual(1, caches.Length);
+            var spot = next.WeaponSpots[_director.Plan.WeaponSpotPick(2, next.WeaponSpots.Length)];
+            Assert.Less(Vector3.Distance(caches[0].transform.position, spot.position), 0.01f);
+            yield return null;
+            Assert.AreEqual(1, _hud.RadarMarkerCount);
+
+            MovePlayer(spot.position + new Vector3(0f, 0.1f, 0f));
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(2, _player.Weapon.Slots.Count);
+            Assert.AreSame(_shotgun, _player.Weapon.Current.Tuning);
+            Assert.IsTrue(_hud.NoticeVisible);
+            Assert.AreEqual("산탄총 획득", _hud.NoticeText);
+            Assert.AreEqual(0, _hud.RadarMarkerCount);
+        }
+
+        [UnityTest]
+        public IEnumerator No_cache_for_a_weapon_already_owned()
+        {
+            _player.Weapon.Give(_shotgun);
+            _director.Begin(SeedWithShotgunAt(2));
+            yield return null;
+            yield return Enter(_director.CurrentZone);
+            yield return ClearCurrentZone();
+            Assert.AreEqual(0, Caches(_director.NextZone).Length);
         }
     }
 }

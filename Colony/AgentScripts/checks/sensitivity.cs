@@ -24,8 +24,8 @@ async System.Threading.Tasks.Task Press(Key k)
 
 await Press(Key.Equals);
 float up = p.Look.Sensitivity;
-bool notice = hud.SensitivityNoticeVisible;
-string text = hud.SensitivityNoticeText;
+bool notice = hud.NoticeVisible;
+string text = hud.NoticeText;
 float saved = PlayerPrefs.GetFloat(key, -1f);
 await Press(Key.Minus);
 float down = p.Look.Sensitivity;

@@ -42,6 +42,10 @@ public static class ArenaBuilder
     const string HealthBarFillMaterialPath = "Assets/Game/Materials/HealthBarFill.mat";
     const string AmmoPickupPrefabPath = "Assets/Game/Prefabs/AmmoPickup.prefab";
     const string AmmoPickupMaterialPath = "Assets/Game/Materials/AmmoPickup.mat";
+    const string WeaponCachePrefabPath = "Assets/Game/Prefabs/WeaponCache.prefab";
+    const string MarineMaterialPath = "Assets/Game/Materials/Marine.mat";
+    const string WeaponCrateMaterialPath = "Assets/Game/Materials/WeaponCrate.mat";
+    const string BeamMaterialPath = "Assets/Game/Materials/Beam.mat";
     const string HudFontSourcePath = "Assets/Game/Fonts/NotoSansKR-Bold.otf";
     const string HudFontAssetPath = "Assets/Game/Fonts/NotoSansKR-Bold SDF.asset";
     const string TmpSettingsPath = "Assets/TextMesh Pro/Resources/TMP Settings.asset";
@@ -334,6 +338,47 @@ public static class ArenaBuilder
         return "AmmoPickup prefab: " + AmmoPickupPrefabPath;
     }
 
+    // 쓰러진 대원 자리의 무기 상자(회색 단계): 바닥에 누운 회색 캡슐(대원), 옆의 무기 상자, 위로 8m 솟은 노란 빛기둥.
+    // 뿌리에 닿으면 줍는 감지 상자(탄약 상자처럼 움직이지 않는 물리 몸체와 함께). 모양에는 충돌체가 없다.
+    public static string BuildWeaponCachePrefab()
+    {
+        var root = new GameObject("WeaponCache");
+        var trigger = root.AddComponent<BoxCollider>();
+        trigger.isTrigger = true;
+        trigger.size = new Vector3(2.4f, 2f, 2.4f);
+        trigger.center = new Vector3(0f, 1f, 0f);
+        root.AddComponent<Rigidbody>().isKinematic = true;
+        root.AddComponent<WeaponCache>();
+
+        CachePart(root.transform, "Marine", PrimitiveType.Capsule, new Vector3(-0.6f, 0.35f, 0f), new Vector3(0f, 0f, 90f),
+            new Vector3(0.7f, 0.9f, 0.7f), ColoredMaterial(MarineMaterialPath, new Color(0.45f, 0.47f, 0.5f)));
+        CachePart(root.transform, "Crate", PrimitiveType.Cube, new Vector3(0.9f, 0.25f, 0.2f), Vector3.zero,
+            new Vector3(0.9f, 0.5f, 0.6f), ColoredMaterial(WeaponCrateMaterialPath, new Color(0.35f, 0.4f, 0.22f)));
+        var beam = CachePart(root.transform, "Beam", PrimitiveType.Cylinder, new Vector3(0f, 4f, 0f), Vector3.zero,
+            new Vector3(0.3f, 4f, 0.3f), UnlitMaterial(BeamMaterialPath, new Color(1f, 0.9f, 0.35f)));
+        beam.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+        EnsureFolder("Assets/Game/Prefabs");
+        PrefabUtility.SaveAsPrefabAsset(root, WeaponCachePrefabPath);
+        Object.DestroyImmediate(root);
+        AssetDatabase.SaveAssets();
+        return "WeaponCache prefab: " + WeaponCachePrefabPath;
+    }
+
+    static GameObject CachePart(Transform parent, string name, PrimitiveType shape, Vector3 position, Vector3 euler,
+        Vector3 scale, Material material)
+    {
+        var part = GameObject.CreatePrimitive(shape);
+        part.name = name;
+        Object.DestroyImmediate(part.GetComponent<Collider>());
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = position;
+        part.transform.localEulerAngles = euler;
+        part.transform.localScale = scale;
+        part.GetComponent<Renderer>().sharedMaterial = material;
+        return part;
+    }
+
     // 무기 수치 자산. 이미 있으면 건드리지 않는다(플레이 의견으로 고친 값을 지키려고).
     public static string BuildWeaponTunings()
     {
@@ -409,6 +454,7 @@ public static class ArenaBuilder
         BuildSpitterPrefab();
         BuildBrutePrefab();
         BuildAmmoPickupPrefab();
+        BuildWeaponCachePrefab();
         return BuildEncounterAssets();
     }
 

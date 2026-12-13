@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Colony.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -9,6 +10,7 @@ namespace Colony.Game
     //   구역 안쪽으로 들어오면 입구를 잠그고 전투 → 정리하면 통로 끝에 다음 구역을 붙이고 보급품 카드 3장
     //   → 하나 고르면 강화를 적용하고 출구를 엶 → 다음 구역에 들어오면 뒤 문을 잠그고 앞 구역을 없앰
     //   → 마지막 구역을 정리하면 카드 없이 결과를 보이고, 클릭하면 새 판.
+    // 판마다 정해진 구역(산탄총 2~4, 유탄 발사기 5~7)에 쓰러진 대원과 무기 상자를 놓는다(이미 가진 무기면 놓지 않는다).
     // 화면에는 지금 구역과 다음 구역만 있다. 구역은 이 오브젝트 아래에 만들어 판과 함께 사라진다.
     // 전사하면 GameLoop가 장면을 다시 불러오고, 새 판은 새 시드(시계)로 시작한다.
     public sealed class RunDirector : MonoBehaviour
@@ -20,6 +22,9 @@ namespace Colony.Game
         [SerializeField] Hud hud;
         [SerializeField] GameLoop loop;
         [SerializeField] SupplyScreen supplies;
+        [SerializeField] WeaponTuning shotgun;
+        [SerializeField] WeaponTuning launcher;
+        [SerializeField] WeaponCache cachePrefab;
         [SerializeField] ZoneLayout[] shapes;            // 구역 모양 프리팹들
         [SerializeField] EncounterTuning encounterTuning;
         [SerializeField] EnemyRoster roster;
@@ -29,6 +34,7 @@ namespace Colony.Game
 
         InputAction _click;
         UpgradeDeck _deck;
+        readonly List<Transform> _markers = new List<Transform>();   // 레이더의 노란 점(아직 줍지 않은 무기 상자)
         bool _running;
         float _completedAt;
 
@@ -68,7 +74,8 @@ namespace Colony.Game
             IsComplete = false;
             _running = true;
             player.Body.Died += OnPlayerDied;
-            CurrentZone = Spawn(ShapeAt(1), Vector3.zero);
+            if (hud != null) hud.SetMarkers(_markers);
+            CurrentZone = Spawn(1, Vector3.zero);
             CurrentZone.EntryDoor.Close();               // 첫 구역의 입구 밖은 허공이다
             PlacePlayer(CurrentZone.PlayerStart);
             Prepare(CurrentZone);
@@ -92,11 +99,40 @@ namespace Colony.Game
 
         // 구역은 꺼진 상태의 견본일 수도 있으므로 만든 뒤 켠다. 길 찾기 지도는 켜지는 순간의 위치에 놓이므로
         // 만든 다음에 옮기지 않고 처음부터 제자리에 만든다.
-        ZoneLayout Spawn(ZoneLayout shape, Vector3 position)
+        ZoneLayout Spawn(int depth, Vector3 position)
         {
-            var zone = Instantiate(shape, position, Quaternion.identity, transform);
+            var zone = Instantiate(ShapeAt(depth), position, Quaternion.identity, transform);
             zone.gameObject.SetActive(true);
+            PlaceCache(zone, depth);
             return zone;
+        }
+
+        // 이 깊이가 무기 상자 구역이면 구역의 무기 자리 중 계획이 고른 곳에 놓는다. 이미 가진 무기면 놓지 않는다.
+        void PlaceCache(ZoneLayout zone, int depth)
+        {
+            WeaponTuning weapon = depth == Plan.ShotgunDepth ? shotgun : depth == Plan.LauncherDepth ? launcher : null;
+            if (weapon == null || cachePrefab == null || Owns(weapon)) return;
+            int pick = Plan.WeaponSpotPick(depth, zone.WeaponSpots.Length);
+            if (pick < 0) return;
+            Transform spot = zone.WeaponSpots[pick];
+            var cache = Instantiate(cachePrefab, spot.position, spot.rotation, zone.transform);
+            cache.gameObject.SetActive(true);
+            cache.Init(weapon, player.Weapon);
+            cache.Taken += taken => OnCacheTaken(cache.transform, taken);
+            _markers.Add(cache.transform);
+        }
+
+        bool Owns(WeaponTuning weapon)
+        {
+            foreach (var slot in player.Weapon.Slots)
+                if (slot.Tuning == weapon) return true;
+            return false;
+        }
+
+        void OnCacheTaken(Transform cache, WeaponTuning weapon)
+        {
+            _markers.Remove(cache);
+            if (hud != null) hud.ShowNotice(weapon.displayName + " 획득");
         }
 
         void PlacePlayer(Transform spot)
@@ -123,6 +159,7 @@ namespace Colony.Game
                 NextZone = null;
                 Depth++;
                 Destroy(previous.gameObject, RemovePreviousAfterSeconds);
+                _markers.RemoveAll(marker => marker == null || marker.IsChildOf(previous.transform));   // 두고 온 상자
             }
             zone.EntryDoor.Close();
             zone.Encounter.ZoneCleared += OnZoneCleared;
@@ -179,7 +216,7 @@ namespace Colony.Game
         {
             var shape = ShapeAt(Depth + 1);
             Vector3 entryOffset = shape.Entry.position - shape.transform.position;
-            NextZone = Spawn(shape, CurrentZone.Exit.position - entryOffset);
+            NextZone = Spawn(Depth + 1, CurrentZone.Exit.position - entryOffset);
             Prepare(NextZone);
             CurrentZone.OpenCorridor();
         }
