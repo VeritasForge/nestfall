@@ -17,6 +17,7 @@ public static class ArenaBuilder
     const string PlayerPrefabPath = "Assets/Game/Prefabs/Player.prefab";
     const string SensitivityKey = "Colony.MouseSensitivity";   // 키로 바꾼 마우스 감도를 저장하는 이름
     const string RifleTuningPath = "Assets/Game/Tuning/Rifle.asset";
+    const string ShotgunTuningPath = "Assets/Game/Tuning/Shotgun.asset";
     const string FeelTuningPath = "Assets/Game/Tuning/Feel.asset";
     const string GunMaterialPath = "Assets/Game/Materials/Gun.mat";
     const string MuzzleGlowMaterialPath = "Assets/Game/Materials/MuzzleGlow.mat";
@@ -282,11 +283,37 @@ public static class ArenaBuilder
     }
 
     // 장면 전체를 처음부터 다시 만든다. 순서가 중요하다(플레이어와 웨이브가 있어야 게임 흐름과 화면 표시를 연결할 수 있다).
+    // 무기 수치 자산. 이미 있으면 건드리지 않는다(플레이 의견으로 고친 값을 지키려고).
+    public static string BuildWeaponTunings()
+    {
+        bool created = AssetDatabase.LoadAssetAtPath<WeaponTuning>(ShotgunTuningPath) == null;
+        var shotgun = LoadOrCreate<WeaponTuning>(ShotgunTuningPath);
+        if (created)
+        {
+            shotgun.displayName = "산탄총";
+            shotgun.kind = WeaponKind.Pellets;
+            shotgun.damage = 12;
+            shotgun.pelletCount = 8;
+            shotgun.spreadDegrees = 6f;
+            shotgun.shotsPerSecond = 1.25f;
+            shotgun.range = 60f;
+            shotgun.magazineSize = 6;
+            shotgun.startReserve = 18;
+            shotgun.reserveMax = 36;
+            shotgun.reloadSeconds = 1.6f;
+            shotgun.pickupAmount = 2;
+            EditorUtility.SetDirty(shotgun);
+        }
+        AssetDatabase.SaveAssets();
+        return "Weapon tunings: " + ShotgunTuningPath + (created ? " (created)" : " (kept)");
+    }
+
     public static string BuildAll()
     {
         BuildRoom();
         BakeNavMesh();
         BuildPlayer();
+        BuildWeaponTunings();
         BuildChargerPrefab();
         BuildAmmoPickupPrefab();
         BuildHudFont();

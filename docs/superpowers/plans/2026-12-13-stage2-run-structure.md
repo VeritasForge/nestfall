@@ -223,7 +223,7 @@ Colony/AgentScripts/
 - Consumes: Task 2 `WeaponTuning.kind/pelletCount/spreadDegrees`, `Give`.
 - Produces: `PlayerWeapon`이 `Pellets`를 쏜다. 한 번 쏠 때 `Fired`는 한 번, 맞은 대상마다 `HitTarget`.
 
-- [ ] **Step 1: 실패하는 검사**
+- [x] **Step 1: 실패하는 검사**
 
 ```csharp
 [UnityTest] public IEnumerator Shotgun_fires_all_pellets_in_one_shot()
@@ -232,10 +232,10 @@ Colony/AgentScripts/
 // spreadDegrees 6, 20m 앞 1m 표적 → 8개 중 일부만 맞는다(0 < 맞은 수 < 8). 퍼짐 0이면 8개 모두
 ```
 
-- [ ] **Step 2: 실행해서 실패 확인.**
-- [ ] **Step 3: 구현.** 알갱이마다 조준 방향을 원뿔 안에서 고르게 흩뜨려(`Random.insideUnitCircle * tan(spread)`) 쏜다. 같은 대상을 여러 알갱이가 맞히면 피해를 더해 한 번에 준다(죽음이 한 번만 보고되게).
-- [ ] **Step 4: `Shotgun.asset`을 시작 수치대로 만들고(`ArenaBuilder`에 `BuildWeaponTunings` 추가), `checks/shotgun.cs`로 재생 중 쥐여 주고 쏘아 적 처치 확인, 콘솔 오류 0.**
-- [ ] **Step 5: 커밋 "산탄총" 후 push.**
+- [x] **Step 2: 실행해서 실패 확인.**
+- [x] **Step 3: 구현.** 알갱이마다 조준 방향을 원뿔 안에서 고르게 흩뜨려(`Random.insideUnitCircle * tan(spread)`) 쏜다. 같은 대상을 여러 알갱이가 맞히면 피해를 더해 한 번에 준다(죽음이 한 번만 보고되게).
+- [x] **Step 4: `Shotgun.asset`을 시작 수치대로 만들고(`ArenaBuilder`에 `BuildWeaponTunings` 추가), `checks/shotgun.cs`로 재생 중 쥐여 주고 쏘아 적 처치 확인, 콘솔 오류 0.**
+- [x] **Step 5: 커밋 "산탄총" 후 push.**
 
 ---
 

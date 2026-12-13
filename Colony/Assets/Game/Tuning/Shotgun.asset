@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd0e3cd56ea08404d9a913376924207f, type: 3}
+  m_Name: Shotgun
+  m_EditorClassIdentifier: Colony.Game::Colony.Game.WeaponTuning
+  displayName: "\uC0B0\uD0C4\uCD1D"
+  kind: 1
+  damage: 12
+  shotsPerSecond: 1.25
+  range: 60
+  pelletCount: 8
+  spreadDegrees: 6
+  projectileSpeed: 22
+  projectileGravity: -12
+  explosionRadius: 3.5
+  explosionDamage: 90
+  magazineSize: 6
+  startReserve: 18
+  reserveMax: 36
+  reloadSeconds: 1.6
+  pickupAmount: 2

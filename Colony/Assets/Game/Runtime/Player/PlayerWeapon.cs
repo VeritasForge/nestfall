@@ -6,6 +6,7 @@ using UnityEngine;
 namespace Colony.Game
 {
     // 플레이어가 가진 무기들과 근접 타격. 숫자 키로 무기를 바꾸고, 사격은 카메라 한가운데로 한다.
+    // 소총은 곧게 한 발, 산탄총은 원뿔 안으로 퍼지는 여러 알갱이를 쏜다.
     public sealed class PlayerWeapon : MonoBehaviour
     {
         const float ImpactMarkerSeconds = 0.1f;
@@ -21,6 +22,8 @@ namespace Colony.Game
         Cooldown _fireGap;
         Cooldown _meleeGap;
         readonly Collider[] _meleeHits = new Collider[16];
+        readonly List<Vector3> _pelletPoints = new List<Vector3>();
+        readonly Dictionary<Damageable, int> _pelletDamage = new Dictionary<Damageable, int>();
         bool _fireHeld;
         float _reloadLeft;
         float _switchLeft;
@@ -173,6 +176,12 @@ namespace Colony.Game
 
         void Shoot()
         {
+            if (Tuning.kind == WeaponKind.Pellets) ShootPellets();
+            else ShootStraight();
+        }
+
+        void ShootStraight()
+        {
             // 먼저 조준선을 쏘고 나서 사격을 알린다. 알림을 받은 반동이 이번 발의 방향을 바꾸지 않게 하려는 것이다.
             Transform aim = _aimCamera.transform;
             bool hitSomething = Physics.Raycast(aim.position, aim.forward, out RaycastHit hit, Tuning.range,
@@ -183,6 +192,34 @@ namespace Colony.Game
             ShowImpactMarker(hit.point);
             Impact?.Invoke(hit.point);
             HitIfAlive(hit.collider.GetComponentInParent<Damageable>(), Tuning.damage);
+        }
+
+        // 알갱이마다 원뿔 안의 방향으로 쏜다. 같은 대상에 맞은 피해는 모아서 한 번에 준다(죽음이 한 번만 알려지게).
+        // 소총처럼 조준선을 모두 쏜 다음에 사격을 알린다.
+        void ShootPellets()
+        {
+            Transform aim = _aimCamera.transform;
+            float spread = Mathf.Tan(Tuning.spreadDegrees * Mathf.Deg2Rad);
+            _pelletPoints.Clear();
+            _pelletDamage.Clear();
+            for (int i = 0; i < Mathf.Max(1, Tuning.pelletCount); i++)
+            {
+                Vector2 offset = UnityEngine.Random.insideUnitCircle * spread;
+                Vector3 direction = (aim.forward + aim.right * offset.x + aim.up * offset.y).normalized;
+                if (!Physics.Raycast(aim.position, direction, out RaycastHit hit, Tuning.range, hitMask,
+                        QueryTriggerInteraction.Ignore))
+                    continue;
+                _pelletPoints.Add(hit.point);
+                var target = hit.collider.GetComponentInParent<Damageable>();
+                if (target == null) continue;
+                _pelletDamage.TryGetValue(target, out int sum);
+                _pelletDamage[target] = sum + Tuning.damage;
+            }
+
+            Fired?.Invoke();
+            foreach (var point in _pelletPoints) Impact?.Invoke(point);
+            if (_pelletPoints.Count > 0) ShowImpactMarker(_pelletPoints[0]);
+            foreach (var pair in _pelletDamage) HitIfAlive(pair.Key, pair.Value);
         }
 
         void HitIfAlive(Damageable target, int damage)

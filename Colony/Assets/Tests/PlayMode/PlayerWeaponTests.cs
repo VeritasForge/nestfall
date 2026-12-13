@@ -209,5 +209,59 @@ namespace Colony.Game.Tests
             _weapon.RequestMelee();
             Assert.AreEqual(1, hits);
         }
+
+        // 산탄총: 탄창 6, 알갱이 8 × 12, 퍼짐 6°
+        void MakeShotgun(float spreadDegrees)
+        {
+            _tuning.kind = WeaponKind.Pellets;
+            _tuning.pelletCount = 8;
+            _tuning.damage = 12;
+            _tuning.spreadDegrees = spreadDegrees;
+            _tuning.magazineSize = 6;
+            _tuning.shotsPerSecond = 1.25f;
+        }
+
+        [UnityTest]
+        public IEnumerator Shotgun_fires_all_pellets_in_one_shot()
+        {
+            MakeShotgun(6f);
+            _target.transform.localScale = Vector3.one * 4f;     // 5m 앞 4×4m: 퍼진 알갱이가 모두 맞는다
+            Physics.SyncTransforms();
+            Arm();
+            int hits = 0;
+            _weapon.HitTarget += (target, killed) => hits++;
+            _weapon.SetFireHeld(true);
+            yield return null;
+            _weapon.SetFireHeld(false);
+            Assert.AreEqual(100 - 8 * 12, _target.Health.Current);
+            Assert.AreEqual(1, _fired);
+            Assert.AreEqual(1, hits);                            // 같은 대상은 한 번에 모아서 알린다
+            Assert.AreEqual(5, _weapon.Ammo.Loaded);
+        }
+
+        [UnityTest]
+        public IEnumerator Pellets_spread_within_the_cone()
+        {
+            MakeShotgun(6f);
+            _target.transform.position = new Vector3(0f, 1f, 20f);
+            _target.transform.localScale = new Vector3(20f, 20f, 0.2f);   // 20m 앞 큰 벽: 알갱이가 다 닿는다
+            Physics.SyncTransforms();
+            Arm();
+            var points = new System.Collections.Generic.List<Vector3>();
+            _weapon.Impact += point => points.Add(point);
+            _weapon.SetFireHeld(true);
+            yield return null;
+            _weapon.SetFireHeld(false);
+            Assert.AreEqual(8, points.Count);
+            float coneRadius = Mathf.Tan(6f * Mathf.Deg2Rad) * 19.9f;
+            float widest = 0f;
+            foreach (var point in points)
+            {
+                float offset = new Vector2(point.x, point.y - 1f).magnitude;
+                Assert.LessOrEqual(offset, coneRadius + 0.01f);
+                widest = Mathf.Max(widest, offset);
+            }
+            Assert.Greater(widest, 0.05f);                        // 한 점에 몰리지 않고 퍼진다
+        }
     }
 }
