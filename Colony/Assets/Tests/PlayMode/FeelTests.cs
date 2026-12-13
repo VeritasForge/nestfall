@@ -82,6 +82,21 @@ namespace Colony.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Nearby_explosion_shakes_the_view_but_a_far_one_does_not()
+        {
+            var player = TestRig.MakePlayer(_root.transform, Vector3.zero);
+            player.SetControlEnabled(false);
+            var view = player.GetComponentInChildren<Camera>().transform;
+            yield return null;
+            Explosion.Detonate(new Vector3(0f, 0f, 40f), 3.5f, 90, 1, null, null);   // 멀리(반경 × 3 밖)
+            yield return null;
+            Assert.AreEqual(0f, Vector3.Angle(view.forward, player.transform.forward), 0.01f);
+            Explosion.Detonate(new Vector3(0f, 0f, 6f), 3.5f, 90, 1, null, null);    // 가까이
+            yield return null;
+            Assert.Greater(Vector3.Angle(view.forward, player.transform.forward), 0.01f);
+        }
+
+        [UnityTest]
         public IEnumerator Zero_recoil_turns_the_kick_off()
         {
             _feel.recoilDegrees = 0f;

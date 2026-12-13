@@ -253,7 +253,7 @@ Colony/AgentScripts/
   - `Grenade.Launch(Vector3 position, Vector3 velocity, float gravity, WeaponTuning tuning, LayerMask blockers, Damageable owner, Action<Damageable, bool> onHit)` — 매 프레임 이전 위치에서 새 위치로 Raycast해서 뚫고 지나가지 않는다. 닿거나 2.5초 뒤 폭발.
   - `WeaponTuning.grenadePrefab` (Grenade)
 
-- [ ] **Step 1: 실패하는 검사**
+- [x] **Step 1: 실패하는 검사**
 
 ```csharp
 [UnityTest] public IEnumerator Explosion_damage_falls_off_with_distance()
@@ -266,10 +266,10 @@ Colony/AgentScripts/
 // 초속 60으로 0.1m 벽을 향해 쏘면 벽 앞에서 터진다(벽 뒤 대상은 무사)
 ```
 
-- [ ] **Step 2: 실행해서 실패 확인.**
-- [ ] **Step 3: 구현.** `PlayerWeapon`의 `Grenade` 종류는 총구 앞 0.5m에서 조준 방향 × `projectileSpeed`로 유탄을 만든다. 폭발이 맞힌 대상은 `HitTarget`으로 알린다(명중 표시·처치 체력 회복이 그대로 동작). 폭발 그림은 1단계 `DebrisBurst`를 주황 재질로 재사용하고, 화면 흔들림은 `ViewKick.Shake`.
-- [ ] **Step 4: `Launcher.asset`과 `Grenade.prefab`을 빌더로 만들고, 재생 중 쥐여 주어 적 무리에 쏘는 확인 스크립트(`checks/launcher.cs`), 콘솔 오류 0.**
-- [ ] **Step 5: 커밋 "유탄 발사기와 폭발" 후 push.**
+- [x] **Step 2: 실행해서 실패 확인.**
+- [x] **Step 3: 구현.** `PlayerWeapon`의 `Grenade` 종류는 총구 앞 0.5m에서 조준 방향 × `projectileSpeed`로 유탄을 만든다. 폭발이 맞힌 대상은 `HitTarget`으로 알린다(명중 표시·처치 체력 회복이 그대로 동작). 폭발 그림은 1단계 `DebrisBurst`를 주황 재질로 재사용하고, 화면 흔들림은 `ViewKick.Shake`.
+- [x] **Step 4: `Launcher.asset`과 `Grenade.prefab`을 빌더로 만들고, 재생 중 쥐여 주어 적 무리에 쏘는 확인 스크립트(`checks/launcher.cs`), 콘솔 오류 0.**
+- [x] **Step 5: 커밋 "유탄 발사기와 폭발" 후 push.**
 
 ---
 

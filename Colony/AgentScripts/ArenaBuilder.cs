@@ -18,6 +18,10 @@ public static class ArenaBuilder
     const string SensitivityKey = "Colony.MouseSensitivity";   // 키로 바꾼 마우스 감도를 저장하는 이름
     const string RifleTuningPath = "Assets/Game/Tuning/Rifle.asset";
     const string ShotgunTuningPath = "Assets/Game/Tuning/Shotgun.asset";
+    const string LauncherTuningPath = "Assets/Game/Tuning/Launcher.asset";
+    const string GrenadePrefabPath = "Assets/Game/Prefabs/Grenade.prefab";
+    const string GrenadeMaterialPath = "Assets/Game/Materials/Grenade.mat";
+    const string ExplosionFlashMaterialPath = "Assets/Game/Materials/ExplosionFlash.mat";
     const string FeelTuningPath = "Assets/Game/Tuning/Feel.asset";
     const string GunMaterialPath = "Assets/Game/Materials/Gun.mat";
     const string MuzzleGlowMaterialPath = "Assets/Game/Materials/MuzzleGlow.mat";
@@ -304,8 +308,48 @@ public static class ArenaBuilder
             shotgun.pickupAmount = 2;
             EditorUtility.SetDirty(shotgun);
         }
+
+        var grenade = BuildGrenadePrefab();
+        bool launcherCreated = AssetDatabase.LoadAssetAtPath<WeaponTuning>(LauncherTuningPath) == null;
+        var launcher = LoadOrCreate<WeaponTuning>(LauncherTuningPath);
+        if (launcherCreated)
+        {
+            launcher.displayName = "유탄 발사기";
+            launcher.kind = WeaponKind.Grenade;
+            launcher.projectileSpeed = 22f;
+            launcher.projectileGravity = -12f;
+            launcher.explosionRadius = 3.5f;
+            launcher.explosionDamage = 90;
+            launcher.shotsPerSecond = 1f;
+            launcher.magazineSize = 4;
+            launcher.startReserve = 6;
+            launcher.reserveMax = 12;
+            launcher.reloadSeconds = 2f;
+            launcher.pickupAmount = 1;
+        }
+        launcher.grenadePrefab = grenade;   // 프리팹은 다시 만들 수 있으므로 연결은 늘 새로 한다
+        EditorUtility.SetDirty(launcher);
         AssetDatabase.SaveAssets();
-        return "Weapon tunings: " + ShotgunTuningPath + (created ? " (created)" : " (kept)");
+        return "Weapon tunings: " + ShotgunTuningPath + (created ? " (created)" : " (kept)")
+             + ", " + LauncherTuningPath + (launcherCreated ? " (created)" : " (kept)");
+    }
+
+    // 유탄: 작은 어두운 공(충돌체 없음). 터질 때 주황 공이 부푼다.
+    static Grenade BuildGrenadePrefab()
+    {
+        var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        ball.name = "Grenade";
+        Object.DestroyImmediate(ball.GetComponent<Collider>());
+        ball.transform.localScale = Vector3.one * 0.18f;
+        ball.GetComponent<Renderer>().sharedMaterial = ColoredMaterial(GrenadeMaterialPath, new Color(0.25f, 0.3f, 0.2f));
+        var grenade = new SerializedObject(ball.AddComponent<Grenade>());
+        grenade.FindProperty("flashMaterial").objectReferenceValue =
+            UnlitMaterial(ExplosionFlashMaterialPath, new Color(1f, 0.55f, 0.15f));
+        grenade.ApplyModifiedPropertiesWithoutUndo();
+        EnsureFolder("Assets/Game/Prefabs");
+        var prefab = PrefabUtility.SaveAsPrefabAsset(ball, GrenadePrefabPath);
+        Object.DestroyImmediate(ball);
+        return prefab.GetComponent<Grenade>();
     }
 
     public static string BuildAll()

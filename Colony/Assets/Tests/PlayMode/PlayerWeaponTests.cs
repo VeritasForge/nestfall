@@ -240,6 +240,30 @@ namespace Colony.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Launcher_fires_a_grenade_that_hurts_the_target()
+        {
+            var template = new GameObject("Grenade Template").AddComponent<Grenade>();   // 날리기 전에는 아무것도 안 한다
+            template.transform.SetParent(_root.transform);
+            _tuning.kind = WeaponKind.Grenade;
+            _tuning.grenadePrefab = template;
+            _tuning.projectileSpeed = 22f;
+            _tuning.projectileGravity = 0f;
+            _tuning.explosionRadius = 3f;
+            _tuning.explosionDamage = 90;
+            Arm();
+            bool reported = false;
+            _weapon.HitTarget += (target, killed) => reported |= target == _target;
+            _weapon.SetFireHeld(true);
+            yield return null;
+            _weapon.SetFireHeld(false);
+            Assert.AreEqual(1, _fired);
+            Assert.AreEqual(100, _target.Health.Current);               // 곧게 맞는 총알이 아니라 날아가는 중이다
+            yield return new WaitForSeconds(0.5f);                     // 4.5m를 초속 22로
+            Assert.LessOrEqual(_target.Health.Current, 100 - 80);     // 표적 면에서 터져 거의 90을 다 받는다
+            Assert.IsTrue(reported);
+        }
+
+        [UnityTest]
         public IEnumerator Pellets_spread_within_the_cone()
         {
             MakeShotgun(6f);

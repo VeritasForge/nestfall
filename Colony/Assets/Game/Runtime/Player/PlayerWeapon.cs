@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Colony.Game
 {
     // 플레이어가 가진 무기들과 근접 타격. 숫자 키로 무기를 바꾸고, 사격은 카메라 한가운데로 한다.
-    // 소총은 곧게 한 발, 산탄총은 원뿔 안으로 퍼지는 여러 알갱이를 쏜다.
+    // 소총은 곧게 한 발, 산탄총은 원뿔 안으로 퍼지는 여러 알갱이, 유탄 발사기는 포물선으로 날아가 터지는 유탄을 쏜다.
     public sealed class PlayerWeapon : MonoBehaviour
     {
         const float ImpactMarkerSeconds = 0.1f;
@@ -15,10 +15,12 @@ namespace Colony.Game
         const int OwnedWeaponGiveMultiplier = 3;     // 이미 가진 무기를 또 주우면 탄약 상자 3개만큼
 
         [SerializeField] LayerMask hitMask = ~0;   // 맞을 수 있는 레이어. 플레이어 자신은 뺀다
+        [SerializeField] LayerMask blockMask = 1;  // 폭발을 가리는 벽의 레이어(Default)
 
         readonly List<WeaponSlot> _slots = new List<WeaponSlot>();
         PlayerTuning _player;
         Camera _aimCamera;
+        Damageable _self;   // 내 유탄에 내가 다치지 않게
         Cooldown _fireGap;
         Cooldown _meleeGap;
         readonly Collider[] _meleeHits = new Collider[16];
@@ -47,6 +49,7 @@ namespace Colony.Game
         {
             _player = player;
             _aimCamera = aimCamera;
+            _self = GetComponent<Damageable>();
             _meleeGap = new Cooldown(player.meleeCooldown);
             _slots.Clear();
             _slots.Add(new WeaponSlot(startWeapon));
@@ -177,6 +180,7 @@ namespace Colony.Game
         void Shoot()
         {
             if (Tuning.kind == WeaponKind.Pellets) ShootPellets();
+            else if (Tuning.kind == WeaponKind.Grenade) LaunchGrenade();
             else ShootStraight();
         }
 
@@ -220,6 +224,23 @@ namespace Colony.Game
             foreach (var point in _pelletPoints) Impact?.Invoke(point);
             if (_pelletPoints.Count > 0) ShowImpactMarker(_pelletPoints[0]);
             foreach (var pair in _pelletDamage) HitIfAlive(pair.Key, pair.Value);
+        }
+
+        // 눈에서 조준 방향으로 유탄을 날린다. 바로 앞이 벽이면 첫 프레임에 그 자리에서 터진다.
+        void LaunchGrenade()
+        {
+            Transform aim = _aimCamera.transform;
+            Vector3 start = aim.position;
+            Vector3 velocity = aim.forward * Tuning.projectileSpeed;
+            Fired?.Invoke();
+            if (Tuning.grenadePrefab == null) return;
+            var grenade = Instantiate(Tuning.grenadePrefab, start, Quaternion.LookRotation(velocity));
+            grenade.Launch(start, velocity, Tuning, hitMask, blockMask, _self, ReportExplosionHit);
+        }
+
+        void ReportExplosionHit(Damageable target, bool killed)
+        {
+            HitTarget?.Invoke(target, killed);
         }
 
         void HitIfAlive(Damageable target, int damage)

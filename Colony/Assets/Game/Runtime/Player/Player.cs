@@ -51,6 +51,7 @@ namespace Colony.Game
             if (_muzzle != null) _muzzle.Init(feel);
             Weapon.Fired += OnFired;
             Body.Damaged += OnDamaged;
+            Explosion.Detonated += OnExplosion;
             _controls = new PlayerControls();
         }
 
@@ -68,6 +69,7 @@ namespace Colony.Game
 
         void OnDestroy()
         {
+            Explosion.Detonated -= OnExplosion;
             _controls.Dispose();
         }
 
@@ -75,6 +77,14 @@ namespace Colony.Game
         {
             if (_view != null) _view.Kick();
             if (_muzzle != null) _muzzle.Flash();
+        }
+
+        const float ExplosionShakeRangeFactor = 3f;   // 폭발 반경의 3배 안이면 화면이 흔들린다
+
+        void OnExplosion(Vector3 center, float radius)
+        {
+            if (_view == null) return;
+            if ((center - transform.position).sqrMagnitude <= Mathf.Pow(radius * ExplosionShakeRangeFactor, 2f)) _view.Shake();
         }
 
         void SaveSensitivity(float value)

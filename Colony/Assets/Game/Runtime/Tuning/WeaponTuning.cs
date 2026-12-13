@@ -27,6 +27,7 @@ namespace Colony.Game
         public float projectileGravity = -12f;
         public float explosionRadius = 3.5f;
         public int explosionDamage = 90;
+        public Grenade grenadePrefab;
 
         [Header("탄약")]
         public int magazineSize = 24;
