@@ -15,7 +15,7 @@ MonoBehaviour:
   moveSpeed: 8
   jumpHeight: 1.2
   gravity: -25
-  mouseSensitivity: 0.3
+  mouseSensitivity: 0.33
   maxHealth: 100
   dashDistance: 6
   dashDuration: 0.15

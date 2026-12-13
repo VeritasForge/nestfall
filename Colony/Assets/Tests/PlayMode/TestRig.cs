@@ -27,7 +27,9 @@ namespace Colony.Game.Tests
             view.AddComponent<ViewKick>();
 
             var player = body.AddComponent<Player>();
-            SetField(player, "tuning", ScriptableObject.CreateInstance<PlayerTuning>());
+            var tuning = ScriptableObject.CreateInstance<PlayerTuning>();
+            tuning.mouseSensitivity = 0.3f;   // 검사는 게임의 기본값과 상관없이 이 값을 기준으로 한다
+            SetField(player, "tuning", tuning);
             SetField(player, "weaponTuning", ScriptableObject.CreateInstance<WeaponTuning>());
             SetField(player, "cameraPivot", pivot.transform);
             SetField(player, "feel", ScriptableObject.CreateInstance<FeelTuning>());
