@@ -10,7 +10,7 @@ namespace Colony.Game
         public float moveSpeed = 8f;
         public float jumpHeight = 1.2f;
         public float gravity = -25f;
-        public float mouseSensitivity = 0.1f;
+        public float mouseSensitivity = 0.3f; // 마우스 1칸에 도는 각도(도). 첫 플레이 의견으로 0.1에서 올림
 
         [Header("체력")]
         public int maxHealth = 100;
