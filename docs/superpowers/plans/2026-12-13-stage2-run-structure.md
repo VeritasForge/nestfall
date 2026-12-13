@@ -326,7 +326,7 @@ Colony/AgentScripts/
   - `public sealed class BruteBrain { public BruteBrain(BruteTimings t); public BruteAction Tick(float dt, float distance, bool canSee); }` — `BruteTimings`는 Global의 시작 수치를 담는 struct
   - `BruteTuning : EnemyTuning`, `EnemyBrute : Enemy`, `public BruteAction Action`
 
-- [ ] **Step 1: 실패하는 검사**
+- [x] **Step 1: 실패하는 검사**
 
 ```csharp
 // BruteBrainTests (EditMode)
@@ -341,10 +341,10 @@ Colony/AgentScripts/
 [UnityTest] public IEnumerator Brute_barely_moves_when_shot()     // knockbackScale 0.2
 ```
 
-- [ ] **Step 2: 실행해서 실패 확인.**
-- [ ] **Step 3: 구현.** 돌진은 `Agent.Move`로 방향 고정 이동(지도 밖으로 나가지 않는다). 내리찍기는 앞 반원 반경 3m 안의 플레이어에게 한 번. 예고는 몸을 낮추고(0.85배) 붉게 바꾼다. 겉모습: 큰 회갈색 캡슐 2.4m(4단계에서 교체).
-- [ ] **Step 4: 빌더로 프리팹·수치 자산, 확인 스크립트(`checks/brute.cs`), 콘솔 오류 0.**
-- [ ] **Step 5: 커밋 "큰 생물" 후 push.**
+- [x] **Step 2: 실행해서 실패 확인.**
+- [x] **Step 3: 구현.** 돌진은 `Agent.Move`로 방향 고정 이동(지도 밖으로 나가지 않는다). 내리찍기는 앞 반원 반경 3m 안의 플레이어에게 한 번. 예고는 몸을 낮추고(0.85배) 붉게 바꾼다. 겉모습: 큰 회갈색 캡슐 2.4m(4단계에서 교체).
+- [x] **Step 4: 빌더로 프리팹·수치 자산, 확인 스크립트(`checks/brute.cs`), 콘솔 오류 0.**
+- [x] **Step 5: 커밋 "큰 생물" 후 push.**
 
 ---
 

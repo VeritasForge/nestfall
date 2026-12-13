@@ -33,6 +33,9 @@ public static class ArenaBuilder
     const string SpitterPrefabPath = "Assets/Game/Prefabs/Spitter.prefab";
     const string SpitterMaterialPath = "Assets/Game/Materials/Spitter.mat";
     const string AcidGlobPrefabPath = "Assets/Game/Prefabs/AcidGlob.prefab";
+    const string BruteTuningPath = "Assets/Game/Tuning/Brute.asset";
+    const string BrutePrefabPath = "Assets/Game/Prefabs/Brute.prefab";
+    const string BruteMaterialPath = "Assets/Game/Materials/Brute.mat";
     const string AcidGlobMaterialPath = "Assets/Game/Materials/AcidGlob.mat";
     const string HealthBarBackMaterialPath = "Assets/Game/Materials/HealthBarBack.mat";
     const string HealthBarFillMaterialPath = "Assets/Game/Materials/HealthBarFill.mat";
@@ -250,6 +253,30 @@ public static class ArenaBuilder
         return "Spitter prefab: " + SpitterPrefabPath + (created ? " (tuning created)" : " (tuning kept)");
     }
 
+    // 큰 생물: 2.4m의 회갈색 몸에 솟은 어깨. 예고 때 몸(Shape)을 낮춘다. 수치는 BruteTuning의 기본값(체력 400 등)으로 시작한다.
+    public static string BuildBrutePrefab()
+    {
+        bool created = AssetDatabase.LoadAssetAtPath<BruteTuning>(BruteTuningPath) == null;
+        var tuning = LoadOrCreate<BruteTuning>(BruteTuningPath);
+        if (created) tuning.ammoDropChance = 0.8f;   // 단단한 만큼 잡으면 탄약을 거의 늘 남긴다
+        EditorUtility.SetDirty(tuning);
+
+        var material = ColoredMaterial(BruteMaterialPath, new Color(0.45f, 0.38f, 0.3f));
+        var root = NewEnemyRoot<EnemyBrute>("Brute", 2.4f, 0.8f);
+        var shape = new GameObject("Shape").transform;
+        shape.SetParent(root.transform, false);
+        var body = EnemyPart(PrimitiveType.Capsule, "Body", shape, new Vector3(0f, 1.2f, 0f),
+            new Vector3(1.6f, 1.2f, 1.4f), material);
+        var shoulders = EnemyPart(PrimitiveType.Cube, "Shoulders", shape, new Vector3(0f, 1.9f, -0.1f),
+            new Vector3(2.0f, 0.6f, 1.1f), material);
+        var brute = new SerializedObject(root.GetComponent<EnemyBrute>());
+        brute.FindProperty("body").objectReferenceValue = shape;
+        brute.ApplyModifiedPropertiesWithoutUndo();
+        FinishEnemy(root, material, new[] { body, shoulders }, 2.75f);
+        SaveEnemyPrefab(root, BrutePrefabPath);
+        return "Brute prefab: " + BrutePrefabPath + (created ? " (tuning created)" : " (tuning kept)");
+    }
+
     // 점액 탄: 빛나는 연두색 작은 공(충돌체 없음).
     static AcidGlob BuildAcidGlobPrefab()
     {
@@ -435,6 +462,7 @@ public static class ArenaBuilder
         BuildWeaponTunings();
         BuildChargerPrefab();
         BuildSpitterPrefab();
+        BuildBrutePrefab();
         BuildAmmoPickupPrefab();
         BuildHudFont();
         BuildGame();
