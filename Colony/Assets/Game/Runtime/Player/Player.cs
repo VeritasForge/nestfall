@@ -1,3 +1,4 @@
+using Colony.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -17,6 +18,7 @@ namespace Colony.Game
         PlayerLook _look;
         ViewKick _view;
         MuzzleFlash _muzzle;
+        readonly FireGate _fireGate = new FireGate();
         bool _controlEnabled = true;
 
         public PlayerMotor Motor { get; private set; }
@@ -86,7 +88,7 @@ namespace Colony.Game
 
         void Update()
         {
-            UpdateCursorLock();
+            bool lockedThisFrame = UpdateCursorLock();
             if (!_controlEnabled) return;
 
             Motor.SetMoveInput(_controls.Move);
@@ -95,19 +97,26 @@ namespace Colony.Game
             if (_controls.DashPressed) Motor.RequestDash();
 
             bool aiming = Cursor.lockState == CursorLockMode.Locked;
-            Weapon.SetFireHeld(aiming && _controls.FireHeld);
+            Weapon.SetFireHeld(_fireGate.Allow(aiming, _controls.FireHeld, lockedThisFrame));
             if (_controls.ReloadPressed) Weapon.RequestReload();
             if (_controls.MeleePressed) Weapon.RequestMelee();
         }
 
-        // Esc로 마우스를 풀고, 화면을 클릭하면 다시 잠근다.
-        void UpdateCursorLock()
+        // Esc로 마우스를 풀고, 화면을 클릭하면 다시 잠근다. 이번 프레임에 잠갔으면 true.
+        bool UpdateCursorLock()
         {
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
                 SetCursorLocked(false);
-            else if (Cursor.lockState != CursorLockMode.Locked
-                     && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+                return false;
+            }
+            if (Cursor.lockState != CursorLockMode.Locked
+                && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+            {
                 SetCursorLocked(true);
+                return true;
+            }
+            return false;
         }
 
         static void SetCursorLocked(bool locked)

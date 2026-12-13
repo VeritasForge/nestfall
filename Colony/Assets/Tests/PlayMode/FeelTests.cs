@@ -61,6 +61,26 @@ namespace Colony.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator First_shot_lands_where_the_view_pointed_before_the_recoil()
+        {
+            var player = TestRig.MakePlayer(_root.transform, Vector3.zero);
+            player.SetControlEnabled(false);
+            var target = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            target.transform.SetParent(_root.transform);
+            target.transform.position = new Vector3(0f, 1.6f, 20f);    // 눈높이, 20m 앞
+            target.transform.localScale = Vector3.one * 0.2f;            // 반동 0.8°면 20m에서 0.28m 위로 빗나간다
+            var body = target.AddComponent<Damageable>();
+            body.Init(100);
+            Physics.SyncTransforms();
+            yield return null;
+
+            player.Weapon.SetFireHeld(true);
+            yield return null;
+            player.Weapon.SetFireHeld(false);
+            Assert.Less(body.Health.Current, 100);
+        }
+
+        [UnityTest]
         public IEnumerator Zero_recoil_turns_the_kick_off()
         {
             _feel.recoilDegrees = 0f;

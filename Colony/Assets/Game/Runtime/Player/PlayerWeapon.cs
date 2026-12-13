@@ -120,11 +120,12 @@ namespace Colony.Game
 
         void Shoot()
         {
-            Fired?.Invoke();
+            // 먼저 조준선을 쏘고 나서 사격을 알린다. 알림을 받은 반동이 이번 발의 방향을 바꾸지 않게 하려는 것이다.
             Transform aim = _aimCamera.transform;
-            if (!Physics.Raycast(aim.position, aim.forward, out RaycastHit hit, _tuning.range,
-                    hitMask, QueryTriggerInteraction.Ignore))
-                return;
+            bool hitSomething = Physics.Raycast(aim.position, aim.forward, out RaycastHit hit, _tuning.range,
+                hitMask, QueryTriggerInteraction.Ignore);
+            Fired?.Invoke();
+            if (!hitSomething) return;
 
             ShowImpactMarker(hit.point);
             Impact?.Invoke(hit.point);
