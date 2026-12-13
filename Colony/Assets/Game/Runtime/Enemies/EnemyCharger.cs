@@ -22,6 +22,7 @@ namespace Colony.Game
         bool _dead;
 
         public Damageable Target => _target;
+        public float MoveSpeed => _agent != null ? _agent.speed : 0f;
         public event Action<EnemyCharger> Died;   // 한 번만 발생. 그 뒤 오브젝트는 사라진다
 
         public void Init(EnemyTuning tuning, Damageable target)
@@ -38,6 +39,11 @@ namespace Colony.Game
             var body = GetComponent<Damageable>();
             body.Init(tuning.maxHealth);
             body.Health.Died += OnDied;
+        }
+
+        public void SetMoveSpeed(float speed)
+        {
+            _agent.speed = speed;
         }
 
         void Update()

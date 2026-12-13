@@ -95,6 +95,29 @@ namespace Colony.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Enemies_get_faster_each_wave_up_to_their_top_speed()
+        {
+            _waves.firstWaveCount = 1;
+            _waves.addPerWave = 0;
+            _waves.firstWaveSpeed = 0.2f;
+            _waves.speedPerWave = 0.2f;
+            _enemy.moveSpeed = 0.5f;                       // 가장 빠른 속도
+            _spawner.Begin(_player.Body, _player.Weapon);
+            yield return new WaitForSeconds(0.2f);
+            Assert.AreEqual(0.2f, Spawned()[0].MoveSpeed, 1e-4f);
+
+            KillAll();
+            yield return new WaitForSeconds(0.6f);
+            Assert.AreEqual(2, _spawner.Wave);
+            Assert.AreEqual(0.4f, Spawned()[0].MoveSpeed, 1e-4f);
+
+            KillAll();
+            yield return new WaitForSeconds(0.6f);
+            Assert.AreEqual(3, _spawner.Wave);
+            Assert.AreEqual(0.5f, Spawned()[0].MoveSpeed, 1e-4f);   // 0.6이 아니라 가장 빠른 속도에서 멈춘다
+        }
+
+        [UnityTest]
         public IEnumerator First_wave_spawns_its_scheduled_number()
         {
             _waves.firstWaveCount = 3;

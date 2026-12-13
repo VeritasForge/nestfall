@@ -84,6 +84,7 @@ namespace Colony.Game
             // 만든 적과 탄약은 이 오브젝트 아래에 모아 둔다.
             EnemyCharger enemy = Instantiate(chargerPrefab, point.position, point.rotation, transform);
             enemy.Init(enemyTuning, _target);
+            enemy.SetMoveSpeed(WaveSchedule.EnemySpeed(Wave, tuning.firstWaveSpeed, tuning.speedPerWave, enemyTuning.moveSpeed));
             enemy.Died += OnEnemyDied;
             Alive++;
             _toSpawn--;

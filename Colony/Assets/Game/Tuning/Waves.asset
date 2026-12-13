@@ -18,3 +18,5 @@ MonoBehaviour:
   secondsBetweenWaves: 3
   spawnInterval: 0.3
   minSpawnDistance: 8
+  firstWaveSpeed: 4
+  speedPerWave: 0.25

@@ -8,7 +8,7 @@ namespace Colony.Game
     {
         [Header("몸")]
         public int maxHealth = 50;
-        public float moveSpeed = 6f;
+        public float moveSpeed = 6f;   // 가장 빠른 속도. 웨이브에서는 느리게 시작해 여기까지 빨라진다(WaveTuning)
 
         [Header("공격")]
         public int contactDamage = 10;
