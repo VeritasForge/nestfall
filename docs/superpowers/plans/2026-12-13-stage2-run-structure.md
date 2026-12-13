@@ -408,7 +408,7 @@ public void Waves_follow_the_depth_rules(int depth, int waves, int swarmers, int
   - `RunDirector`: `Begin(int seed)`(Start에서 `Environment.TickCount`로 부름, 검사는 `autoStart = false` 뒤 직접), `int Depth`(1~9), `ZoneLayout CurrentZone`, `RunPlan Plan`, `float Elapsed`(멈춘 시간 제외), `bool IsComplete`, `event Action<int> ZoneStarted`, `event Action<int> ZoneCleared`, `event Action RunCompleted`
   - `Hud.SetZone(int depth, int total, int cleared)`, `ZoneText`("구역 3 / 9"), `ZonePipsLit`, `RunCompleteVisible`, `RunCompleteText`("구역 9개 정리 — 걸린 시간 12:34")
 
-- [ ] **Step 1: 실패하는 검사**
+- [x] **Step 1: 실패하는 검사**
 
 ```csharp
 // RunPlanTests (EditMode)
@@ -424,10 +424,10 @@ public void Waves_follow_the_depth_rules(int depth, int waves, int swarmers, int
 [UnityTest] public IEnumerator Death_restarts_with_a_new_order()          // RestartAction이 한 번 불림
 ```
 
-- [ ] **Step 2: 실행해서 실패 확인.**
-- [ ] **Step 3: 구현.** 이 Task에서 보급품 단계는 없다: 정리 → 바로 출구 열림(Task 9에서 그 사이에 보급품이 들어간다). `RunDirector`가 `Hud.SetEncounter`, `Hud.SetZone`을 부른다. `GameLoop`의 다시 시작은 그대로 장면 다시 불러오기.
-- [ ] **Step 4: 짧은 판(구역 3개, 적 적게)으로 끝까지 가는 확인 스크립트(`checks/run3.cs`, 적을 스크립트로 처치하며 문 통과), 1920×1080 캡처로 "구역 n / 9" 확인, 콘솔 오류 0.**
-- [ ] **Step 5: 커밋 "한 판의 흐름: 구역 9개 잇기" 후 push.**
+- [x] **Step 2: 실행해서 실패 확인.**
+- [x] **Step 3: 구현.** 이 Task에서 보급품 단계는 없다: 정리 → 바로 출구 열림(Task 9에서 그 사이에 보급품이 들어간다). `RunDirector`가 `Hud.SetEncounter`, `Hud.SetZone`을 부른다. `GameLoop`의 다시 시작은 그대로 장면 다시 불러오기.
+- [x] **Step 4: 짧은 판(구역 3개, 적 적게)으로 끝까지 가는 확인 스크립트(`checks/run3.cs`, 적을 스크립트로 처치하며 문 통과), 1920×1080 캡처로 "구역 n / 9" 확인, 콘솔 오류 0.**
+- [x] **Step 5: 커밋 "한 판의 흐름: 구역 9개 잇기" 후 push.**
 
 ---
 

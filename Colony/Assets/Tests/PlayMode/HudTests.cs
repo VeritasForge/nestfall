@@ -208,5 +208,30 @@ namespace Colony.Game.Tests
             _player.Body.ApplyDamage(10);
             Assert.AreEqual(0f, _hud.DamageVignetteAlpha);
         }
+
+        [UnityTest]
+        public IEnumerator Zone_display_shows_the_depth_and_cleared_pips()
+        {
+            yield return null;
+            Assert.IsFalse(_hud.ZoneVisible);                 // 판이 없으면 구역 표시도 없다
+            _hud.SetZone(3, 9, 2);
+            yield return null;
+            Assert.IsTrue(_hud.ZoneVisible);
+            Assert.AreEqual("구역 3 / 9", _hud.ZoneText);
+            Assert.AreEqual(9, _hud.ZonePipCount);
+            Assert.AreEqual(2, _hud.ZonePipsLit);
+        }
+
+        [UnityTest]
+        public IEnumerator Run_complete_shows_the_zone_count_and_time()
+        {
+            yield return null;
+            Assert.IsFalse(_hud.RunCompleteVisible);
+            _hud.ShowRunComplete(9, 754.6f);
+            yield return null;
+            Assert.IsTrue(_hud.RunCompleteVisible);
+            Assert.AreEqual("구역 9개 정리 — 걸린 시간 12:34", _hud.RunCompleteText);
+            Assert.IsFalse(_hud.AimVisible);
+        }
     }
 }

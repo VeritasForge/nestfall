@@ -1,46 +1,96 @@
 using System;
 using Colony.Core;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Colony.Game
 {
-    // 한 판의 흐름: 구역을 놓고, 플레이어가 구역 안쪽으로 들어오면 입구를 잠그고 전투를 시작하며,
-    // 정리하면 출구를 연다. (구역을 9개 잇는 것은 다음 작업에서 더한다.)
+    // 한 판의 흐름: 계획(RunPlan)의 순서대로 구역을 하나씩 잇는다.
+    //   구역 안쪽으로 들어오면 입구를 잠그고 전투 → 정리하면 출구를 열고 통로 끝에 다음 구역을 붙임
+    //   → 다음 구역에 들어오면 뒤 문을 잠그고 앞 구역을 없앰 → 마지막 구역을 정리하면 결과를 보이고, 클릭하면 새 판.
+    // 화면에는 지금 구역과 다음 구역만 있다. 구역은 이 오브젝트 아래에 만들어 판과 함께 사라진다.
+    // 전사하면 GameLoop가 장면을 다시 불러오고, 새 판은 새 시드(시계)로 시작한다.
     public sealed class RunDirector : MonoBehaviour
     {
+        const float RemovePreviousAfterSeconds = 0.5f;   // 뒤 문(0.4초)이 다 닫힌 뒤 앞 구역을 없앤다
+        const float NewRunClickDelaySeconds = 1f;        // 결과가 뜨자마자 누른 클릭(쏘던 손가락)은 무시한다
+
         [SerializeField] Player player;
         [SerializeField] Hud hud;
+        [SerializeField] GameLoop loop;
         [SerializeField] ZoneLayout[] shapes;            // 구역 모양 프리팹들
         [SerializeField] EncounterTuning encounterTuning;
         [SerializeField] EnemyRoster roster;
         [SerializeField] AmmoPickup ammoPickup;
+        [SerializeField] int zonesPerRun = 9;
         [SerializeField] bool autoStart = true;          // 검사에서는 끄고 Begin을 직접 부른다
 
         readonly PlayerStats _stats = new PlayerStats();
+        InputAction _click;
+        bool _running;
+        float _completedAt;
 
+        public RunPlan Plan { get; private set; }
         public int Depth { get; private set; }           // 1부터
         public ZoneLayout CurrentZone { get; private set; }
+        public ZoneLayout NextZone { get; private set; } // 지금 구역을 정리한 뒤 통로 끝에 붙은 구역
+        public float Elapsed { get; private set; }       // 판을 시작한 뒤 흐른 시간(멈춘 시간 제외)
+        public bool IsComplete { get; private set; }
         public event Action<int> ZoneStarted;
         public event Action<int> ZoneCleared;
+        public event Action RunCompleted;
+
+        int ZoneCount => Plan.ZoneOrder.Count;
+
+        void Awake()
+        {
+            _click = new InputAction("New Run", InputActionType.Button, "<Mouse>/leftButton");
+        }
 
         void Start()
         {
             if (autoStart) Begin(Environment.TickCount);
         }
 
+        void OnDestroy()
+        {
+            _click?.Dispose();
+        }
+
         public void Begin(int seed)
         {
+            Plan = RunPlan.Create(seed, shapes.Length, zonesPerRun);
             Depth = 1;
-            CurrentZone = Spawn(shapes[0], Vector3.zero);
+            Elapsed = 0f;
+            IsComplete = false;
+            _running = true;
+            CurrentZone = Spawn(ShapeAt(1), Vector3.zero);
+            CurrentZone.EntryDoor.Close();               // 첫 구역의 입구 밖은 허공이다
             PlacePlayer(CurrentZone.PlayerStart);
             Prepare(CurrentZone);
+            ShowZone(cleared: 0);
         }
+
+        void Update()
+        {
+            if (_running && !IsComplete) Elapsed += Time.deltaTime;
+            if (IsComplete && _click.WasPressedThisFrame()) StartNewRun();
+        }
+
+        // 결과 화면에서 새 판을 시작한다(클릭). 판 도중이거나 결과가 뜬 지 1초가 안 됐으면 무시한다.
+        public void StartNewRun()
+        {
+            if (!IsComplete || Time.time < _completedAt + NewRunClickDelaySeconds) return;
+            if (loop != null) loop.Restart();
+        }
+
+        ZoneLayout ShapeAt(int depth) => shapes[Plan.ZoneOrder[depth - 1]];
 
         // 구역은 꺼진 상태의 견본일 수도 있으므로 만든 뒤 켠다. 길 찾기 지도는 켜지는 순간의 위치에 놓이므로
         // 만든 다음에 옮기지 않고 처음부터 제자리에 만든다.
-        static ZoneLayout Spawn(ZoneLayout shape, Vector3 position)
+        ZoneLayout Spawn(ZoneLayout shape, Vector3 position)
         {
-            var zone = Instantiate(shape, position, Quaternion.identity);
+            var zone = Instantiate(shape, position, Quaternion.identity, transform);
             zone.gameObject.SetActive(true);
             return zone;
         }
@@ -62,17 +112,53 @@ namespace Colony.Game
 
         void OnZoneEntered(ZoneLayout zone)
         {
+            if (zone == NextZone)
+            {
+                var previous = CurrentZone;
+                CurrentZone = zone;
+                NextZone = null;
+                Depth++;
+                Destroy(previous.gameObject, RemovePreviousAfterSeconds);
+            }
             zone.EntryDoor.Close();
             zone.Encounter.ZoneCleared += OnZoneCleared;
             if (hud != null) hud.SetEncounter(zone.Encounter);
+            ShowZone(cleared: Depth - 1);
             zone.Encounter.Begin(player.Body, player.Weapon, _stats, Depth);
             ZoneStarted?.Invoke(Depth);
         }
 
         void OnZoneCleared()
         {
-            CurrentZone.ExitDoor.Open();
+            ShowZone(cleared: Depth);
             ZoneCleared?.Invoke(Depth);
+            if (Depth >= ZoneCount)
+            {
+                CompleteRun();
+                return;
+            }
+            // 다음 구역의 입구 기준점을 지금 구역의 출구 기준점(통로 끝)에 맞춘다.
+            var shape = ShapeAt(Depth + 1);
+            Vector3 entryOffset = shape.Entry.position - shape.transform.position;
+            NextZone = Spawn(shape, CurrentZone.Exit.position - entryOffset);
+            Prepare(NextZone);
+            CurrentZone.OpenCorridor();
+            CurrentZone.ExitDoor.Open();
+        }
+
+        void CompleteRun()
+        {
+            IsComplete = true;
+            _completedAt = Time.time;
+            player.SetControlEnabled(false);
+            _click.Enable();
+            if (hud != null) hud.ShowRunComplete(ZoneCount, Elapsed);
+            RunCompleted?.Invoke();
+        }
+
+        void ShowZone(int cleared)
+        {
+            if (hud != null) hud.SetZone(Depth, ZoneCount, cleared);
         }
     }
 }

@@ -14,7 +14,10 @@ public static class RunBuilder
     const string AmmoPickupPrefabPath = "Assets/Game/Prefabs/AmmoPickup.prefab";
     const string EncounterTuningPath = "Assets/Game/Tuning/Encounter.asset";
     const string RosterPath = "Assets/Game/Tuning/Roster.asset";
-    static readonly string[] ZonePrefabs = { "Assets/Game/Zones/Zone01.prefab" };
+    static readonly string[] ZonePrefabs =
+    {
+        "Assets/Game/Zones/Zone01.prefab", "Assets/Game/Zones/Zone03.prefab", "Assets/Game/Zones/Zone10.prefab",
+    };
 
     public static string BuildRunScene()
     {
@@ -36,6 +39,7 @@ public static class RunBuilder
         var so = new SerializedObject(director);
         so.FindProperty("player").objectReferenceValue = player;
         so.FindProperty("hud").objectReferenceValue = hud;
+        so.FindProperty("loop").objectReferenceValue = loop;
         var shapes = so.FindProperty("shapes");
         shapes.arraySize = ZonePrefabs.Length;
         for (int i = 0; i < ZonePrefabs.Length; i++)

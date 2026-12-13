@@ -6,8 +6,8 @@ using UnityEngine.UI;
 
 namespace Colony.Game
 {
-    // 전투 중 화면 표시: 웨이브, 레이더, 조준점, 대시, 체력, 가진 무기 칸과 지금 무기의 탄약, 전사 안내,
-    // 감도를 바꿨을 때 잠깐 보이는 안내,
+    // 전투 중 화면 표시: 구역 진행(구역 3 / 9와 칸), 웨이브, 레이더, 조준점, 대시, 체력, 가진 무기 칸과 지금 무기의 탄약, 전사 안내,
+    // 감도를 바꿨을 때 잠깐 보이는 안내, 판을 끝냈을 때의 결과,
     // 그리고 손맛 효과인 명중 표시(조준점 둘레의 X)와 피격 시 붉어지는 화면 가장자리.
     // 화면 요소는 프리팹 없이 코드로 만든다. 기준 해상도는 1920×1080이다.
     // 글꼴은 프로젝트의 TextMesh Pro 기본 글꼴(한글 글꼴로 설정됨)을 쓴다.
@@ -17,6 +17,9 @@ namespace Colony.Game
         const string HealthLabel = "체력";
         const string ReloadingLabel = "재장전 중";
         const string WaveFormat = "웨이브 {0} / {1}";
+        const string ZoneFormat = "구역 {0} / {1}";
+        const string RunCompleteFormat = "구역 {0}개 정리 — 걸린 시간 {1}:{2:00}";
+        const string NewRunHint = "클릭하면 새 판을 시작합니다";
         const string DeathMessage = "전사 — 다음 대원 투입 준비 중";
         const string SensitivityFormat = "마우스 감도 {0:0.00}";
         const float SensitivityNoticeSeconds = 1.5f;
@@ -30,6 +33,8 @@ namespace Colony.Game
         static readonly Color BarBackColor = new Color(0f, 0f, 0f, 0.55f);
         static readonly Color KillMarkerColor = new Color(1f, 0.3f, 0.25f);
         static readonly Color VignetteColor = new Color(0.85f, 0.05f, 0.02f);
+        static readonly Color CurrentZoneColor = new Color(1f, 0.78f, 0.3f);
+        static readonly Color AheadZoneColor = new Color(1f, 1f, 1f, SpentPipAlpha);
         const float KillMarkerScale = 1.4f;
 
         // 레이더: 왼쪽 위의 둥근 판. 반경 20m 안의 적을 붉은 점으로 보이고, 밖의 적은 가장자리에 흐리게 붙인다.
@@ -46,6 +51,12 @@ namespace Colony.Game
         GameLoop _loop;
         FeelTuning _feel;
 
+        GameObject _zonePlate;
+        TMP_Text _zone;
+        RectTransform _zonePipRow;
+        Image[] _zonePips = new Image[0];
+        GameObject _resultPanel;
+        TMP_Text _result;
         GameObject _wavePlate;
         TMP_Text _wave;
         TMP_Text _healthValue;
@@ -100,6 +111,12 @@ namespace Colony.Game
         public string SensitivityNoticeText => _sensitivity.text;
         public int RadarDotCount => _radarPoints.Count;
         public Vector2 RadarDot(int index) => _radarPoints[index];   // 레이더 반경을 1로 잰 위치
+        public bool ZoneVisible => _zonePlate.activeSelf;
+        public string ZoneText => _zone.text;
+        public int ZonePipCount => _zonePips.Length;
+        public int ZonePipsLit { get; private set; }     // 정리한 구역 수만큼 밝다
+        public bool RunCompleteVisible => _resultPanel.activeSelf;
+        public string RunCompleteText => _result.text;
 
         void Awake()
         {
@@ -175,6 +192,28 @@ namespace Colony.Game
             _encounter = encounter;
             _shownWave = -1;
             _wavePlate.SetActive(encounter != null);
+        }
+
+        // 위 가운데의 구역 진행: "구역 3 / 9"와 구역마다 한 칸(정리한 구역은 밝게, 지금 구역은 주황, 앞으로 갈 구역은 흐리게).
+        public void SetZone(int depth, int total, int cleared)
+        {
+            Build();
+            _zonePlate.SetActive(true);
+            _zone.text = string.Format(ZoneFormat, depth, total);
+            if (_zonePips.Length != total) BuildZonePips(total);
+            ZonePipsLit = Mathf.Clamp(cleared, 0, total);
+            for (int i = 0; i < _zonePips.Length; i++)
+                _zonePips[i].color = i < ZonePipsLit ? TextColor : i == depth - 1 ? CurrentZoneColor : AheadZoneColor;
+        }
+
+        // 판을 끝냈을 때의 결과: "구역 9개 정리 — 걸린 시간 12:34"와 새 판 안내. 조준점은 숨긴다.
+        public void ShowRunComplete(int zones, float seconds)
+        {
+            Build();
+            int whole = Mathf.FloorToInt(Mathf.Max(0f, seconds));
+            _result.text = string.Format(RunCompleteFormat, zones, whole / 60, whole % 60);
+            _resultPanel.SetActive(true);
+            _aim.SetActive(false);
         }
 
         void OnWeaponEquipped(WeaponSlot slot)
@@ -337,11 +376,19 @@ namespace Colony.Game
             var bottomLeft = Vector2.zero;
             var bottomRight = new Vector2(1f, 0f);
 
-            // 위 가운데: 웨이브. 하늘처럼 밝은 배경 위에서도 읽히게 받침 판을 깐다.
-            var wavePlate = Box("WavePlate", root, topCenter, topCenter, new Vector2(0f, -28f), new Vector2(240f, 72f), PlateColor);
+            // 위 가운데: 구역 진행, 그 아래 웨이브. 하늘처럼 밝은 배경 위에서도 읽히게 받침 판을 깐다.
+            var zonePlate = Box("ZonePlate", root, topCenter, topCenter, new Vector2(0f, -20f), new Vector2(340f, 92f), PlateColor);
+            _zonePlate = zonePlate.gameObject;
+            _zone = Label("Zone", zonePlate.transform, topCenter, topCenter, new Vector2(0f, -6f), new Vector2(340f, 48f),
+                36f, TextAlignmentOptions.Center, TextColor);
+            _zonePipRow = Rect("ZonePips", zonePlate.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 14f), new Vector2(340f, 10f));
+            _zonePlate.SetActive(false);
+
+            var wavePlate = Box("WavePlate", root, topCenter, topCenter, new Vector2(0f, -124f), new Vector2(240f, 56f), PlateColor);
             _wavePlate = wavePlate.gameObject;
-            _wave = Label("Wave", wavePlate.transform, center, center, Vector2.zero, new Vector2(240f, 56f),
-                40f, TextAlignmentOptions.Center, TextColor);
+            _wave = Label("Wave", wavePlate.transform, center, center, Vector2.zero, new Vector2(240f, 48f),
+                32f, TextAlignmentOptions.Center, TextColor);
 
             // 왼쪽 위: 레이더. 점이 매 프레임 움직이므로 따로 캔버스를 두어 나머지 화면 표시를 다시 그리지 않게 한다.
             var radar = Box("Radar", root, new Vector2(0f, 1f), center,
@@ -355,7 +402,7 @@ namespace Colony.Game
             _dotSprite = DiscSprite(32);
 
             // 웨이브 아래: 감도를 바꿨을 때 잠깐 보이는 안내
-            var sensitivityPlate = Box("SensitivityPlate", root, topCenter, topCenter, new Vector2(0f, -116f), new Vector2(360f, 56f), PlateColor);
+            var sensitivityPlate = Box("SensitivityPlate", root, topCenter, topCenter, new Vector2(0f, -192f), new Vector2(360f, 56f), PlateColor);
             _sensitivityPlate = sensitivityPlate.gameObject;
             _sensitivity = Label("Sensitivity", sensitivityPlate.transform, center, center, Vector2.zero, new Vector2(360f, 48f),
                 30f, TextAlignmentOptions.Center, TextColor);
@@ -416,6 +463,17 @@ namespace Colony.Game
                 56f, TextAlignmentOptions.Center, TextColor);
             _death.text = DeathMessage;
             _deathPanel.SetActive(false);
+
+            // 가운데 띠: 판을 끝냈을 때의 결과와 새 판 안내
+            var resultBand = Box("ResultBand", root, center, center, Vector2.zero, new Vector2(0f, 200f), new Color(0f, 0f, 0f, 0.6f));
+            resultBand.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+            resultBand.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+            _resultPanel = resultBand.gameObject;
+            _result = Label("Result", resultBand.transform, center, center, new Vector2(0f, 26f), new Vector2(1600f, 90f),
+                56f, TextAlignmentOptions.Center, TextColor);
+            Label("NewRunHint", resultBand.transform, center, center, new Vector2(0f, -52f), new Vector2(1600f, 50f),
+                30f, TextAlignmentOptions.Center, DimTextColor).text = NewRunHint;
+            _resultPanel.SetActive(false);
         }
 
         void BuildDashPips(int count)
@@ -432,6 +490,20 @@ namespace Colony.Game
                     new Vector2(width, 6f), TextColor);
             }
             DashPipsLit = -1;
+        }
+
+        void BuildZonePips(int count)
+        {
+            foreach (var old in _zonePips) Destroy(old.gameObject);
+            const float width = 26f, spacing = 8f;
+            _zonePips = new Image[count];
+            float total = count * width + (count - 1) * spacing;
+            var middle = new Vector2(0.5f, 0.5f);
+            for (int i = 0; i < count; i++)
+            {
+                float x = -total * 0.5f + width * 0.5f + i * (width + spacing);
+                _zonePips[i] = Box("Zone" + (i + 1), _zonePipRow, middle, middle, new Vector2(x, 0f), new Vector2(width, 10f), AheadZoneColor);
+            }
         }
 
         static RectTransform Rect(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)

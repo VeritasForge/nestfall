@@ -1,5 +1,5 @@
 // 구역 모양 프리팹을 만든다. 구역마다 길 찾기 지도를 문이 닫힌 모양으로 구워 함께 저장한다.
-// 실행: unity command script run --file AgentScripts/ZoneBuilder.cs --entry ZoneBuilder.BuildZone01 --project-path <프로젝트>
+// 실행: unity command script run --file AgentScripts/ZoneBuilder.cs --entry ZoneBuilder.BuildAllZones --project-path <프로젝트>
 //
 // 모든 구역의 공통 틀 (가로 W, 세로 D, 단위 m):
 //   남쪽 벽 가운데 4m 입구 문(z -0.5, 처음엔 열림) / 북쪽 벽 가운데 4m 출구 문(z D+0.5, 처음엔 닫힘)
@@ -40,6 +40,51 @@ public static class ZoneBuilder
             new Vector3(13f, 0f, 10f), new Vector3(-6f, 0f, 18.5f), new Vector3(6f, 0f, 18.5f),
         },
         weaponSpots: new[] { new Vector3(-10f, 0f, 16f), new Vector3(10f, 0f, 16f) });
+    }
+
+    // 03 기둥 숲: 28×28, 기둥 12개가 4×3 격자로 서 있어 시야가 자주 끊긴다.
+    public static string BuildZone03()
+    {
+        return BuildZone("Zone03", "기둥 숲", 28f, 28f, room =>
+        {
+            float[] xs = { -9f, -3f, 3f, 9f };
+            float[] zs = { 8f, 14f, 20f };
+            foreach (float z in zs)
+                foreach (float x in xs)
+                    Box(room, $"Pillar {x:0} {z:0}", new Vector3(x, 2f, z), new Vector3(1.5f, 4f, 1.5f));
+        },
+        spawns: new[]
+        {
+            new Vector3(-12f, 0f, 26f), new Vector3(12f, 0f, 26f), new Vector3(-6f, 0f, 26f), new Vector3(6f, 0f, 26f),
+            new Vector3(0f, 0f, 26f), new Vector3(-12f, 0f, 14f), new Vector3(12f, 0f, 14f),
+        },
+        weaponSpots: new[] { new Vector3(-12f, 0f, 20f), new Vector3(12f, 0f, 20f) });
+    }
+
+    // 10 넓은 광장: 36×30, 허리 높이(1.2m)의 낮은 엄폐물만 있어 멀리서 오는 적이 잘 보인다.
+    public static string BuildZone10()
+    {
+        return BuildZone("Zone10", "넓은 광장", 36f, 30f, room =>
+        {
+            Box(room, "Cover W", new Vector3(-10f, 0.6f, 9f), new Vector3(4f, 1.2f, 1f));
+            Box(room, "Cover E", new Vector3(10f, 0.6f, 9f), new Vector3(4f, 1.2f, 1f));
+            Box(room, "Cover Center", new Vector3(0f, 0.6f, 15f), new Vector3(6f, 1.2f, 1f));
+            Box(room, "Cover NW", new Vector3(-12f, 0.6f, 21f), new Vector3(1f, 1.2f, 4f));
+            Box(room, "Cover NE", new Vector3(12f, 0.6f, 21f), new Vector3(1f, 1.2f, 4f));
+            Box(room, "Crate North", new Vector3(0f, 0.6f, 23f), new Vector3(2f, 1.2f, 2f));
+        },
+        spawns: new[]
+        {
+            new Vector3(-16f, 0f, 28f), new Vector3(16f, 0f, 28f), new Vector3(-8f, 0f, 28.5f), new Vector3(8f, 0f, 28.5f),
+            new Vector3(0f, 0f, 28.5f), new Vector3(-16f, 0f, 17f), new Vector3(16f, 0f, 17f),
+        },
+        weaponSpots: new[] { new Vector3(-15f, 0f, 10f), new Vector3(15f, 0f, 10f) });
+    }
+
+    // 지금 있는 구역 모양을 모두 만든다.
+    public static string BuildAllZones()
+    {
+        return string.Join("\n", BuildZone01(), BuildZone03(), BuildZone10());
     }
 
     // 공통 틀을 만들고, interior로 안쪽 모양을 더한 뒤, 지도를 굽고 프리팹으로 저장한다.

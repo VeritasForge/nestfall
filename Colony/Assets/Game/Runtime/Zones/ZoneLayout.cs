@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace Colony.Game
 {
+    // 구역 프리팹의 뿌리: 입구·출구 기준점, 문, 시작 감지, 출현 지점, 무기 자리, 통로 끝을 막는 판.
     public sealed class ZoneLayout : MonoBehaviour
     {
         [SerializeField] Transform entry;
@@ -24,5 +25,11 @@ namespace Colony.Game
         public Transform[] WeaponSpots => weaponSpots;
         public Transform PlayerStart => playerStart;
         public ZoneEncounter Encounter => encounter;
+
+        // 다음 구역이 통로 끝에 붙으면 통로 끝을 막던 판을 치운다.
+        public void OpenCorridor()
+        {
+            if (corridorCap != null) corridorCap.SetActive(false);
+        }
     }
 }
