@@ -1,0 +1,11 @@
+{
+    "name": "Colony.Bench",
+    "rootNamespace": "Colony.Bench",
+    "references": [
+        "Colony.Game"
+    ],
+    "defineConstraints": [
+        "COLONY_BENCH"
+    ],
+    "autoReferenced": false
+}
