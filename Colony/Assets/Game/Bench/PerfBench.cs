@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Colony.Bench
 {
     // 성능 측정용 실행 파일에만 들어간다(COLONY_BENCH가 정의된 빌드에서만 컴파일된다).
-    // 첫 웨이브에 적 20마리를 내보내고, 모두 살아 있는 동안 초당 화면 수를 재서 로그에 남긴 뒤 끝낸다.
+    // 첫 웨이브에 적 20마리를 내보내고, 모두 살아 있고 체력 막대가 보이는 동안 초당 화면 수를 재서 로그에 남긴 뒤 끝낸다.
     public sealed class PerfBench : MonoBehaviour
     {
         // 적 수. 실행할 때 -bench-enemies <수>로 바꿀 수 있다(0이면 적을 내보내지 않는다).
@@ -28,7 +28,11 @@ namespace Colony.Bench
                 waves.maxAlive = Math.Max(waves.maxAlive, Enemies);   // 한 웨이브의 수도 maxAlive로 잘리므로 함께 올린다
             }
             var player = FindAnyObjectByType<Player>();
-            if (player != null) player.Body.Init(1000000);   // 측정 중에 전사해 장면이 다시 시작되지 않게
+            if (player != null)
+            {
+                player.Body.Init(1000000);   // 측정 중에 전사해 장면이 다시 시작되지 않게
+                player.SetControlEnabled(false);   // 측정 창에 들어간 키보드·마우스 입력(예: 근접 타격 F)이 적을 죽이지 않게
+            }
             new GameObject("PerfBench").AddComponent<PerfBench>();
         }
 
@@ -39,6 +43,8 @@ namespace Colony.Bench
             float giveUp = Time.realtimeSinceStartup + GiveUpSeconds;
             while (spawner.Alive < Enemies && Time.realtimeSinceStartup < giveUp) yield return null;
             yield return new WaitForSecondsRealtime(GatherSeconds);
+            // 모든 적의 체력 막대가 보이도록 한 번씩 살짝 맞힌다(가장 무거운 화면).
+            for (int i = 0; i < spawner.Enemies.Count; i++) spawner.Enemies[i].GetComponent<Damageable>().ApplyDamage(1);
 
             string synced = null, unsynced = null;
             yield return Measure(spawner, r => synced = r);
