@@ -254,6 +254,7 @@ public static class ArenaBuilder
         healthBar.FindProperty("bar").objectReferenceValue = bar;
         healthBar.FindProperty("fill").objectReferenceValue = fill;
         healthBar.ApplyModifiedPropertiesWithoutUndo();
+        bar.gameObject.SetActive(false);   // 나오는 순간 한 프레임이라도 꽉 찬 막대가 보이지 않게 꺼 둔 채로 저장한다
 
         EnsureFolder("Assets/Game/Prefabs");
         PrefabUtility.SaveAsPrefabAsset(root, ChargerPrefabPath);

@@ -27,6 +27,10 @@ namespace Colony.Bench
                 waves.firstWaveCount = Enemies;
                 waves.maxAlive = Math.Max(waves.maxAlive, Enemies);   // 한 웨이브의 수도 maxAlive로 잘리므로 함께 올린다
             }
+            // 첫 웨이브는 느리게 시작하지만, 측정은 가장 빠른 적이 몰려든 화면으로 한다.
+            var enemyTuning = Resources.FindObjectsOfTypeAll<EnemyTuning>();
+            foreach (var waves in Resources.FindObjectsOfTypeAll<WaveTuning>())
+                if (enemyTuning.Length > 0) waves.firstWaveSpeed = enemyTuning[0].moveSpeed;
             var player = FindAnyObjectByType<Player>();
             if (player != null)
             {
@@ -44,7 +48,8 @@ namespace Colony.Bench
             while (spawner.Alive < Enemies && Time.realtimeSinceStartup < giveUp) yield return null;
             yield return new WaitForSecondsRealtime(GatherSeconds);
             // 모든 적의 체력 막대가 보이도록 한 번씩 살짝 맞힌다(가장 무거운 화면).
-            for (int i = 0; i < spawner.Enemies.Count; i++) spawner.Enemies[i].GetComponent<Damageable>().ApplyDamage(1);
+            // 죽으면 목록에서 빠지므로 뒤에서부터 돈다.
+            for (int i = spawner.Enemies.Count - 1; i >= 0; i--) spawner.Enemies[i].GetComponent<Damageable>().ApplyDamage(1);
 
             string synced = null, unsynced = null;
             yield return Measure(spawner, r => synced = r);
