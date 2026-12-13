@@ -624,12 +624,12 @@ public sealed class Hud : MonoBehaviour {
 
 **쓰는 스킬:** `unity-cli`(`references/playmode-verification-loop.md`), `code-review`, `superpowers:verification-before-completion`
 
-- [ ] **Step 1: 성능 측정 준비.** `Waves.asset`의 `firstWaveCount`를 임시로 20으로 바꾼다. Game 창 해상도를 1920×1080으로 맞춘다.
-- [ ] **Step 2: 측정.** `playmode-verification-loop.md`의 절차로 재생하고, 적 20마리가 살아 있는 상태(`WaveSpawner.Alive == 20`)에서 5초 동안의 평균 초당 화면 수를 `unity command script eval`로 읽어 숫자로 남긴다. Expected: 60 이상(화면 주사율이 60이면 59 이상).
-- [ ] **Step 3: 기준에 못 미치면.** 원인을 `demiurge:debug`로 찾아 고친 뒤 Step 2를 다시 한다. 에디터 자체의 부담이 의심되면 `unity-cli`의 `build-run-test.md`를 읽고 Mac용 실행 파일을 만들어 그 안에서 다시 잰다.
-- [ ] **Step 4: `firstWaveCount`를 원래 값으로 되돌린다.** `git diff`로 되돌려졌는지 확인한다.
-- [ ] **Step 5: 전체 검사.** `unity command test run --mode all --async-tests true --project-path "$PROJECT"` → 실패 0. `unity command console status` → 오류 0건.
-- [ ] **Step 6: 코드 검토.** `/code-review`를 실행하고, 실제 결함으로 확인된 것을 고친 뒤 Step 5를 다시 한다.
+- [x] **Step 1: 성능 측정 준비.** `Waves.asset`의 `firstWaveCount`를 임시로 20으로 바꾼다. Game 창 해상도를 1920×1080으로 맞춘다.
+- [x] **Step 2: 측정.** `playmode-verification-loop.md`의 절차로 재생하고, 적 20마리가 살아 있는 상태(`WaveSpawner.Alive == 20`)에서 5초 동안의 평균 초당 화면 수를 `unity command script eval`로 읽어 숫자로 남긴다. Expected: 60 이상(화면 주사율이 60이면 59 이상).
+- [x] **Step 3: 기준에 못 미치면.** 원인을 `demiurge:debug`로 찾아 고친 뒤 Step 2를 다시 한다. 에디터 자체의 부담이 의심되면 `unity-cli`의 `build-run-test.md`를 읽고 Mac용 실행 파일을 만들어 그 안에서 다시 잰다.
+- [x] **Step 4: `firstWaveCount`를 원래 값으로 되돌린다.** `git diff`로 되돌려졌는지 확인한다.
+- [x] **Step 5: 전체 검사.** `unity command test run --mode all --async-tests true --project-path "$PROJECT"` → 실패 0. `unity command console status` → 오류 0건.
+- [x] **Step 6: 코드 검토.** `/code-review`를 실행하고, 실제 결함으로 확인된 것을 고친 뒤 Step 5를 다시 한다.
 - [ ] **Step 7: Jay의 최종 플레이.** 10분 동안 이어서 플레이한다.
 - [ ] **Step 8: 커밋하고 2단계 계획을 시작할지 Jay에게 묻는다.** 메시지: `1단계 완료`.
 
