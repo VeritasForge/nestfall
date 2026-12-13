@@ -11,8 +11,9 @@ namespace Colony.Game.Tests
         GameObject _root;
         Player _player;
         GameLoop _loop;
-        WaveSpawner _spawner;
-        WaveTuning _waves;
+        ZoneEncounter _encounter;
+        EncounterTuning _waves;
+        EnemyRoster _roster;
         EnemyTuning _enemy;
         Hud _hud;
 
@@ -27,22 +28,24 @@ namespace Colony.Game.Tests
             Physics.SyncTransforms();
             _player = TestRig.MakePlayer(_root.transform, new Vector3(0f, 0.1f, 0f));
 
-            // 적이 하나도 나오지 않는 웨이브: 0.2초마다 번호만 올라간다.
-            _waves = ScriptableObject.CreateInstance<WaveTuning>();
-            _waves.firstWaveCount = 0;
-            _waves.addPerWave = 0;
+            // 적이 하나도 나오지 않는 웨이브 3개: 0.2초마다 번호만 올라간다.
+            _waves = ScriptableObject.CreateInstance<EncounterTuning>();
             _waves.secondsBetweenWaves = 0.2f;
             _enemy = ScriptableObject.CreateInstance<EnemyTuning>();
-            _spawner = new GameObject("Waves").AddComponent<WaveSpawner>();
-            _spawner.transform.SetParent(_root.transform);
-            _spawner.Configure(_waves, _enemy, null, null, new Transform[0]);
+            _roster = ScriptableObject.CreateInstance<EnemyRoster>();
+            _roster.swarmerTuning = _enemy;
+            _encounter = new GameObject("Encounter").AddComponent<ZoneEncounter>();
+            _encounter.transform.SetParent(_root.transform);
+            _encounter.Configure(_waves, _roster, null, new Transform[0]);
 
             _hud = new GameObject("Hud").AddComponent<Hud>();
             _hud.transform.SetParent(_root.transform);
             _loop = new GameObject("Game").AddComponent<GameLoop>();
             _loop.transform.SetParent(_root.transform);
             _loop.RestartAction = () => { };
-            _loop.Begin(_player, _spawner, _hud);
+            _loop.Begin(_player, _hud);
+            _hud.SetEncounter(_encounter);
+            _encounter.BeginWaves(_player.Body, _player.Weapon, null, new Colony.Core.WaveSpec[3], 1);
         }
 
         [TearDown]
@@ -50,6 +53,7 @@ namespace Colony.Game.Tests
         {
             Object.Destroy(_root);
             Object.Destroy(_waves);
+            Object.Destroy(_roster);
             Object.Destroy(_enemy);
         }
 
@@ -127,12 +131,12 @@ namespace Colony.Game.Tests
         }
 
         [UnityTest]
-        public IEnumerator Wave_label_follows_the_spawner()
+        public IEnumerator Wave_label_follows_the_encounter()
         {
             yield return null;
-            Assert.AreEqual("웨이브 1", _hud.WaveText);
+            Assert.AreEqual("웨이브 1 / 3", _hud.WaveText);
             yield return new WaitForSeconds(0.3f);
-            Assert.AreEqual("웨이브 2", _hud.WaveText);
+            Assert.AreEqual("웨이브 2 / 3", _hud.WaveText);
         }
 
         [UnityTest]

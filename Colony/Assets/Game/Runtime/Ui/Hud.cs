@@ -16,7 +16,7 @@ namespace Colony.Game
         const string SlotSeparator = "   ";
         const string HealthLabel = "체력";
         const string ReloadingLabel = "재장전 중";
-        const string WaveFormat = "웨이브 {0}";
+        const string WaveFormat = "웨이브 {0} / {1}";
         const string DeathMessage = "전사 — 다음 대원 투입 준비 중";
         const string SensitivityFormat = "마우스 감도 {0:0.00}";
         const float SensitivityNoticeSeconds = 1.5f;
@@ -42,7 +42,7 @@ namespace Colony.Game
         static readonly Color RadarLineColor = new Color(1f, 1f, 1f, 0.35f);
 
         Player _player;
-        WaveSpawner _waves;
+        ZoneEncounter _encounter;
         GameLoop _loop;
         FeelTuning _feel;
 
@@ -106,11 +106,10 @@ namespace Colony.Game
             Build();
         }
 
-        public void Bind(Player player, WaveSpawner waves, GameLoop loop)
+        public void Bind(Player player, GameLoop loop)
         {
             Build();
             _player = player;
-            _waves = waves;
             _loop = loop;
             _feel = player.Feel;
             player.Weapon.HitTarget += OnHitTarget;
@@ -118,8 +117,7 @@ namespace Colony.Game
             ShowWeapons();
             player.Body.Damaged += OnPlayerDamaged;
             player.Look.SensitivityChanged += OnSensitivityChanged;
-            _wavePlate.SetActive(waves != null);
-            _radar.gameObject.SetActive(waves != null);
+            _wavePlate.SetActive(_encounter != null);
             BuildDashPips(player.Motor.Dash.Max);
             Refresh();
         }
@@ -135,11 +133,11 @@ namespace Colony.Game
         void UpdateRadar()
         {
             _radarPoints.Clear();
-            if (_waves != null)
+            if (_encounter != null)
             {
                 Vector3 origin = _player.transform.position;
                 float yaw = _player.transform.eulerAngles.y;
-                var enemies = _waves.Enemies;
+                var enemies = _encounter.Enemies;
                 for (int i = 0; i < enemies.Count; i++)
                 {
                     if (enemies[i] == null) continue;
@@ -169,6 +167,14 @@ namespace Colony.Game
             Color color = inside ? RadarDotColor : RadarFarDotColor;
             if (image.color != color) image.color = color;
             if (!image.gameObject.activeSelf) image.gameObject.SetActive(true);
+        }
+
+        // 지금 구역의 전투. 웨이브 표시와 레이더 점이 이 전투의 적을 따른다. null이면 둘 다 비운다.
+        public void SetEncounter(ZoneEncounter encounter)
+        {
+            _encounter = encounter;
+            _shownWave = -1;
+            _wavePlate.SetActive(encounter != null);
         }
 
         void OnWeaponEquipped(WeaponSlot slot)
@@ -292,10 +298,10 @@ namespace Colony.Game
                 }
             }
 
-            if (_waves != null && _waves.Wave != _shownWave)
+            if (_encounter != null && _encounter.Wave != _shownWave)
             {
-                _shownWave = _waves.Wave;
-                _wave.text = string.Format(WaveFormat, _waves.Wave);
+                _shownWave = _encounter.Wave;
+                _wave.text = string.Format(WaveFormat, _encounter.Wave, _encounter.WaveCount);
             }
 
             bool dead = _loop != null && _loop.IsOver;

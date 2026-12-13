@@ -12,7 +12,6 @@ using UnityEngine.TextCore.LowLevel;
 // 각 메서드는 여러 번 실행해도 같은 결과가 나오게, 자기가 만든 것을 지우고 다시 만든다.
 public static class ArenaBuilder
 {
-    const string ScenePath = "Assets/Game/Scenes/Arena.unity";
     const string PlayerTuningPath = "Assets/Game/Tuning/Player.asset";
     const string PlayerPrefabPath = "Assets/Game/Prefabs/Player.prefab";
     const string SensitivityKey = "Colony.MouseSensitivity";   // 키로 바꾼 마우스 감도를 저장하는 이름
@@ -34,13 +33,13 @@ public static class ArenaBuilder
     const string SpitterMaterialPath = "Assets/Game/Materials/Spitter.mat";
     const string AcidGlobPrefabPath = "Assets/Game/Prefabs/AcidGlob.prefab";
     const string BruteTuningPath = "Assets/Game/Tuning/Brute.asset";
+    const string EncounterTuningPath = "Assets/Game/Tuning/Encounter.asset";
+    const string RosterPath = "Assets/Game/Tuning/Roster.asset";
     const string BrutePrefabPath = "Assets/Game/Prefabs/Brute.prefab";
     const string BruteMaterialPath = "Assets/Game/Materials/Brute.mat";
     const string AcidGlobMaterialPath = "Assets/Game/Materials/AcidGlob.mat";
     const string HealthBarBackMaterialPath = "Assets/Game/Materials/HealthBarBack.mat";
     const string HealthBarFillMaterialPath = "Assets/Game/Materials/HealthBarFill.mat";
-    const string NavMeshPath = "Assets/Game/Scenes/Arena-NavMesh.asset";
-    const string WaveTuningPath = "Assets/Game/Tuning/Waves.asset";
     const string AmmoPickupPrefabPath = "Assets/Game/Prefabs/AmmoPickup.prefab";
     const string AmmoPickupMaterialPath = "Assets/Game/Materials/AmmoPickup.mat";
     const string HudFontSourcePath = "Assets/Game/Fonts/NotoSansKR-Bold.otf";
@@ -48,37 +47,6 @@ public static class ArenaBuilder
     const string TmpSettingsPath = "Assets/TextMesh Pro/Resources/TMP Settings.asset";
     const string PlayerLayer = "Player";
     const string EnemyLayer = "Enemy";
-
-    public static string CreateScene()
-    {
-        var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
-        EditorSceneManager.SaveScene(scene, ScenePath);
-        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
-        return scene.path;
-    }
-
-    // 회색 상자 방: 바닥 30m × 20m, 벽 높이 4m, 기둥 4개와 낮은 상자 2개.
-    public static string BuildRoom()
-    {
-        var old = GameObject.Find("Room");
-        if (old != null) Object.DestroyImmediate(old);
-        var room = new GameObject("Room");
-
-        Box(room, "Floor", new Vector3(0f, -0.5f, 0f), new Vector3(30f, 1f, 20f));
-        Box(room, "Wall North", new Vector3(0f, 2f, 10.5f), new Vector3(32f, 4f, 1f));
-        Box(room, "Wall South", new Vector3(0f, 2f, -10.5f), new Vector3(32f, 4f, 1f));
-        Box(room, "Wall East", new Vector3(15.5f, 2f, 0f), new Vector3(1f, 4f, 20f));
-        Box(room, "Wall West", new Vector3(-15.5f, 2f, 0f), new Vector3(1f, 4f, 20f));
-
-        Box(room, "Pillar NE", new Vector3(7f, 2f, 4f), new Vector3(1.5f, 4f, 1.5f));
-        Box(room, "Pillar NW", new Vector3(-7f, 2f, 4f), new Vector3(1.5f, 4f, 1.5f));
-        Box(room, "Pillar SE", new Vector3(7f, 2f, -4f), new Vector3(1.5f, 4f, 1.5f));
-        Box(room, "Pillar SW", new Vector3(-7f, 2f, -4f), new Vector3(1.5f, 4f, 1.5f));
-        Box(room, "Crate North", new Vector3(0f, 0.5f, 4f), new Vector3(2f, 1f, 2f));
-        Box(room, "Crate Center", new Vector3(0f, 0.5f, -1f), new Vector3(2f, 1f, 2f));
-
-        return Save("Room: " + room.transform.childCount + " boxes");
-    }
 
     // 플레이어: 몸통(충돌체 + 이동 + 시점) 아래에 눈높이 1.6m의 카메라.
     public static string BuildPlayer()
@@ -89,11 +57,6 @@ public static class ArenaBuilder
         // 플레이어를 다시 만들면 게임 흐름과 화면 표시의 연결이 끊기므로 BuildGame, BuildHud도 다시 실행한다(BuildAll 참고).
         int playerLayer = EnsureLayer(PlayerLayer);
         EnsureLayer(EnemyLayer);
-
-        var old = GameObject.Find("Player");
-        if (old != null) Object.DestroyImmediate(old);
-        var sceneCamera = GameObject.Find("Main Camera");
-        if (sceneCamera != null) Object.DestroyImmediate(sceneCamera);
 
         var body = new GameObject("Player");
         var controller = body.AddComponent<CharacterController>();
@@ -134,10 +97,11 @@ public static class ArenaBuilder
         weaponSo.ApplyModifiedPropertiesWithoutUndo();
 
         EnsureFolder("Assets/Game/Prefabs");
-        PrefabUtility.SaveAsPrefabAssetAndConnect(body, PlayerPrefabPath, InteractionMode.AutomatedAction);
-        body.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, -8f), Quaternion.identity);
+        PrefabUtility.SaveAsPrefabAsset(body, PlayerPrefabPath);
+        Object.DestroyImmediate(body);
+        AssetDatabase.SaveAssets();
 
-        return Save("Player prefab: " + PlayerPrefabPath);
+        return "Player prefab: " + PlayerPrefabPath;
     }
 
     // 화면 오른쪽 아래에 보이는 회색 상자 총. 쏠 때 총구에 작은 노란 공이 잠깐 켜진다.
@@ -188,24 +152,6 @@ public static class ArenaBuilder
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         renderer.receiveShadows = false;
         return part;
-    }
-
-    // 적이 다닐 수 있는 영역(길 찾기 지도)을 방의 충돌체로부터 구워 자산으로 저장한다.
-    // 방 모양을 바꾸면 다시 실행해야 한다.
-    public static string BakeNavMesh()
-    {
-        var room = GameObject.Find("Room");
-        var surface = room.GetComponent<NavMeshSurface>();
-        if (surface == null) surface = room.AddComponent<NavMeshSurface>();
-        surface.collectObjects = CollectObjects.Children;
-        surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
-        surface.BuildNavMesh();
-
-        AssetDatabase.DeleteAsset(NavMeshPath);
-        AssetDatabase.CreateAsset(surface.navMeshData, NavMeshPath);
-        EditorUtility.SetDirty(surface);
-        int vertices = NavMesh.CalculateTriangulation().vertices.Length;
-        return Save("NavMesh vertices: " + vertices);
     }
 
     // 달려드는 적의 프리팹: 높이 1m의 붉은 캡슐.
@@ -388,7 +334,6 @@ public static class ArenaBuilder
         return "AmmoPickup prefab: " + AmmoPickupPrefabPath;
     }
 
-    // 장면 전체를 처음부터 다시 만든다. 순서가 중요하다(플레이어와 웨이브가 있어야 게임 흐름과 화면 표시를 연결할 수 있다).
     // 무기 수치 자산. 이미 있으면 건드리지 않는다(플레이 의견으로 고친 값을 지키려고).
     public static string BuildWeaponTunings()
     {
@@ -454,60 +399,33 @@ public static class ArenaBuilder
         return prefab.GetComponent<Grenade>();
     }
 
+    // 부품(프리팹·수치 자산·글꼴)을 모두 다시 만든다. 장면 조립은 RunBuilder, 구역은 ZoneBuilder가 한다.
     public static string BuildAll()
     {
-        BuildRoom();
-        BakeNavMesh();
-        BuildPlayer();
+        BuildHudFont();
         BuildWeaponTunings();
+        BuildPlayer();
         BuildChargerPrefab();
         BuildSpitterPrefab();
         BuildBrutePrefab();
         BuildAmmoPickupPrefab();
-        BuildHudFont();
-        BuildGame();
-        return BuildHud();
+        return BuildEncounterAssets();
     }
 
-    // 한 판의 흐름을 맡는 오브젝트와 웨이브. 출현 지점은 방의 네 구석이다.
-    public static string BuildGame()
+    // 구역 전투의 수치와 적 3종 명단. 이미 있으면 값은 건드리지 않고 프리팹 연결만 새로 한다.
+    public static string BuildEncounterAssets()
     {
-        foreach (var name in new[] { "Game", "Waves", "Spawn Points" })
-        {
-            var old = GameObject.Find(name);
-            if (old != null) Object.DestroyImmediate(old);
-        }
-
-        var pointsRoot = new GameObject("Spawn Points");
-        var corners = new[]
-        {
-            new Vector3(13f, 0f, 8.5f), new Vector3(-13f, 0f, 8.5f),
-            new Vector3(13f, 0f, -8.5f), new Vector3(-13f, 0f, -8.5f),
-        };
-        var points = new Transform[corners.Length];
-        for (int i = 0; i < corners.Length; i++)
-        {
-            var point = new GameObject("Spawn " + (i + 1)).transform;
-            point.SetParent(pointsRoot.transform, false);
-            point.position = corners[i];
-            points[i] = point;
-        }
-
-        var spawner = new GameObject("Waves").AddComponent<WaveSpawner>();
-        spawner.Configure(
-            LoadOrCreate<WaveTuning>(WaveTuningPath),
-            LoadOrCreate<EnemyTuning>(ChargerTuningPath),
-            AssetDatabase.LoadAssetAtPath<GameObject>(ChargerPrefabPath).GetComponent<EnemyCharger>(),
-            AssetDatabase.LoadAssetAtPath<GameObject>(AmmoPickupPrefabPath).GetComponent<AmmoPickup>(),
-            points);
-        EditorUtility.SetDirty(spawner);
-
-        var loop = new GameObject("Game").AddComponent<GameLoop>();
-        var so = new SerializedObject(loop);
-        so.FindProperty("player").objectReferenceValue = Object.FindAnyObjectByType<Player>();
-        so.FindProperty("waves").objectReferenceValue = spawner;
-        so.ApplyModifiedPropertiesWithoutUndo();
-        return Save("Game, Waves, " + points.Length + " spawn points ready");
+        LoadOrCreate<EncounterTuning>(EncounterTuningPath);
+        var roster = LoadOrCreate<EnemyRoster>(RosterPath);
+        roster.swarmer = AssetDatabase.LoadAssetAtPath<GameObject>(ChargerPrefabPath).GetComponent<Enemy>();
+        roster.swarmerTuning = LoadOrCreate<EnemyTuning>(ChargerTuningPath);
+        roster.spitter = AssetDatabase.LoadAssetAtPath<GameObject>(SpitterPrefabPath).GetComponent<Enemy>();
+        roster.spitterTuning = LoadOrCreate<SpitterTuning>(SpitterTuningPath);
+        roster.brute = AssetDatabase.LoadAssetAtPath<GameObject>(BrutePrefabPath).GetComponent<Enemy>();
+        roster.bruteTuning = LoadOrCreate<BruteTuning>(BruteTuningPath);
+        EditorUtility.SetDirty(roster);
+        AssetDatabase.SaveAssets();
+        return "Encounter assets: " + EncounterTuningPath + ", " + RosterPath;
     }
 
     // 한글 글꼴로 TextMesh Pro 글꼴 자산을 만들고 프로젝트의 기본 글꼴로 정한다.
@@ -540,20 +458,6 @@ public static class ArenaBuilder
         so.ApplyModifiedPropertiesWithoutUndo();
         AssetDatabase.SaveAssets();
         return "Default font: " + HudFontAssetPath;
-    }
-
-    // 전투 중 화면 표시. 게임 흐름이 시작될 때 플레이어와 웨이브에 연결된다.
-    public static string BuildHud()
-    {
-        var old = GameObject.Find("Hud");
-        if (old != null) Object.DestroyImmediate(old);
-        var hud = new GameObject("Hud").AddComponent<Hud>();
-
-        var loop = Object.FindAnyObjectByType<GameLoop>();
-        var loopSo = new SerializedObject(loop);
-        loopSo.FindProperty("hud").objectReferenceValue = hud;
-        loopSo.ApplyModifiedPropertiesWithoutUndo();
-        return Save("Hud ready");
     }
 
     // 충돌체와 그림자가 없는 사각형 한 장. 체력 막대에 쓴다.
@@ -597,38 +501,6 @@ public static class ArenaBuilder
         return material;
     }
 
-    // 사격 연습용 표적 3개. 체력 100, 체력이 0이 되면 사라진다.
-    public static string BuildTargets()
-    {
-        var old = GameObject.Find("Targets");
-        if (old != null) Object.DestroyImmediate(old);
-        var targets = new GameObject("Targets");
-        Target(targets, "Target Left", new Vector3(-3f, 1f, -3f));
-        Target(targets, "Target Right", new Vector3(3f, 1f, -3f));
-        Target(targets, "Target Crate", new Vector3(0f, 1.5f, -1f));
-        return Save("Targets: " + targets.transform.childCount);
-    }
-
-    public static string RemoveTargets()
-    {
-        var old = GameObject.Find("Targets");
-        if (old != null) Object.DestroyImmediate(old);
-        return Save("Targets removed");
-    }
-
-    static void Target(GameObject parent, string name, Vector3 position)
-    {
-        var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        box.name = name;
-        box.transform.SetParent(parent.transform, false);
-        box.transform.localPosition = position;
-        var damageable = box.AddComponent<Damageable>();
-        var so = new SerializedObject(damageable);
-        so.FindProperty("startingHealth").intValue = 100;
-        so.FindProperty("destroyOnDeath").boolValue = true;
-        so.ApplyModifiedPropertiesWithoutUndo();
-    }
-
     static T LoadOrCreate<T>(string path) where T : ScriptableObject
     {
         var asset = AssetDatabase.LoadAssetAtPath<T>(path);
@@ -657,16 +529,6 @@ public static class ArenaBuilder
         throw new System.InvalidOperationException("빈 레이어 칸이 없다: " + name);
     }
 
-    static void Box(GameObject parent, string name, Vector3 position, Vector3 scale)
-    {
-        var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        box.name = name;
-        box.transform.SetParent(parent.transform, false);
-        box.transform.localPosition = position;
-        box.transform.localScale = scale;
-        box.isStatic = true;
-    }
-
     static void EnsureFolder(string path)
     {
         if (AssetDatabase.IsValidFolder(path)) return;
@@ -674,12 +536,4 @@ public static class ArenaBuilder
         AssetDatabase.CreateFolder(path.Substring(0, slash), path.Substring(slash + 1));
     }
 
-    static string Save(string message)
-    {
-        var scene = EditorSceneManager.GetActiveScene();
-        EditorSceneManager.MarkSceneDirty(scene);
-        EditorSceneManager.SaveScene(scene);
-        AssetDatabase.SaveAssets();
-        return message + " (saved " + scene.path + ")";
-    }
 }

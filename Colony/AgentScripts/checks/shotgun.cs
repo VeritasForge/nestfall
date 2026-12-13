@@ -3,7 +3,6 @@ using UnityEngine;
 using UnityEditor;
 using Colony.Game;
 
-Object.FindAnyObjectByType<WaveSpawner>().enabled = false;
 var p = Object.FindAnyObjectByType<Player>();
 p.SetControlEnabled(false);
 var shotgun = AssetDatabase.LoadAssetAtPath<WeaponTuning>("Assets/Game/Tuning/Shotgun.asset");

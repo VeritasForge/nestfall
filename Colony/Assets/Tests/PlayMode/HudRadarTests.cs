@@ -11,8 +11,9 @@ namespace Colony.Game.Tests
     {
         GameObject _root;
         Player _player;
-        WaveSpawner _spawner;
-        WaveTuning _waves;
+        ZoneEncounter _encounter;
+        EncounterTuning _waves;
+        EnemyRoster _roster;
         EnemyTuning _enemy;
         Hud _hud;
 
@@ -37,23 +38,26 @@ namespace Colony.Game.Tests
             spawn.SetParent(_root.transform);
             spawn.position = new Vector3(0f, 0f, 10f);
 
-            _waves = ScriptableObject.CreateInstance<WaveTuning>();
-            _waves.firstWaveCount = 1;
-            _waves.addPerWave = 0;
+            _waves = ScriptableObject.CreateInstance<EncounterTuning>();
             _waves.spawnInterval = 0.05f;
-            _waves.firstWaveSpeed = 0.01f;
+            _waves.swarmerFirstSpeed = 0.01f;
             _enemy = ScriptableObject.CreateInstance<EnemyTuning>();
             _enemy.ammoDropChance = 0f;
-            _spawner = new GameObject("Waves").AddComponent<WaveSpawner>();
-            _spawner.transform.SetParent(_root.transform);
-            _spawner.Configure(_waves, _enemy, template, null, new[] { spawn });
+            _roster = ScriptableObject.CreateInstance<EnemyRoster>();
+            _roster.swarmer = template;
+            _roster.swarmerTuning = _enemy;
+            _encounter = new GameObject("Encounter").AddComponent<ZoneEncounter>();
+            _encounter.transform.SetParent(_root.transform);
+            _encounter.Configure(_waves, _roster, null, new[] { spawn });
 
             _hud = new GameObject("Hud").AddComponent<Hud>();
             _hud.transform.SetParent(_root.transform);
             var loop = new GameObject("Game").AddComponent<GameLoop>();
             loop.transform.SetParent(_root.transform);
             loop.RestartAction = () => { };
-            loop.Begin(_player, _spawner, _hud);
+            loop.Begin(_player, _hud);
+            _hud.SetEncounter(_encounter);
+            _encounter.BeginWaves(_player.Body, _player.Weapon, null, new[] { new Colony.Core.WaveSpec { Swarmers = 1 } }, 1);
         }
 
         [TearDown]
@@ -61,6 +65,7 @@ namespace Colony.Game.Tests
         {
             Object.Destroy(_root);
             Object.Destroy(_waves);
+            Object.Destroy(_roster);
             Object.Destroy(_enemy);
         }
 
@@ -90,7 +95,7 @@ namespace Colony.Game.Tests
         {
             yield return new WaitForSeconds(0.3f);
             Assert.AreEqual(1, _hud.RadarDotCount);
-            foreach (var enemy in new List<Enemy>(_spawner.Enemies))   // 죽으면 목록에서 빠지므로 복사해서 돈다
+            foreach (var enemy in new List<Enemy>(_encounter.Enemies))   // 죽으면 목록에서 빠지므로 복사해서 돈다
                 enemy.GetComponent<Damageable>().ApplyDamage(1000);
             yield return null;
             yield return null;

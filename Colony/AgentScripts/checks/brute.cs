@@ -5,7 +5,6 @@ using UnityEditor;
 using Colony.Core;
 using Colony.Game;
 
-Object.FindAnyObjectByType<WaveSpawner>().enabled = false;
 foreach (var early in Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None)) Object.Destroy(early.gameObject);
 await Wait.Until(() => Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None).Length == 0);
 var p = Object.FindAnyObjectByType<Player>();

@@ -4,7 +4,6 @@ using UnityEngine;
 using UnityEditor;
 using Colony.Game;
 
-Object.FindAnyObjectByType<WaveSpawner>().enabled = false;
 foreach (var early in Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None)) Object.Destroy(early.gameObject);   // 이미 나온 웨이브 적이 탄 길을 막지 않게
 await Wait.Until(() => Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None).Length == 0);
 var p = Object.FindAnyObjectByType<Player>();
