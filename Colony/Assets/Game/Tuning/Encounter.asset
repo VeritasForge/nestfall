@@ -22,7 +22,7 @@ MonoBehaviour:
   bruteEvery: 3
   maxAlive: 20
   secondsBetweenWaves: 3
-  spawnInterval: 0.3
+  spawnInterval: 0.7
   minSpawnDistance: 8
   swarmerFirstSpeed: 4
-  swarmerSpeedPerDepth: 0.25
+  swarmerSpeedPerDepth: 0.15
