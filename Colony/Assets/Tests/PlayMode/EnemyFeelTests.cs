@@ -167,5 +167,29 @@ namespace Colony.Game.Tests
             Assert.AreEqual(before - 0.3f, enemy.transform.position.z, 0.05f);   // knockbackDistance 0.3
             Object.Destroy(tuning);
         }
+
+        [UnityTest]
+        public IEnumerator Knockback_is_scaled_by_the_enemy_tuning()
+        {
+            TestRig.MakeNavFloor(_root.transform, 30f);
+            var target = new GameObject("Target").AddComponent<Damageable>();
+            target.transform.SetParent(_root.transform);
+            target.transform.position = new Vector3(0f, 0f, 8f);
+            target.Init(100);
+            var tuning = ScriptableObject.CreateInstance<EnemyTuning>();
+            tuning.moveSpeed = 0f;
+            tuning.knockbackScale = 0.2f;                     // 큰 생물처럼 잘 밀리지 않는 적
+            var enemy = new GameObject("Heavy");
+            enemy.transform.SetParent(_root.transform);
+            var knockback = enemy.AddComponent<Knockback>();
+            TestRig.SetField(knockback, "feel", _feel);
+            enemy.AddComponent<EnemyCharger>().Init(tuning, target);
+            yield return null;
+            float before = enemy.transform.position.z;
+            enemy.GetComponent<Damageable>().ApplyDamage(10);
+            yield return null;
+            Assert.AreEqual(before - 0.06f, enemy.transform.position.z, 0.02f);   // 0.3 × 0.2
+            Object.Destroy(tuning);
+        }
     }
 }

@@ -8,6 +8,8 @@ namespace Colony.Game
     {
         [Header("몸")]
         public int maxHealth = 50;
+        [Tooltip("맞았을 때 밀려나는 거리에 곱하는 값. 큰 생물처럼 잘 밀리지 않는 적은 작게.")]
+        public float knockbackScale = 1f;
         public float moveSpeed = 6f;   // 가장 빠른 속도. 웨이브에서는 느리게 시작해 여기까지 빨라진다(WaveTuning)
 
         [Header("공격")]

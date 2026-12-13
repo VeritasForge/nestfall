@@ -90,7 +90,7 @@ namespace Colony.Game.Tests
         {
             yield return new WaitForSeconds(0.3f);
             Assert.AreEqual(1, _hud.RadarDotCount);
-            foreach (var enemy in new List<EnemyCharger>(_spawner.Enemies))   // 죽으면 목록에서 빠지므로 복사해서 돈다
+            foreach (var enemy in new List<Enemy>(_spawner.Enemies))   // 죽으면 목록에서 빠지므로 복사해서 돈다
                 enemy.GetComponent<Damageable>().ApplyDamage(1000);
             yield return null;
             yield return null;

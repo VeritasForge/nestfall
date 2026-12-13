@@ -24,11 +24,11 @@ namespace Colony.Game
         float _spawnTimer;
         float _pauseTimer;
         readonly List<Transform> _candidates = new List<Transform>();
-        readonly List<EnemyCharger> _enemies = new List<EnemyCharger>();
+        readonly List<Enemy> _enemies = new List<Enemy>();
 
         public int Wave { get; private set; }     // 1부터
         public int Alive { get; private set; }
-        public IReadOnlyList<EnemyCharger> Enemies => _enemies;   // 살아 있는 적(레이더가 읽는다). 죽으면 바로 빠진다
+        public IReadOnlyList<Enemy> Enemies => _enemies;   // 살아 있는 적(레이더가 읽는다). 죽으면 바로 빠진다
         public event Action<int> WaveStarted;
 
         public void Configure(WaveTuning waves, EnemyTuning enemy, EnemyCharger charger,
@@ -119,7 +119,7 @@ namespace Colony.Game
             return _candidates[order % _candidates.Count];
         }
 
-        void OnEnemyDied(EnemyCharger enemy)
+        void OnEnemyDied(Enemy enemy)
         {
             Alive--;
             _enemies.Remove(enemy);
