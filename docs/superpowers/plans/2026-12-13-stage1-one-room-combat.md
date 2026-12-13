@@ -626,11 +626,11 @@ public sealed class Hud : MonoBehaviour {
 - Create: `Core/FireGate.cs`(검토 반영에서 이미 만듦), `Core/Radar.cs`, `Runtime/Enemies/EnemyHealthBar.cs`, `Tests/EditMode/RadarTests.cs`
 - Modify: `Core/WaveSchedule.cs`, `Runtime/Tuning/WaveTuning.cs`, `Runtime/Waves/WaveSpawner.cs`, `Runtime/Enemies/EnemyCharger.cs`, `Runtime/Player/PlayerLook.cs`, `Runtime/Player/PlayerControls.cs`, `Runtime/Player/Player.cs`, `Runtime/Ui/Hud.cs`, `AgentScripts/ArenaBuilder.cs`, 관련 검사 파일
 
-- [ ] **Step 1: 웨이브별 적 속도.** 검사 먼저: `WaveSchedule.EnemySpeed(wave, first, addPerWave, max)`가 웨이브 1에 first, 웨이브마다 addPerWave씩 늘고 max에서 멈춘다. 웨이브 1에 나온 적의 이동 속도가 4, 웨이브 2는 4.25다. 수치: `WaveTuning.firstWaveSpeed 4`, `speedPerWave 0.25`, 상한은 `EnemyTuning.moveSpeed 6`.
-- [ ] **Step 2: 감도 조절 키.** 검사 먼저: `PlayerLook.AdjustSensitivity(+1)`은 10% 올리고 `-1`은 10% 내리며 0.05~2.0 안에 머문다. 화면 표시가 "마우스 감도 0.33"을 잠깐 보였다가 감춘다. 저장(PlayerPrefs)은 실제 장면의 플레이어에만 켠다. 검사에서 저장된 값을 건드리지 않기 위해서다.
-- [ ] **Step 3: 적 체력 막대.** 검사 먼저: 막 나온 적은 막대가 없고, 맞으면 막대가 보이며 채워진 비율이 남은 체력 비율과 같다. 막대는 카메라를 향하는 사각형 두 장(바탕, 채움)이고 충돌체가 없다.
-- [ ] **Step 4: 레이더.** 검사 먼저: `Radar.Project(dx, dz, yaw, range)`가 정면의 적을 위쪽에, 오른쪽의 적을 오른쪽에 놓고, 몸을 돌리면 함께 돌며, 반경 밖의 적은 가장자리에 붙인다. 화면 표시가 살아 있는 적 수만큼 점을 보인다.
-- [ ] **Step 5: 확인.** 전체 검사, 콘솔 오류 0, 1920×1080 화면 캡처로 레이더·체력 막대·감도 표시를 눈으로 확인, 측정용 실행 파일로 적 20마리 성능 재측정(59장 이상), 새 코드에 내장 코드 검토 한 번.
+- [x] **Step 1: 웨이브별 적 속도.** 검사 먼저: `WaveSchedule.EnemySpeed(wave, first, addPerWave, max)`가 웨이브 1에 first, 웨이브마다 addPerWave씩 늘고 max에서 멈춘다. 웨이브 1에 나온 적의 이동 속도가 4, 웨이브 2는 4.25다. 수치: `WaveTuning.firstWaveSpeed 4`, `speedPerWave 0.25`, 상한은 `EnemyTuning.moveSpeed 6`.
+- [x] **Step 2: 감도 조절 키.** 검사 먼저: `PlayerLook.AdjustSensitivity(+1)`은 10% 올리고 `-1`은 10% 내리며 0.05~2.0 안에 머문다. 화면 표시가 "마우스 감도 0.33"을 잠깐 보였다가 감춘다. 저장(PlayerPrefs)은 실제 장면의 플레이어에만 켠다. 검사에서 저장된 값을 건드리지 않기 위해서다.
+- [x] **Step 3: 적 체력 막대.** 검사 먼저: 막 나온 적은 막대가 없고, 맞으면 막대가 보이며 채워진 비율이 남은 체력 비율과 같다. 막대는 카메라를 향하는 사각형 두 장(바탕, 채움)이고 충돌체가 없다.
+- [x] **Step 4: 레이더.** 검사 먼저: `Radar.Project(dx, dz, yaw, range)`가 정면의 적을 위쪽에, 오른쪽의 적을 오른쪽에 놓고, 몸을 돌리면 함께 돌며, 반경 밖의 적은 가장자리에 붙인다. 화면 표시가 살아 있는 적 수만큼 점을 보인다.
+- [x] **Step 5: 확인.** 전체 검사, 콘솔 오류 0, 1920×1080 화면 캡처로 레이더·체력 막대·감도 표시를 눈으로 확인, 측정용 실행 파일로 적 20마리 성능 재측정(59장 이상), 새 코드에 내장 코드 검토 한 번.
 
 **끝났다고 보는 기준:** 위 검사가 모두 통과하고, Task 9 Step 7에서 Jay가 다시 플레이한다.
 
