@@ -13,6 +13,8 @@ namespace Colony.Game
         [SerializeField] WeaponTuning weaponTuning;
         [SerializeField] FeelTuning feel;
         [SerializeField] Transform cameraPivot;
+        [Tooltip("비어 있지 않으면 키로 바꾼 마우스 감도를 이 이름으로 저장해 다음에도 쓴다.")]
+        [SerializeField] string sensitivityKey;
 
         PlayerControls _controls;
         PlayerLook _look;
@@ -22,6 +24,7 @@ namespace Colony.Game
         bool _controlEnabled = true;
 
         public PlayerMotor Motor { get; private set; }
+        public PlayerLook Look => _look;
         public PlayerWeapon Weapon { get; private set; }
         public Damageable Body { get; private set; }
         public bool ControlEnabled => _controlEnabled;
@@ -33,6 +36,9 @@ namespace Colony.Game
             _look = GetComponent<PlayerLook>();
             Motor.Init(tuning);
             _look.Init(tuning, cameraPivot);
+            if (!string.IsNullOrEmpty(sensitivityKey) && PlayerPrefs.HasKey(sensitivityKey))
+                _look.SetSensitivity(PlayerPrefs.GetFloat(sensitivityKey));
+            _look.SensitivityChanged += SaveSensitivity;
             Body = GetComponent<Damageable>();
             Body.Init(tuning.maxHealth);
             Weapon = GetComponent<PlayerWeapon>();
@@ -71,6 +77,13 @@ namespace Colony.Game
             if (_muzzle != null) _muzzle.Flash();
         }
 
+        void SaveSensitivity(float value)
+        {
+            if (string.IsNullOrEmpty(sensitivityKey)) return;
+            PlayerPrefs.SetFloat(sensitivityKey, value);
+            PlayerPrefs.Save();
+        }
+
         void OnDamaged(int amount)
         {
             if (_view != null) _view.Shake();
@@ -100,6 +113,8 @@ namespace Colony.Game
             Weapon.SetFireHeld(_fireGate.Allow(aiming, _controls.FireHeld, lockedThisFrame));
             if (_controls.ReloadPressed) Weapon.RequestReload();
             if (_controls.MeleePressed) Weapon.RequestMelee();
+            if (_controls.SensitivityDownPressed) _look.AdjustSensitivity(-1);
+            if (_controls.SensitivityUpPressed) _look.AdjustSensitivity(+1);
         }
 
         // Esc로 마우스를 풀고, 화면을 클릭하면 다시 잠근다. 이번 프레임에 잠갔으면 true.

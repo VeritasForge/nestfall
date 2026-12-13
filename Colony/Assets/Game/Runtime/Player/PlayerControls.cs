@@ -14,6 +14,8 @@ namespace Colony.Game
         readonly InputAction _fire;
         readonly InputAction _reload;
         readonly InputAction _melee;
+        readonly InputAction _sensitivityDown;
+        readonly InputAction _sensitivityUp;
 
         public PlayerControls()
         {
@@ -29,6 +31,8 @@ namespace Colony.Game
             _fire = new InputAction("Fire", InputActionType.Button, "<Mouse>/leftButton");
             _reload = new InputAction("Reload", InputActionType.Button, "<Keyboard>/r");
             _melee = new InputAction("Melee", InputActionType.Button, "<Keyboard>/f");
+            _sensitivityDown = new InputAction("SensitivityDown", InputActionType.Button, "<Keyboard>/minus");
+            _sensitivityUp = new InputAction("SensitivityUp", InputActionType.Button, "<Keyboard>/equals");
         }
 
         public Vector2 Move => _move.ReadValue<Vector2>();
@@ -38,23 +42,28 @@ namespace Colony.Game
         public bool FireHeld => _fire.IsPressed();
         public bool ReloadPressed => _reload.WasPressedThisFrame();
         public bool MeleePressed => _melee.WasPressedThisFrame();
+        public bool SensitivityDownPressed => _sensitivityDown.WasPressedThisFrame();
+        public bool SensitivityUpPressed => _sensitivityUp.WasPressedThisFrame();
 
         public void Enable()
         {
             _move.Enable(); _look.Enable(); _jump.Enable(); _dash.Enable();
             _fire.Enable(); _reload.Enable(); _melee.Enable();
+            _sensitivityDown.Enable(); _sensitivityUp.Enable();
         }
 
         public void Disable()
         {
             _move.Disable(); _look.Disable(); _jump.Disable(); _dash.Disable();
             _fire.Disable(); _reload.Disable(); _melee.Disable();
+            _sensitivityDown.Disable(); _sensitivityUp.Disable();
         }
 
         public void Dispose()
         {
             _move.Dispose(); _look.Dispose(); _jump.Dispose(); _dash.Dispose();
             _fire.Dispose(); _reload.Dispose(); _melee.Dispose();
+            _sensitivityDown.Dispose(); _sensitivityUp.Dispose();
         }
     }
 }

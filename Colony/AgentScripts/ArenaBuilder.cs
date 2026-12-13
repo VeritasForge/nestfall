@@ -15,6 +15,7 @@ public static class ArenaBuilder
     const string ScenePath = "Assets/Game/Scenes/Arena.unity";
     const string PlayerTuningPath = "Assets/Game/Tuning/Player.asset";
     const string PlayerPrefabPath = "Assets/Game/Prefabs/Player.prefab";
+    const string SensitivityKey = "Colony.MouseSensitivity";   // 키로 바꾼 마우스 감도를 저장하는 이름
     const string RifleTuningPath = "Assets/Game/Tuning/Rifle.asset";
     const string FeelTuningPath = "Assets/Game/Tuning/Feel.asset";
     const string GunMaterialPath = "Assets/Game/Materials/Gun.mat";
@@ -109,6 +110,7 @@ public static class ArenaBuilder
         so.FindProperty("weaponTuning").objectReferenceValue = rifle;
         so.FindProperty("feel").objectReferenceValue = feel;
         so.FindProperty("cameraPivot").objectReferenceValue = pivot.transform;
+        so.FindProperty("sensitivityKey").stringValue = SensitivityKey;
         so.ApplyModifiedPropertiesWithoutUndo();
 
         // 자기 몸은 총에 맞지 않게 한다.

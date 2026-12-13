@@ -54,6 +54,19 @@ namespace Colony.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Sensitivity_change_shows_the_new_value_briefly()
+        {
+            yield return null;
+            Assert.IsFalse(_hud.SensitivityNoticeVisible);
+            _player.Look.AdjustSensitivity(+1);
+            yield return null;
+            Assert.IsTrue(_hud.SensitivityNoticeVisible);
+            Assert.AreEqual("마우스 감도 0.33", _hud.SensitivityNoticeText);
+            yield return new WaitForSeconds(2f);
+            Assert.IsFalse(_hud.SensitivityNoticeVisible);
+        }
+
+        [UnityTest]
         public IEnumerator Health_number_and_bar_follow_damage()
         {
             yield return null;

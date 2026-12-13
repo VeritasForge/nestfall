@@ -1,3 +1,5 @@
+using System;
+using Colony.Core;
 using UnityEngine;
 
 namespace Colony.Game
@@ -11,17 +13,34 @@ namespace Colony.Game
         Transform _cameraPivot;
         float _pitch;
 
+        public float Sensitivity { get; private set; }
+        public event Action<float> SensitivityChanged;   // 키로 바꿨을 때만 발생
+
         public void Init(PlayerTuning tuning, Transform cameraPivot)
         {
             _tuning = tuning;
             _cameraPivot = cameraPivot;
+            Sensitivity = tuning.mouseSensitivity;
+        }
+
+        // 저장해 둔 값을 불러올 때 쓴다.
+        public void SetSensitivity(float value)
+        {
+            Sensitivity = MouseSensitivity.Clamp(value);
+        }
+
+        // steps만큼 10%씩 올리거나(+) 내린다(-).
+        public void AdjustSensitivity(int steps)
+        {
+            Sensitivity = MouseSensitivity.Step(Sensitivity, steps);
+            SensitivityChanged?.Invoke(Sensitivity);
         }
 
         public void AddLook(Vector2 delta)
         {
             if (_tuning == null) return;
-            transform.Rotate(0f, delta.x * _tuning.mouseSensitivity, 0f, Space.Self);
-            _pitch = Mathf.Clamp(_pitch - delta.y * _tuning.mouseSensitivity, -PitchLimit, PitchLimit);
+            transform.Rotate(0f, delta.x * Sensitivity, 0f, Space.Self);
+            _pitch = Mathf.Clamp(_pitch - delta.y * Sensitivity, -PitchLimit, PitchLimit);
             if (_cameraPivot != null)
                 _cameraPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
         }

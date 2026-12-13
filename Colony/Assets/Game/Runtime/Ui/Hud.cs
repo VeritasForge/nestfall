@@ -5,6 +5,7 @@ using UnityEngine.UI;
 namespace Colony.Game
 {
     // 전투 중 화면 표시: 웨이브, 조준점, 대시, 체력, 무기와 탄약, 전사 안내,
+    // 감도를 바꿨을 때 잠깐 보이는 안내,
     // 그리고 손맛 효과인 명중 표시(조준점 둘레의 X)와 피격 시 붉어지는 화면 가장자리.
     // 화면 요소는 프리팹 없이 코드로 만든다. 기준 해상도는 1920×1080이다.
     // 글꼴은 프로젝트의 TextMesh Pro 기본 글꼴(한글 글꼴로 설정됨)을 쓴다.
@@ -15,6 +16,8 @@ namespace Colony.Game
         const string ReloadingLabel = "재장전 중";
         const string WaveFormat = "웨이브 {0}";
         const string DeathMessage = "전사 — 다음 대원 투입 준비 중";
+        const string SensitivityFormat = "마우스 감도 {0:0.00}";
+        const float SensitivityNoticeSeconds = 1.5f;
 
         const float SpentPipAlpha = 0.25f;
         static readonly Vector2 ReferenceResolution = new Vector2(1920f, 1080f);
@@ -47,8 +50,11 @@ namespace Colony.Game
         RectTransform _marker;
         Image[] _markerBars;
         Image _vignette;
+        GameObject _sensitivityPlate;
+        TMP_Text _sensitivity;
         float _markerLeft;
         float _damageLeft;
+        float _sensitivityLeft;
 
         // 값이 바뀔 때만 글자를 다시 만든다.
         int _shownHealth = -1;
@@ -71,6 +77,8 @@ namespace Colony.Game
         public bool HitMarkerVisible => _markerLeft > 0f;
         public bool HitMarkerIsKill { get; private set; }
         public float DamageVignetteAlpha => _vignette.color.a;
+        public bool SensitivityNoticeVisible => _sensitivityPlate.activeSelf;
+        public string SensitivityNoticeText => _sensitivity.text;
 
         void Awake()
         {
@@ -86,6 +94,7 @@ namespace Colony.Game
             _feel = player.Feel;
             player.Weapon.HitTarget += OnHitTarget;
             player.Body.Damaged += OnPlayerDamaged;
+            player.Look.SensitivityChanged += OnSensitivityChanged;
             _wavePlate.SetActive(waves != null);
             BuildDashPips(player.Motor.Dash.Max);
             Refresh();
@@ -116,7 +125,14 @@ namespace Colony.Game
             SetVignetteAlpha(_feel.damageVignetteAlpha);
         }
 
-        // 명중 표시는 짧게 보였다가 사라지고, 붉은 가장자리는 서서히 옅어진다.
+        void OnSensitivityChanged(float value)
+        {
+            _sensitivity.text = string.Format(SensitivityFormat, value);
+            _sensitivityPlate.SetActive(true);
+            _sensitivityLeft = SensitivityNoticeSeconds;
+        }
+
+        // 명중 표시는 짧게 보였다가 사라지고, 붉은 가장자리는 서서히 옅어진다. 감도 안내는 잠깐 보였다가 사라진다.
         void FadeEffects(float dt)
         {
             if (_markerLeft > 0f)
@@ -127,6 +143,11 @@ namespace Colony.Game
                     _markerLeft = 0f;
                     _marker.gameObject.SetActive(false);
                 }
+            }
+            if (_sensitivityLeft > 0f)
+            {
+                _sensitivityLeft -= dt;
+                if (_sensitivityLeft <= 0f) _sensitivityPlate.SetActive(false);
             }
             if (_damageLeft > 0f)
             {
@@ -221,6 +242,13 @@ namespace Colony.Game
             _wavePlate = wavePlate.gameObject;
             _wave = Label("Wave", wavePlate.transform, center, center, Vector2.zero, new Vector2(240f, 56f),
                 40f, TextAlignmentOptions.Center, TextColor);
+
+            // 웨이브 아래: 감도를 바꿨을 때 잠깐 보이는 안내
+            var sensitivityPlate = Box("SensitivityPlate", root, topCenter, topCenter, new Vector2(0f, -116f), new Vector2(360f, 56f), PlateColor);
+            _sensitivityPlate = sensitivityPlate.gameObject;
+            _sensitivity = Label("Sensitivity", sensitivityPlate.transform, center, center, Vector2.zero, new Vector2(360f, 48f),
+                30f, TextAlignmentOptions.Center, TextColor);
+            _sensitivityPlate.SetActive(false);
 
             // 한가운데: 조준점과 대시. 전사하면 함께 숨긴다.
             var aim = Rect("Aim", root, center, center, Vector2.zero, new Vector2(200f, 100f));

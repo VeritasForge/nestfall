@@ -7,7 +7,7 @@ namespace Colony.Game.Tests
     // 검사에서 플레이어와 길 찾기 바닥을 코드로 만드는 도구.
     public static class TestRig
     {
-        public static Player MakePlayer(Transform parent, Vector3 position)
+        public static Player MakePlayer(Transform parent, Vector3 position, string sensitivityKey = "")
         {
             var body = new GameObject("Player");
             body.SetActive(false);   // 수치를 넣기 전에 Awake가 돌지 않게 한다
@@ -31,6 +31,7 @@ namespace Colony.Game.Tests
             SetField(player, "weaponTuning", ScriptableObject.CreateInstance<WeaponTuning>());
             SetField(player, "cameraPivot", pivot.transform);
             SetField(player, "feel", ScriptableObject.CreateInstance<FeelTuning>());
+            SetField(player, "sensitivityKey", sensitivityKey);
             body.SetActive(true);
             return player;
         }
