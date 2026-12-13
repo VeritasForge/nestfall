@@ -1,11 +1,12 @@
 // 표적을 조준해 쏘면 사라지는지, 자기 몸에 맞지 않는지, 탄약을 다 쓴 뒤 사격·재장전을 요청해도 오류가 없는지 확인한다.
+// 장면에 표적이 있어야 한다: 먼저 ArenaBuilder.BuildTargets, 끝나면 ArenaBuilder.RemoveTargets.
 using UnityEngine;
 using Colony.Game;
 
 var p = Object.FindAnyObjectByType<Player>();
 p.SetControlEnabled(false);
 var target = GameObject.Find("Target Left");
-var pivot = p.GetComponentInChildren<Camera>().transform;
+var pivot = p.GetComponentInChildren<Camera>().transform.parent;   // 카메라 자체는 반동·흔들림이 매 프레임 덮어쓴다
 p.transform.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(target.transform.position - pivot.position, Vector3.up));
 pivot.rotation = Quaternion.LookRotation(target.transform.position - pivot.position);
 int targetsBefore = Object.FindObjectsByType<Damageable>(FindObjectsSortMode.None).Length;

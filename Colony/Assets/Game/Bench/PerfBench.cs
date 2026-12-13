@@ -22,7 +22,11 @@ namespace Colony.Bench
             var args = Environment.GetCommandLineArgs();
             int at = Array.IndexOf(args, "-bench-enemies");
             if (at >= 0 && at + 1 < args.Length) Enemies = int.Parse(args[at + 1]);
-            foreach (var waves in Resources.FindObjectsOfTypeAll<WaveTuning>()) waves.firstWaveCount = Enemies;
+            foreach (var waves in Resources.FindObjectsOfTypeAll<WaveTuning>())
+            {
+                waves.firstWaveCount = Enemies;
+                waves.maxAlive = Math.Max(waves.maxAlive, Enemies);   // 한 웨이브의 수도 maxAlive로 잘리므로 함께 올린다
+            }
             var player = FindAnyObjectByType<Player>();
             if (player != null) player.Body.Init(1000000);   // 측정 중에 전사해 장면이 다시 시작되지 않게
             new GameObject("PerfBench").AddComponent<PerfBench>();
