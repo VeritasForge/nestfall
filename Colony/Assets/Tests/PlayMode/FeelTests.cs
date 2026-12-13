@@ -57,6 +57,7 @@ namespace Colony.Game.Tests
             kick.Kick();
             Assert.Greater(view.forward.y, 0.005f);         // 요청 즉시 위로 튄다
             yield return new WaitForSeconds(0.4f);          // recoilReturnSeconds 0.12
+            yield return null;   // ViewKick은 LateUpdate에서 움직이므로 그 프레임이 끝난 뒤에 본다
             Assert.AreEqual(0f, Vector3.Angle(view.forward, Vector3.forward), 0.05f);
         }
 
@@ -104,6 +105,7 @@ namespace Colony.Game.Tests
             }
             Assert.Greater(maxAngle, 0.05f);
             yield return new WaitForSeconds(0.4f);          // damageShakeSeconds 0.2
+            yield return null;   // WaitForSeconds는 Update 단계에서 돌아오므로, 그 프레임의 LateUpdate가 시간을 반영한 뒤에 본다
             Assert.AreEqual(0f, Vector3.Angle(view.forward, Vector3.forward), 0.05f);
         }
 
