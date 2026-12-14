@@ -64,8 +64,7 @@ public static class RunBuilder
             AssetDatabase.LoadAssetAtPath<GameObject>(AmmoPickupPrefabPath).GetComponent<AmmoPickup>();
         so.ApplyModifiedPropertiesWithoutUndo();
 
-        EditorSceneManager.SaveScene(scene, ScenePath);
-        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        EditorSceneManager.SaveScene(scene, ScenePath);   // 빌드 장면 목록은 ShipBuilder가 정한다([Ship, Run])
         AssetDatabase.SaveAssets();
         return "Run scene: " + ScenePath + " (구역 모양 " + ZonePrefabs.Length + ")";
     }

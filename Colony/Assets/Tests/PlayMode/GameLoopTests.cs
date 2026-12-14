@@ -38,7 +38,15 @@ namespace Colony.Game.Tests
         [TearDown]
         public void TearDown()
         {
-            Object.Destroy(_root);
+            if (_root != null) Object.Destroy(_root);
+        }
+
+        [Test]
+        public void Default_restart_goes_to_the_ship()
+        {
+            _root = new GameObject("TestRoot");
+            var loop = _root.AddComponent<GameLoop>();
+            Assert.AreEqual(new System.Action(SceneFlow.LoadShip), loop.RestartAction);   // 다시 시작 = 수송선에서 다음 대원이
         }
 
         [UnityTest]

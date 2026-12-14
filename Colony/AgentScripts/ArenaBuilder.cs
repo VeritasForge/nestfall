@@ -92,6 +92,7 @@ public static class ArenaBuilder
         so.FindProperty("weaponTuning").objectReferenceValue = rifle;
         so.FindProperty("feel").objectReferenceValue = feel;
         so.FindProperty("cameraPivot").objectReferenceValue = pivot.transform;
+        so.FindProperty("gunView").objectReferenceValue = view.transform.Find("Gun").gameObject;
         so.FindProperty("sensitivityKey").stringValue = SensitivityKey;
         so.ApplyModifiedPropertiesWithoutUndo();
 

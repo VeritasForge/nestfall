@@ -1,6 +1,7 @@
 #!/bin/bash
 # 열려 있는 Unity 에디터에서 재생 상태로 들어가 확인용 C# 스크립트 하나를 실행하고 결과를 보여 준 뒤 재생을 끝낸다.
-# 사용: AgentScripts/playcheck.sh AgentScripts/checks/<파일>.cs [대기 시간 초]
+# 사용: AgentScripts/playcheck.sh AgentScripts/checks/<파일>.cs [대기 시간 초] [캡처 파일.png]
+# 캡처 파일을 주면 확인 스크립트가 끝난 화면을 1920×1080으로 찍은 뒤 재생을 끝낸다.
 export PATH="$HOME/.unity/bin:$PATH"
 PROJECT="$(cd "$(dirname "$0")/.." && pwd)"
 bash "$(dirname "$0")/wait-idle.sh"
@@ -20,8 +21,12 @@ if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
 var temp = new Colony.Game.SaveStore(path);
 Colony.Game.SaveStore.Default = temp;
 foreach (var run in UnityEngine.Object.FindObjectsByType<Colony.Game.RunDirector>(UnityEngine.FindObjectsSortMode.None)) run.Store = temp;
+foreach (var ship in UnityEngine.Object.FindObjectsByType<Colony.Game.ShipDirector>(UnityEngine.FindObjectsSortMode.None)) ship.Store = temp;
 return "save: " + path;' 2>&1 | tail -1
 unity command script eval --file "$FILE" --timeout "$TIMEOUT" --project-path "$PROJECT" 2>&1 | grep -v "^warning: .*CS0618" | head -30
+if [ -n "$3" ]; then
+  unity command capture game_view --project-path "$PROJECT" -- --source camera --overlay true --width 1920 --height 1080 --output-path "$3" 2>&1 | tail -1
+fi
 echo "console: $(unity command console status --project-path "$PROJECT" --format json 2>/dev/null | grep -o '"consoleErrors":[0-9]*')"
 unity command editor.playmode stop --project-path "$PROJECT" >/dev/null 2>&1
 unity status --until-ready --project-path "$PROJECT" >/dev/null 2>&1

@@ -13,6 +13,7 @@ namespace Colony.Game
         [SerializeField] WeaponTuning weaponTuning;
         [SerializeField] FeelTuning feel;
         [SerializeField] Transform cameraPivot;
+        [SerializeField] GameObject gunView;          // 화면 오른쪽 아래의 총 모형. 수송선에서는 숨긴다
         [Tooltip("비어 있지 않으면 키로 바꾼 마우스 감도를 이 이름으로 저장해 다음에도 쓴다.")]
         [SerializeField] string sensitivityKey;
 
@@ -23,6 +24,7 @@ namespace Colony.Game
         readonly FireGate _fireGate = new FireGate();
         bool _controlEnabled = true;
         bool _menuOpen;
+        bool _armed = true;
         int _menuClosedFrame = -1;
 
         public PlayerMotor Motor { get; private set; }
@@ -32,7 +34,8 @@ namespace Colony.Game
         public bool ControlEnabled => _controlEnabled;
         public FeelTuning Feel => feel;
         public PlayerStats Stats { get; private set; }
-        public bool Invulnerable { get; set; }   // 켜져 있으면 피해를 받지 않는다(판을 끝낸 뒤)
+        public bool Invulnerable { get; set; }
+        public bool Armed => _armed;   // 켜져 있으면 피해를 받지 않는다(판을 끝낸 뒤)
 
         void Awake()
         {
@@ -137,6 +140,14 @@ namespace Colony.Game
             _fireGate.Allow(false, true, true);
         }
 
+        // 총을 쓰는지. 수송선에서는 끈다: 총 모형을 숨기고 사격·재장전·근접·무기 키를 듣지 않는다.
+        public void SetArmed(bool armed)
+        {
+            _armed = armed;
+            if (gunView != null) gunView.SetActive(armed);
+            if (!armed) Weapon.SetFireHeld(false);
+        }
+
         public void SetControlEnabled(bool enabled)
         {
             _controlEnabled = enabled;
@@ -157,12 +168,15 @@ namespace Colony.Game
             if (_controls.JumpPressed) Motor.RequestJump();
             if (_controls.DashPressed) Motor.RequestDash();
 
-            bool aiming = Cursor.lockState == CursorLockMode.Locked;
-            Weapon.SetFireHeld(_fireGate.Allow(aiming, _controls.FireHeld, lockedThisFrame));
-            if (_controls.ReloadPressed) Weapon.RequestReload();
-            if (_controls.MeleePressed) Weapon.RequestMelee();
-            int weaponKey = _controls.WeaponKeyPressed;
-            if (weaponKey > 0) Weapon.Equip(weaponKey - 1);
+            if (_armed)
+            {
+                bool aiming = Cursor.lockState == CursorLockMode.Locked;
+                Weapon.SetFireHeld(_fireGate.Allow(aiming, _controls.FireHeld, lockedThisFrame));
+                if (_controls.ReloadPressed) Weapon.RequestReload();
+                if (_controls.MeleePressed) Weapon.RequestMelee();
+                int weaponKey = _controls.WeaponKeyPressed;
+                if (weaponKey > 0) Weapon.Equip(weaponKey - 1);
+            }
             if (_controls.SensitivityDownPressed) _look.AdjustSensitivity(-1);
             if (_controls.SensitivityUpPressed) _look.AdjustSensitivity(+1);
         }
@@ -170,7 +184,7 @@ namespace Colony.Game
         // Esc로 마우스를 풀고, 화면을 클릭하면 다시 잠근다. 이번 프레임에 잠갔으면 true.
         bool UpdateCursorLock()
         {
-            if (_menuOpen) return false;
+            if (_menuOpen || Time.frameCount == _menuClosedFrame) return false;   // 화면을 닫은 Esc가 마우스를 다시 풀지 않게
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 SetCursorLocked(false);

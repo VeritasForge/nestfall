@@ -1,10 +1,10 @@
 using System;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace Colony.Game
 {
-    // 플레이어가 전사하면 조작을 끄고 잠시 뒤 처음부터 다시 시작한다. 다시 시작은 이곳 한 군데서만 한다.
+    // 플레이어가 전사하면 조작을 끄고 잠시 뒤 다시 시작한다. 다시 시작은 이곳 한 군데서만 한다.
+    // 다시 시작 = 수송선 장면으로 돌아가 다음 대원이 다시 출동하는 것이다.
     public sealed class GameLoop : MonoBehaviour
     {
         const float KillPlaneY = -10f;           // 이 높이 아래로 떨어지면 전사
@@ -20,8 +20,8 @@ namespace Colony.Game
         public bool IsOver { get; private set; }
         public event Action PlayerDied;           // 한 번만 발생
 
-        // 다시 시작하는 방법. 기본은 현재 장면을 다시 불러오는 것이다.
-        public Action RestartAction { get; set; } = ReloadActiveScene;
+        // 다시 시작하는 방법. 기본은 수송선 장면을 여는 것이다.
+        public Action RestartAction { get; set; } = SceneFlow.LoadShip;
 
         void Awake()
         {
@@ -54,7 +54,7 @@ namespace Colony.Game
             if (Time.time >= _restartAt) Restart();
         }
 
-        // 새 판을 시작한다(한 번만). 전사 뒤에는 저절로, 판을 끝낸 뒤에는 클릭으로 부른다.
+        // 다시 시작한다(한 번만): 수송선으로 돌아간다. 전사 뒤에는 저절로, 판을 끝낸 뒤에는 클릭으로 부른다.
         public void Restart()
         {
             if (_restarted) return;
@@ -71,9 +71,5 @@ namespace Colony.Game
             PlayerDied?.Invoke();
         }
 
-        static void ReloadActiveScene()
-        {
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-        }
     }
 }

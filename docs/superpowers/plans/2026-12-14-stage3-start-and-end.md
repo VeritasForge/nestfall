@@ -238,7 +238,7 @@ AgentScripts/
   - `ShipHud`: `SetPrompt(string)`(null이면 숨김), `PromptText`, `SetSamples(int)`, `SamplesText`
   - `Story.BriefingTitle`, `Story.Briefing`
 
-- [ ] **Step 1: 실패하는 검사**
+- [x] **Step 1: 실패하는 검사**
 
 ```csharp
 // ShipTests (InputTestFixture)
@@ -254,16 +254,16 @@ AgentScripts/
 [UnityTest] public IEnumerator Click_right_after_opening_is_ignored_then_closes()
 ```
 
-- [ ] **Step 2: 실행해서 실패 확인.**
-- [ ] **Step 3: 구현.**
+- [x] **Step 2: 실행해서 실패 확인.**
+- [x] **Step 3: 구현.**
   - 수송선 장면(`ShipBuilder.BuildShipScene`): 12×12m 방, 천장 4m, 회색 벽. 단말기 셋은 몸통 상자 + 색 화면판(기록 하늘색, 장비 주황, 강하정은 문이 열린 좁은 칸 + 붉은 등) + `Terminal` + 충돌체. 플레이어(프리팹) 남쪽에서 북쪽을 봄. `ShipDirector`, `ShipHud`, `MessageScreen`. 빌드 장면 목록 `[Ship, Run]`.
   - 단말기·안내 화면이 열린 동안 `player.SetMenuOpen(true)`, `Interactor.Enabled = false`; 닫힌 다음 프레임에 다시 켠다.
   - 깨어남 글: 제목 `대원 {Sorties + 1}호 투입 준비`, 본문 줄 — `구역 {Depth}에서 전사`(Won이면 `둥지 중심을 무너뜨렸다`), `얻은 시료 +{Samples} (가진 시료 {Progress.Samples})`, `찾은 기록 {n}개`(0이면 줄 없음). 읽은 뒤 `RunHandoff.LastResult = null`.
   - 출동 안내 글(`Story.Briefing`, 3~5문장): 채굴 식민지와 연락이 끊겼고 해병이 조사와 소탕을 위해 강하한다. 다른 작품의 이름을 쓰지 않는다.
   - 지난 판 결과 없이 켰고 출동한 적이 있으면(Sorties > 0) 제목 `대원 {Sorties + 1}호 투입 준비`와 본문 "출동 대기"만 보인다.
   - 기록·장비 단말기는 이 Task에서 `MessageScreen`으로 "준비 중"을 띄운다(Task 4, 5에서 바꿈).
-- [ ] **Step 4: 장면 만들기 → 재생 확인(`checks/ship.cs`: 수송선에서 강하 → Run 장면 → 플레이어 체력 0 → 2초 뒤 Ship 장면, 깨어남 글 확인, 시작에 `SaveStore.Default`와 `run.Store`를 임시 경로로), 캡처 2장(수송선 안, 깨어남 글), 콘솔 오류 0. 에디터에 Ship 장면을 열어 둔다.**
-- [ ] **Step 5: 커밋 "걸어 다니는 수송선" 후 push.**
+- [x] **Step 4: 장면 만들기 → 재생 확인(`checks/ship.cs`: 수송선에서 강하 → Run 장면 → 플레이어 체력 0 → 2초 뒤 Ship 장면, 깨어남 글 확인, 시작에 `SaveStore.Default`와 `run.Store`를 임시 경로로), 캡처 2장(수송선 안, 깨어남 글), 콘솔 오류 0. 에디터에 Ship 장면을 열어 둔다.**
+- [x] **Step 5: 커밋 "걸어 다니는 수송선" 후 push.**
 
 ---
 

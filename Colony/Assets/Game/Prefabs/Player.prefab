@@ -473,6 +473,7 @@ MonoBehaviour:
   weaponTuning: {fileID: 11400000, guid: d89f1b7b9faff477a970efd5ef1f7e7c, type: 2}
   feel: {fileID: 11400000, guid: 25a57179fca15462bbd24ec882fbb0ed, type: 2}
   cameraPivot: {fileID: 2156297189216935679}
+  gunView: {fileID: 2988871992358699633}
   sensitivityKey: Colony.MouseSensitivity
 --- !u!1 &6488504592620506557
 GameObject:

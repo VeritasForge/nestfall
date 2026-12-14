@@ -1,0 +1,140 @@
+// 수송선 장면(Ship.unity)을 조립한다: 12×12m 방(천장 4m), 단말기 셋(서쪽 기록, 동쪽 장비, 북쪽 강하정), 플레이어,
+// 수송선 흐름(ShipDirector)과 화면(ShipHud, MessageScreen). 빌드 장면 목록을 [Ship, Run]으로 정한다(게임이 수송선으로 켜진다).
+// 실행: unity command script run --file AgentScripts/ShipBuilder.cs --entry ShipBuilder.BuildShipScene --project-path <프로젝트>
+// 먼저 ArenaBuilder.BuildPlayer와 RunBuilder.BuildRunScene을 실행해 두어야 한다. 만든 뒤 이 장면이 에디터에 열려 있다.
+using Colony.Game;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+public static class ShipBuilder
+{
+    const string ScenePath = "Assets/Game/Scenes/Ship.unity";
+    const string RunScenePath = "Assets/Game/Scenes/Run.unity";
+    const string PlayerPrefabPath = "Assets/Game/Prefabs/Player.prefab";
+    const string MaterialsFolder = "Assets/Game/Materials";
+    const float Size = 12f;
+    const float Height = 4f;
+    const float Wall = 0.5f;
+
+    public static string BuildShipScene()
+    {
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+        var sceneCamera = GameObject.Find("Main Camera");
+        if (sceneCamera != null) Object.DestroyImmediate(sceneCamera);   // 플레이어의 눈이 카메라다
+
+        var hull = Lit("ShipHull.mat", new Color(0.34f, 0.36f, 0.38f));
+        var deck = Lit("ShipDeck.mat", new Color(0.2f, 0.21f, 0.22f));
+        var room = new GameObject("Ship Room").transform;
+        float outer = Size + Wall * 2f;
+        Box(room, "Floor", new Vector3(0f, -0.5f, 0f), new Vector3(outer, 1f, outer), deck);
+        Box(room, "Ceiling", new Vector3(0f, Height + 0.25f, 0f), new Vector3(outer, 0.5f, outer), hull);
+        Box(room, "Wall North", new Vector3(0f, Height * 0.5f, (Size + Wall) * 0.5f), new Vector3(outer, Height, Wall), hull);
+        Box(room, "Wall South", new Vector3(0f, Height * 0.5f, -(Size + Wall) * 0.5f), new Vector3(outer, Height, Wall), hull);
+        Box(room, "Wall East", new Vector3((Size + Wall) * 0.5f, Height * 0.5f, 0f), new Vector3(Wall, Height, Size), hull);
+        Box(room, "Wall West", new Vector3(-(Size + Wall) * 0.5f, Height * 0.5f, 0f), new Vector3(Wall, Height, Size), hull);
+
+        var records = Console(room, "Records Terminal", new Vector3(-Size * 0.5f + 0.6f, 0f, 0f), 90f, "기록 읽기",
+            Unlit("ShipRecordsScreen.mat", new Color(0.35f, 0.8f, 1f)), hull);
+        var armory = Console(room, "Armory Terminal", new Vector3(Size * 0.5f - 0.6f, 0f, 0f), -90f, "장비 해금",
+            Unlit("ShipArmoryScreen.mat", new Color(1f, 0.66f, 0.25f)), hull);
+        var pod = Pod(room, new Vector3(0f, 0f, Size * 0.5f - 1f), Unlit("ShipPodHatch.mat", new Color(0.9f, 0.18f, 0.12f)), hull);
+
+        var light = new GameObject("Cabin Light").AddComponent<Light>();
+        light.type = LightType.Point;
+        light.transform.position = new Vector3(0f, Height - 0.5f, 0f);
+        light.range = 16f;
+        light.intensity = 2.5f;
+        light.color = new Color(1f, 0.93f, 0.85f);
+
+        var player = ((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath)))
+            .GetComponent<Player>();
+        player.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, -Size * 0.5f + 1.5f), Quaternion.identity);
+        var interactor = player.gameObject.AddComponent<Interactor>();
+
+        var hud = new GameObject("ShipHud").AddComponent<ShipHud>();
+        var message = new GameObject("Message").AddComponent<MessageScreen>();
+        var director = new GameObject("Ship").AddComponent<ShipDirector>();
+        var so = new SerializedObject(director);
+        so.FindProperty("player").objectReferenceValue = player;
+        so.FindProperty("interactor").objectReferenceValue = interactor;
+        so.FindProperty("recordsTerminal").objectReferenceValue = records;
+        so.FindProperty("armoryTerminal").objectReferenceValue = armory;
+        so.FindProperty("podTerminal").objectReferenceValue = pod;
+        so.FindProperty("hud").objectReferenceValue = hud;
+        so.FindProperty("message").objectReferenceValue = message;
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        EditorSceneManager.SaveScene(scene, ScenePath);
+        EditorBuildSettings.scenes = new[]
+        {
+            new EditorBuildSettingsScene(ScenePath, true),
+            new EditorBuildSettingsScene(RunScenePath, true),
+        };
+        AssetDatabase.SaveAssets();
+        return "Ship scene: " + ScenePath + " (빌드 장면 Ship, Run)";
+    }
+
+    // 벽에 붙은 단말기: 허리 높이의 몸통과 그 위에 선 색 화면. 바라보기 쉽게 눈높이까지 닿는 감지 상자를 둔다(몸은 막지 않음).
+    static Terminal Console(Transform parent, string name, Vector3 position, float yaw, string prompt, Material screen, Material body)
+    {
+        var root = new GameObject(name);
+        root.transform.SetParent(parent, false);
+        root.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+        Box(root.transform, "Body", new Vector3(0f, 0.55f, 0f), new Vector3(1.4f, 1.1f, 0.7f), body, local: true);
+        Box(root.transform, "Screen", new Vector3(0f, 1.6f, -0.15f), new Vector3(1.3f, 0.9f, 0.08f), screen, local: true);
+        return AddTerminal(root, prompt, new Vector3(0f, 1.1f, 0.2f), new Vector3(1.6f, 2.2f, 1.2f));
+    }
+
+    // 북쪽 벽의 강하정: 어두운 껍데기와 방 쪽(남쪽)의 붉은 출입구, 위의 경고등.
+    static Terminal Pod(Transform parent, Vector3 position, Material hatch, Material body)
+    {
+        var root = new GameObject("Drop Pod");
+        root.transform.SetParent(parent, false);
+        root.transform.position = position;
+        Box(root.transform, "Shell", new Vector3(0f, 1.5f, 0.2f), new Vector3(2.2f, 3f, 1.4f), body, local: true);
+        Box(root.transform, "Hatch", new Vector3(0f, 1.25f, -0.52f), new Vector3(1.2f, 2.2f, 0.06f), hatch, local: true);
+        Box(root.transform, "Warning Light", new Vector3(0f, 3.15f, -0.4f), new Vector3(0.5f, 0.18f, 0.18f), hatch, local: true);
+        return AddTerminal(root, "강하", new Vector3(0f, 1.2f, -0.8f), new Vector3(2.2f, 2.4f, 0.6f));
+    }
+
+    static Terminal AddTerminal(GameObject root, string prompt, Vector3 center, Vector3 size)
+    {
+        var trigger = root.AddComponent<BoxCollider>();
+        trigger.isTrigger = true;
+        trigger.center = center;
+        trigger.size = size;
+        var terminal = root.AddComponent<Terminal>();
+        var so = new SerializedObject(terminal);
+        so.FindProperty("prompt").stringValue = prompt;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return terminal;
+    }
+
+    static void Box(Transform parent, string name, Vector3 position, Vector3 scale, Material material, bool local = false)
+    {
+        var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        box.name = name;
+        box.transform.SetParent(parent, false);
+        if (local) box.transform.localPosition = position;
+        else box.transform.position = position;
+        box.transform.localScale = scale;
+        box.GetComponent<Renderer>().sharedMaterial = material;
+        box.isStatic = true;
+    }
+
+    static Material Lit(string file, Color color) => MaterialAt(file, "Universal Render Pipeline/Lit", color);
+    static Material Unlit(string file, Color color) => MaterialAt(file, "Universal Render Pipeline/Unlit", color);
+
+    static Material MaterialAt(string file, string shaderName, Color color)
+    {
+        string path = MaterialsFolder + "/" + file;
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material != null) return material;
+        var shader = Shader.Find(shaderName);
+        if (shader == null) throw new System.InvalidOperationException(shaderName + " 셰이더를 찾지 못했다");
+        material = new Material(shader) { color = color };
+        AssetDatabase.CreateAsset(material, path);
+        return material;
+    }
+}
