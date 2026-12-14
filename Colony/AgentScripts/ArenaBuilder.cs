@@ -40,16 +40,13 @@ public static class ArenaBuilder
     const string HealthBarBackMaterialPath = "Assets/Game/Materials/HealthBarBack.mat";
     const string HealthBarFillMaterialPath = "Assets/Game/Materials/HealthBarFill.mat";
     const string AmmoPickupPrefabPath = "Assets/Game/Prefabs/AmmoPickup.prefab";
-    const string AmmoPickupMaterialPath = "Assets/Game/Materials/AmmoPickup.mat";
     const string WeaponCachePrefabPath = "Assets/Game/Prefabs/WeaponCache.prefab";
     const string RecordPickupPrefabPath = "Assets/Game/Prefabs/RecordPickup.prefab";
     const string BossTuningPath = "Assets/Game/Tuning/Boss.asset";
     const string BossPrefabPath = "Assets/Game/Prefabs/Boss.prefab";
     const string BossMaterialPath = "Assets/Game/Materials/Boss.mat";
-    const string RecordPadMaterialPath = "Assets/Game/Materials/RecordPad.mat";
     const string RecordBeamMaterialPath = "Assets/Game/Materials/RecordBeam.mat";
     const string MarineMaterialPath = "Assets/Game/Materials/Marine.mat";
-    const string WeaponCrateMaterialPath = "Assets/Game/Materials/WeaponCrate.mat";
     const string BeamMaterialPath = "Assets/Game/Materials/Beam.mat";
     const string HudFontSourcePath = "Assets/Game/Fonts/NotoSansKR-Bold.otf";
     const string HudFontAssetPath = "Assets/Game/Fonts/NotoSansKR-Bold SDF.asset";
@@ -381,13 +378,11 @@ public static class ArenaBuilder
     // 바닥에 떨어지는 탄약의 프리팹: 작은 노란 상자.
     public static string BuildAmmoPickupPrefab()
     {
-        var material = ColoredMaterial(AmmoPickupMaterialPath, new Color(0.95f, 0.8f, 0.15f));
-        var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        box.name = "AmmoPickup";
+        var box = new GameObject("AmmoPickup");
         box.transform.localScale = Vector3.one * 0.4f;
-        box.GetComponent<Collider>().isTrigger = true;
-        box.GetComponent<Renderer>().sharedMaterial = material;
+        box.AddComponent<BoxCollider>().isTrigger = true;     // 0.4m 감지 상자(예전 상자와 같은 크기)
         box.AddComponent<Rigidbody>().isKinematic = true;   // 플레이어가 닿았을 때 트리거 알림이 오게 한다
+        Model(box.transform, "Prop_Clamp", new Vector3(0f, -0.5f, 0f), 0f, 3.25f);   // 손잡이가 노랗게 빛나는 탄약 가방(0.7m)
         box.AddComponent<AmmoPickup>();
         EnsureFolder("Assets/Game/Prefabs");
         PrefabUtility.SaveAsPrefabAsset(box, AmmoPickupPrefabPath);
@@ -410,8 +405,7 @@ public static class ArenaBuilder
 
         CachePart(root.transform, "Marine", PrimitiveType.Capsule, new Vector3(-0.6f, 0.35f, 0f), new Vector3(0f, 0f, 90f),
             new Vector3(0.7f, 0.9f, 0.7f), ColoredMaterial(MarineMaterialPath, new Color(0.45f, 0.47f, 0.5f)));
-        CachePart(root.transform, "Crate", PrimitiveType.Cube, new Vector3(0.9f, 0.25f, 0.2f), Vector3.zero,
-            new Vector3(0.9f, 0.5f, 0.6f), ColoredMaterial(WeaponCrateMaterialPath, new Color(0.35f, 0.4f, 0.22f)));
+        Model(root.transform, "Prop_Chest", new Vector3(0.9f, 0f, 0.2f), 15f, 0.6f);   // 뚜껑이 열린 상자
         var beam = CachePart(root.transform, "Beam", PrimitiveType.Cylinder, new Vector3(0f, 4f, 0f), Vector3.zero,
             new Vector3(0.3f, 4f, 0.3f), UnlitMaterial(BeamMaterialPath, new Color(1f, 0.9f, 0.35f)));
         beam.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -434,10 +428,7 @@ public static class ArenaBuilder
         root.AddComponent<Rigidbody>().isKinematic = true;
         root.AddComponent<RecordPickup>();
 
-        CachePart(root.transform, "Pad", PrimitiveType.Cube, new Vector3(0f, 0.04f, 0f), new Vector3(0f, 25f, 0f),
-            new Vector3(0.6f, 0.05f, 0.4f), ColoredMaterial(RecordPadMaterialPath, new Color(0.18f, 0.2f, 0.22f)));
-        CachePart(root.transform, "Screen", PrimitiveType.Cube, new Vector3(0f, 0.075f, 0f), new Vector3(0f, 25f, 0f),
-            new Vector3(0.45f, 0.01f, 0.28f), UnlitMaterial(RecordBeamMaterialPath, new Color(0.4f, 0.85f, 1f)));
+        Model(root.transform, "Prop_ItemHolder", Vector3.zero, 25f, 0.6f);   // 하늘색 빛 그림이 뜬 받침
         var beam = CachePart(root.transform, "Beam", PrimitiveType.Cylinder, new Vector3(0f, 4f, 0f), Vector3.zero,
             new Vector3(0.3f, 4f, 0.3f), UnlitMaterial(RecordBeamMaterialPath, new Color(0.4f, 0.85f, 1f)));
         beam.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -958,5 +949,19 @@ public static class ArenaBuilder
         renderer.renderMode = ParticleSystemRenderMode.Stretch;
         renderer.velocityScale = velocityScale;
         renderer.lengthScale = 1f;
+    }
+
+    // 소품 키트(MegaKit) 모델을 겉모습으로 붙인다(충돌체 없음, 그림자 없음). 위치는 부모 기준, 크기는 배율.
+    static GameObject Model(Transform parent, string name, Vector3 position, float yaw, float scale)
+    {
+        var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Game/Art/Models/MegaKit/{name}.fbx");
+        if (asset == null) throw new System.InvalidOperationException("모델이 없다: " + name);
+        var model = (GameObject)PrefabUtility.InstantiatePrefab(asset, parent);
+        model.transform.localPosition = position;
+        model.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+        model.transform.localScale = Vector3.one * scale;
+        foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        return model;
     }
 }

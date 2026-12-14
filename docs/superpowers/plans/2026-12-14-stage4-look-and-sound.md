@@ -239,9 +239,9 @@ AgentScripts/
 **이 Task가 끝나면:** 탄약 상자, 무기 상자, 기록 자료판, 수송선 단말기·강하정이 소품 키트(MegaKit) 모델로 바뀐다. 빛기둥(노랑·하늘색)과 크기·충돌은 그대로.
 
 **Files:** Modify `AgentScripts/ArenaBuilder.cs`(AmmoPickup, WeaponCache, RecordPickup), `ShipBuilder.cs`
-- [ ] **Step 1: 확인 스크립트 기준**: `checks/zones.cs`에 프리팹의 기본 재질·원시 도형(Cube/Capsule 기본 메시) 세기를 더하고, 지금 값(바뀌기 전)을 기록.
-- [ ] **Step 2: 바꾸기(감지 상자·물리 몸체는 그대로, 겉모습 자식만 교체), 검사 전부 통과, 캡처(수송선, 무기 상자), 원시 도형 수가 줄었는지 확인.**
-- [ ] **Step 3: 커밋 "소품 모델" 후 push.**
+- [x] **Step 1: 확인 스크립트 기준**: `checks/zones.cs`에 프리팹의 기본 재질·원시 도형(Cube/Capsule 기본 메시) 세기를 더하고, 지금 값(바뀌기 전)을 기록.
+- [x] **Step 2: 바꾸기(감지 상자·물리 몸체는 그대로, 겉모습 자식만 교체), 검사 전부 통과, 캡처(수송선, 무기 상자), 원시 도형 수가 줄었는지 확인.**
+- [x] **Step 3: 커밋 "소품 모델" 후 push.**
 
 ---
 

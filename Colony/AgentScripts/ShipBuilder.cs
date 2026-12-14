@@ -35,10 +35,10 @@ public static class ShipBuilder
         Box(room, "Wall West", new Vector3(-(Size + Wall) * 0.5f, Height * 0.5f, 0f), new Vector3(Wall, Height, Size), hull);
 
         var records = Console(room, "Records Terminal", new Vector3(-Size * 0.5f + 0.6f, 0f, 0f), 90f, "기록 읽기",
-            Unlit("ShipRecordsScreen.mat", new Color(0.35f, 0.8f, 1f)), hull);
+            Unlit("ShipRecordsScreen.mat", new Color(0.35f, 0.8f, 1f)));
         var armory = Console(room, "Armory Terminal", new Vector3(Size * 0.5f - 0.6f, 0f, 0f), -90f, "장비 해금",
-            Unlit("ShipArmoryScreen.mat", new Color(1f, 0.66f, 0.25f)), hull);
-        var pod = Pod(room, new Vector3(0f, 0f, Size * 0.5f - 1f), Unlit("ShipPodHatch.mat", new Color(0.9f, 0.18f, 0.12f)), hull);
+            Unlit("ShipArmoryScreen.mat", new Color(1f, 0.66f, 0.25f)));
+        var pod = Pod(room, new Vector3(0f, 0f, Size * 0.5f - 1f), hull);
 
         var light = new GameObject("Cabin Light").AddComponent<Light>();
         light.type = LightType.Point;
@@ -90,25 +90,34 @@ public static class ShipBuilder
     }
 
     // 벽에 붙은 단말기: 허리 높이의 몸통과 그 위에 선 색 화면. 바라보기 쉽게 눈높이까지 닿는 감지 상자를 둔다(몸은 막지 않음).
-    static Terminal Console(Transform parent, string name, Vector3 position, float yaw, string prompt, Material screen, Material body)
+    // 단말기: 소품 키트의 컴퓨터(1.25배). 화면 색으로 단말기를 구별한다(기록 하늘색, 장비 주황).
+    static Terminal Console(Transform parent, string name, Vector3 position, float yaw, string prompt, Material screen)
     {
         var root = new GameObject(name);
         root.transform.SetParent(parent, false);
         root.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
-        Box(root.transform, "Body", new Vector3(0f, 0.55f, 0f), new Vector3(1.4f, 1.1f, 0.7f), body, local: true);
-        Box(root.transform, "Screen", new Vector3(0f, 1.6f, -0.15f), new Vector3(1.3f, 0.9f, 0.08f), screen, local: true);
+        var computer = Model(root.transform, "Prop_Computer", Vector3.zero, 0f, 1.25f);
+        foreach (var renderer in computer.GetComponentsInChildren<Renderer>())
+        {
+            var materials = renderer.sharedMaterials;
+            for (int i = 0; i < materials.Length; i++)
+                if (materials[i] != null && materials[i].name == "Screen") materials[i] = screen;
+            renderer.sharedMaterials = materials;
+        }
         return AddTerminal(root, prompt, new Vector3(0f, 1.1f, 0.2f), new Vector3(1.6f, 2.2f, 1.2f));
     }
 
-    // 북쪽 벽의 강하정: 어두운 껍데기와 방 쪽(남쪽)의 붉은 출입구, 위의 경고등.
-    static Terminal Pod(Transform parent, Vector3 position, Material hatch, Material body)
+    // 북쪽 벽의 강하정: 어두운 껍데기와 방 쪽(남쪽)의 출입구(소품 키트 문), 위의 붉은 경고등.
+    static Terminal Pod(Transform parent, Vector3 position, Material body)
     {
         var root = new GameObject("Drop Pod");
         root.transform.SetParent(parent, false);
         root.transform.position = position;
         Box(root.transform, "Shell", new Vector3(0f, 1.5f, 0.2f), new Vector3(2.2f, 3f, 1.4f), body, local: true);
-        Box(root.transform, "Hatch", new Vector3(0f, 1.25f, -0.52f), new Vector3(1.2f, 2.2f, 0.06f), hatch, local: true);
-        Box(root.transform, "Warning Light", new Vector3(0f, 3.15f, -0.4f), new Vector3(0.5f, 0.18f, 0.18f), hatch, local: true);
+        Model(root.transform, "Door_DarkMetal", new Vector3(-0.58f, 0.14f, -0.52f), 0f, 0.55f);   // 출입구(1.16×2.2m)
+        // 붉은 경고등: 천장용 등이라 받침(+Y)이 껍데기 쪽(+Z)을 보게 붙여 빛나는 관이 방 쪽에 오게 한다.
+        var lamp = Model(root.transform, "Prop_Light_Small", new Vector3(0f, 2.65f, -0.52f), 0f, 0.6f);
+        lamp.transform.localRotation = Quaternion.LookRotation(Vector3.Cross(Vector3.right, Vector3.forward), Vector3.forward);
         return AddTerminal(root, "강하", new Vector3(0f, 1.2f, -0.8f), new Vector3(2.2f, 2.4f, 0.6f));
     }
 
@@ -150,5 +159,16 @@ public static class ShipBuilder
         material = new Material(shader) { color = color };
         AssetDatabase.CreateAsset(material, path);
         return material;
+    }
+
+    static GameObject Model(Transform parent, string name, Vector3 position, float yaw, float scale)
+    {
+        var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Game/Art/Models/MegaKit/{name}.fbx");
+        if (asset == null) throw new System.InvalidOperationException("모델이 없다: " + name);
+        var model = (GameObject)PrefabUtility.InstantiatePrefab(asset, parent);
+        model.transform.localPosition = position;
+        model.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+        model.transform.localScale = Vector3.one * scale;
+        return model;
     }
 }

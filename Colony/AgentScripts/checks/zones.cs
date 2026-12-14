@@ -79,4 +79,25 @@ foreach (var zoneName in new[] { "Zone01", "Zone02", "Zone03", "Zone04", "Zone05
     }
 }
 lines.Add($"겉모습: 기본 재질 {defaults}, 기본 상자 메시 {rawCubes}, 구역당 조명 최대 {mostLights}(12 이하)");
+// 소품 프리팹(탄약·무기 상자·기록)과 수송선 장면: 기본 재질과 원시 도형(기본 Cube·Capsule·Sphere·Cylinder 메시) 수.
+int propDefaults = 0, propPrimitives = 0;
+var primitiveNames = new HashSet<string> { "Cube", "Capsule", "Sphere", "Cylinder" };
+void CountLook(GameObject root)
+{
+    foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+    {
+        if (renderer is ParticleSystemRenderer) continue;
+        foreach (var material in renderer.sharedMaterials)
+            if (material == null || !AssetDatabase.GetAssetPath(material).StartsWith("Assets/Game/")) propDefaults++;
+        var filter = renderer.GetComponent<MeshFilter>();
+        if (filter != null && filter.sharedMesh != null && primitiveNames.Contains(filter.sharedMesh.name)) propPrimitives++;
+    }
+}
+foreach (var prefabName in new[] { "AmmoPickup", "WeaponCache", "RecordPickup" })
+    CountLook(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Game/Prefabs/{prefabName}.prefab"));
+var shipScene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Game/Scenes/Ship.unity", UnityEditor.SceneManagement.OpenSceneMode.Additive);
+foreach (var root in shipScene.GetRootGameObjects())
+    if (root.name == "Ship Room") CountLook(root);
+UnityEditor.SceneManagement.EditorSceneManager.CloseScene(shipScene, true);
+lines.Add($"소품·수송선: 기본 재질 {propDefaults}, 원시 도형 {propPrimitives}(빛기둥 2개는 남는다)");
 return string.Join("\n", lines);

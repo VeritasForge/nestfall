@@ -243,7 +243,7 @@ public static class DressingBuilder
             {
                 var normal = new Vector3(-side, 0f, 0f);
                 var at = new Vector3(side * room.Half, LampHeight, room.FreeAlongWall(side, room.Depth * t, LampHeight));
-                Model("Prop_Light_Small", lights, at + normal * 0.02f, WallMount(normal, Vector3.forward));
+                Model("Prop_Light_Small", lights, at + normal * 0.035f, LampMount(normal, Vector3.forward));
                 emergency.Add(Lamp(lights, "Emergency Light", at + normal * 0.6f, Quaternion.identity, LightType.Point,
                     new Color(1f, 0.12f, 0.05f), 9f));
             }
@@ -251,7 +251,7 @@ public static class DressingBuilder
             foreach (float t in new[] { 0.25f, 0.75f })
             {
                 var at = new Vector3(sx * room.Half, CeilingHeight, room.Depth * t);
-                Model("Prop_Light_Wide", lights, at - Vector3.up * 0.02f, WallMount(Vector3.down, Vector3.forward));
+                Model("Prop_Light_Wide", lights, at - Vector3.up * 0.035f, LampMount(Vector3.down, Vector3.forward));
                 var spot = Lamp(lights, "Work Light", at - Vector3.up * 0.3f, Quaternion.Euler(90f, 0f, 0f), LightType.Spot,
                     new Color(1f, 0.95f, 0.88f), 14f);
                 spot.spotAngle = 130f;
@@ -370,6 +370,10 @@ public static class DressingBuilder
 
     // 벽(또는 천장)에 붙이는 납작한 모델의 방향: 모델의 위(+Y)가 방 쪽(normal), 긴 축(+X)이 벽을 따라(along).
     static Quaternion WallMount(Vector3 normal, Vector3 along) => Quaternion.LookRotation(Vector3.Cross(along, normal), normal);
+
+    // 등(Prop_Light_*)은 천장용이라 받침판이 위(+Y, y 0~0.03)에 있고 빛나는 관이 아래에 달려 있다.
+    // 그래서 받침의 위가 벽(천장) 쪽을 보게 붙인다(관이 방 쪽). 자리는 벽면에서 받침 두께만큼 앞.
+    static Quaternion LampMount(Vector3 normal, Vector3 along) => WallMount(-normal, along);
 
     static GameObject Model(string name, Transform parent, Vector3 position, Quaternion rotation)
     {

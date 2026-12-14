@@ -39,6 +39,14 @@ public static class AssetImport
     const string ModelsFolder = "Assets/Game/Art/Models";
     const string PropMaterials = "Assets/Game/Art/Materials/Props";
 
+    // 모델마다 다르게 잇는 재질: 비상등 갓은 빨강, 탄약 가방 손잡이는 노랑(줍는 것), 기록 받침의 빛 그림은 하늘색(기록 표시와 같은 색).
+    static readonly Dictionary<string, Dictionary<string, string>> ModelOverrides = new Dictionary<string, Dictionary<string, string>>
+    {
+        { "Prop_Light_Small", new Dictionary<string, string> { { "M_Light", "LampRed" } } },
+        { "Prop_Clamp", new Dictionary<string, string> { { "MI_Trim_02_Rails", "AmmoGlow" } } },
+        { "Prop_ItemHolder", new Dictionary<string, string> { { "MI_Decal_Red", "Holo" } } },
+    };
+
     public static string ConfigureModels()
     {
         var materials = PropMaterialSet();
@@ -52,14 +60,16 @@ public static class AssetImport
             importer.importLights = false;
             importer.importBlendShapes = false;
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
-            bool emergencyLamp = Path.GetFileNameWithoutExtension(path) == "Prop_Light_Small";
-            foreach (var source in new[]
+            var remaps = new Dictionary<string, string>
             {
-                ("MI_Trim_01", "Trim01"), ("MI_Trim_02", "Trim02"), ("MI_Trim_03_Cables", "Cables"), ("M_Black", "Black"),
-                ("M_Decal_Screen", "Screen"), ("M_LightFade_Red", "LampRed"), ("M_Light", emergencyLamp ? "LampRed" : "Lamp"),
-                ("modular_industrial_pipes_01_group01", "Pipe01"), ("modular_industrial_pipes_01_group02", "Pipe02"),
-            })
-                importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), source.Item1), materials[source.Item2]);
+                { "MI_Trim_01", "Trim01" }, { "MI_Trim_02", "Trim02" }, { "MI_Trim_03_Cables", "Cables" }, { "M_Black", "Black" },
+                { "M_Decal_Screen", "Screen" }, { "M_LightFade_Red", "LampRed" }, { "M_Light", "Lamp" },
+                { "modular_industrial_pipes_01_group01", "Pipe01" }, { "modular_industrial_pipes_01_group02", "Pipe02" },
+            };
+            if (ModelOverrides.TryGetValue(Path.GetFileNameWithoutExtension(path), out var overrides))
+                foreach (var pair in overrides) remaps[pair.Key] = pair.Value;
+            foreach (var pair in remaps)
+                importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), pair.Key), materials[pair.Value]);
             importer.SaveAndReimport();
             count++;
         }
@@ -80,6 +90,8 @@ public static class AssetImport
             { "Screen", Lit("Screen", null, null, new Color(0.02f, 0.05f, 0.05f), 0f, 0.8f, new Color(0.1f, 0.8f, 0.7f) * 1.5f) },
             { "LampRed", Lit("LampRed", null, null, new Color(0.3f, 0.02f, 0.02f), 0f, 0.6f, new Color(1f, 0.1f, 0.05f) * 3f) },
             { "Lamp", Lit("Lamp", null, null, new Color(0.9f, 0.9f, 0.85f), 0f, 0.6f, new Color(1f, 0.95f, 0.85f) * 3f) },
+            { "AmmoGlow", Lit("AmmoGlow", null, null, new Color(0.6f, 0.45f, 0.05f), 0.2f, 0.5f, new Color(1f, 0.8f, 0.15f) * 1.6f) },
+            { "Holo", Lit("Holo", null, null, new Color(0.05f, 0.15f, 0.2f), 0f, 0.7f, new Color(0.4f, 0.85f, 1f) * 2f) },
             { "Pipe01", Lit("Pipe01", pipes + "group01_diff_1k.png", pipes + "group01_nor_gl_1k.png", Color.white, 0.45f, 0.4f, Color.black) },
             { "Pipe02", Lit("Pipe02", pipes + "group02_diff_1k.png", pipes + "group02_nor_gl_1k.png", Color.white, 0.45f, 0.4f, Color.black) },
         };
