@@ -71,6 +71,7 @@ namespace Colony.Game.Tests
             _shotgun.displayName = "산탄총";
             var cacheTemplate = WeaponCacheTests.MakeCache(_root.transform, new Vector3(900f, 0f, -900f));
             cacheTemplate.gameObject.SetActive(false);
+            var recordTemplate = MakeRecordTemplate(_root.transform);
 
             var holder = new GameObject("Run");
             holder.SetActive(false);
@@ -82,6 +83,7 @@ namespace Colony.Game.Tests
             TestRig.SetField(_director, "supplies", _supplies);
             TestRig.SetField(_director, "shotgun", _shotgun);
             TestRig.SetField(_director, "cachePrefab", cacheTemplate);
+            TestRig.SetField(_director, "recordPrefab", recordTemplate);
             TestRig.SetField(_director, "shapes", shapes);
             TestRig.SetField(_director, "encounterTuning", _tuning);
             TestRig.SetField(_director, "roster", _roster);
@@ -565,6 +567,66 @@ namespace Colony.Game.Tests
             Assert.AreEqual(after, _supplies.OptionTitle(0));        // 판마다 한 번
             _supplies.Choose(0);
             Assert.IsTrue(_director.CurrentZone.ExitDoor.IsOpen);
+        }
+
+        // ── 3단계: 기록 조각 ──
+
+        static RecordPickup MakeRecordTemplate(Transform parent)
+        {
+            var record = new GameObject("Record Template");
+            record.transform.SetParent(parent);
+            record.transform.position = new Vector3(-900f, 0f, 900f);
+            var box = record.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = new Vector3(1.6f, 2f, 1.6f);
+            box.center = new Vector3(0f, 1f, 0f);
+            record.AddComponent<Rigidbody>().isKinematic = true;
+            var pickup = record.AddComponent<RecordPickup>();
+            record.SetActive(false);
+            return pickup;
+        }
+
+        // 3구역짜리 판에서 첫 구역에 기록이 놓이는 시드.
+        static int SeedWithRecordAtFirstZone()
+        {
+            for (int seed = 1; seed <= 1000; seed++)
+            {
+                var depths = RunPlan.Create(seed, 3, Zones).RecordDepths(2);
+                if (depths.Count > 0 && depths[0] == 1) return seed;
+            }
+            Assert.Fail("첫 구역에 기록이 놓이는 시드가 없다");
+            return 0;
+        }
+
+        [UnityTest]
+        public IEnumerator Records_are_placed_picked_and_saved_when_the_run_ends()
+        {
+            _director.Begin(SeedWithRecordAtFirstZone());
+            yield return null;
+            var pickups = _director.CurrentZone.GetComponentsInChildren<RecordPickup>();
+            Assert.AreEqual(1, pickups.Length);
+            Assert.AreEqual(1, pickups[0].RecordId);                  // 얕은 깊이에 번호가 앞선 기록
+            yield return null;
+            Assert.AreEqual(1, _hud.RecordMarkerCount);
+            MovePlayer(pickups[0].transform.position + Vector3.up * 0.1f);
+            yield return new WaitForSeconds(0.2f);
+            Assert.IsTrue(pickups[0] == null);
+            Assert.AreEqual("기록 발견: " + Story.Records[0].Title, _hud.NoticeText);
+            Assert.AreEqual(0, _hud.RecordMarkerCount);
+            Assert.AreEqual(0, _director.Progress.FoundRecords.Count);   // 판 도중에는 진행에 더하지 않는다
+            _player.Body.ApplyDamage(100000);
+            yield return null;
+            CollectionAssert.AreEqual(new[] { 1 }, _director.Result.Records);
+            CollectionAssert.Contains(_director.Progress.FoundRecords, 1);
+        }
+
+        [UnityTest]
+        public IEnumerator No_records_once_all_are_found()
+        {
+            var all = Progress.FromData(new ProgressData { foundRecords = new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 } });
+            _director.Begin(SeedWithRecordAtFirstZone(), all);
+            yield return null;
+            Assert.AreEqual(0, _director.CurrentZone.GetComponentsInChildren<RecordPickup>().Length);
         }
     }
 }

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Colony.Core
 {
-    // 한 판의 계획: 구역 모양의 순서와 무기 상자가 놓일 구역. 같은 시드면 같은 판이 나온다.
+    // 한 판의 계획: 구역 모양의 순서, 무기 상자와 기록 조각이 놓일 구역. 같은 시드면 같은 판이 나온다.
     public sealed class RunPlan
     {
         public int Seed { get; }
@@ -46,6 +46,25 @@ namespace Colony.Core
         {
             if (spotCount <= 0) return -1;
             return new Random(unchecked(Seed * 397 + depth)).Next(spotCount);
+        }
+
+        // 기록 조각을 놓을 깊이 count곳: 무기 상자가 없는 깊이 중 서로 다른 곳을 시드로 고르고 오름차순으로 준다.
+        // 놓을 수 있는 깊이가 모자라면 있는 만큼만.
+        public IReadOnlyList<int> RecordDepths(int count)
+        {
+            var candidates = new List<int>();
+            for (int depth = 1; depth <= ZoneOrder.Count; depth++)
+                if (depth != ShotgunDepth && depth != LauncherDepth) candidates.Add(depth);
+            var random = new Random(unchecked(Seed * 7919 + 13));
+            var picked = new List<int>(count);
+            while (picked.Count < count && candidates.Count > 0)
+            {
+                int index = random.Next(candidates.Count);
+                picked.Add(candidates[index]);
+                candidates.RemoveAt(index);
+            }
+            picked.Sort();
+            return picked;
         }
 
         static void Swap(int[] items, int a, int b)

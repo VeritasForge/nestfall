@@ -101,5 +101,22 @@ namespace Colony.Game.Tests
             yield return null;
             Assert.AreEqual(0, _hud.RadarDotCount);
         }
+
+        [UnityTest]
+        public IEnumerator Records_show_as_their_own_markers()
+        {
+            var record = new GameObject("Record");
+            record.transform.SetParent(_root.transform);
+            record.transform.position = _player.transform.position + Vector3.forward * 10f;
+            _hud.SetRecordMarkers(new[] { record.transform });
+            yield return null;
+            Assert.AreEqual(1, _hud.RecordMarkerCount);
+            Assert.AreEqual(0, _hud.RadarMarkerCount);                 // 무기 상자 점과 따로 센다
+            Assert.Greater(_hud.RecordMarker(0).y, 0.3f);              // 앞쪽
+            Object.Destroy(record);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(0, _hud.RecordMarkerCount);                // 주운 기록은 지운다
+        }
     }
 }

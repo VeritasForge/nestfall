@@ -43,6 +43,9 @@ public static class ArenaBuilder
     const string AmmoPickupPrefabPath = "Assets/Game/Prefabs/AmmoPickup.prefab";
     const string AmmoPickupMaterialPath = "Assets/Game/Materials/AmmoPickup.mat";
     const string WeaponCachePrefabPath = "Assets/Game/Prefabs/WeaponCache.prefab";
+    const string RecordPickupPrefabPath = "Assets/Game/Prefabs/RecordPickup.prefab";
+    const string RecordPadMaterialPath = "Assets/Game/Materials/RecordPad.mat";
+    const string RecordBeamMaterialPath = "Assets/Game/Materials/RecordBeam.mat";
     const string MarineMaterialPath = "Assets/Game/Materials/Marine.mat";
     const string WeaponCrateMaterialPath = "Assets/Game/Materials/WeaponCrate.mat";
     const string BeamMaterialPath = "Assets/Game/Materials/Beam.mat";
@@ -372,6 +375,32 @@ public static class ArenaBuilder
         return "WeaponCache prefab: " + WeaponCachePrefabPath;
     }
 
+    // 기록 조각: 바닥에 놓인 얇은 자료판과 위로 솟은 하늘색 빛기둥(무기 상자의 노란 기둥과 구별). 닿으면 줍는다.
+    public static string BuildRecordPickupPrefab()
+    {
+        var root = new GameObject("RecordPickup");
+        var trigger = root.AddComponent<BoxCollider>();
+        trigger.isTrigger = true;
+        trigger.size = new Vector3(1.6f, 2f, 1.6f);
+        trigger.center = new Vector3(0f, 1f, 0f);
+        root.AddComponent<Rigidbody>().isKinematic = true;
+        root.AddComponent<RecordPickup>();
+
+        CachePart(root.transform, "Pad", PrimitiveType.Cube, new Vector3(0f, 0.04f, 0f), new Vector3(0f, 25f, 0f),
+            new Vector3(0.6f, 0.05f, 0.4f), ColoredMaterial(RecordPadMaterialPath, new Color(0.18f, 0.2f, 0.22f)));
+        CachePart(root.transform, "Screen", PrimitiveType.Cube, new Vector3(0f, 0.075f, 0f), new Vector3(0f, 25f, 0f),
+            new Vector3(0.45f, 0.01f, 0.28f), UnlitMaterial(RecordBeamMaterialPath, new Color(0.4f, 0.85f, 1f)));
+        var beam = CachePart(root.transform, "Beam", PrimitiveType.Cylinder, new Vector3(0f, 4f, 0f), Vector3.zero,
+            new Vector3(0.3f, 4f, 0.3f), UnlitMaterial(RecordBeamMaterialPath, new Color(0.4f, 0.85f, 1f)));
+        beam.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+        EnsureFolder("Assets/Game/Prefabs");
+        PrefabUtility.SaveAsPrefabAsset(root, RecordPickupPrefabPath);
+        Object.DestroyImmediate(root);
+        AssetDatabase.SaveAssets();
+        return "RecordPickup prefab: " + RecordPickupPrefabPath;
+    }
+
     static GameObject CachePart(Transform parent, string name, PrimitiveType shape, Vector3 position, Vector3 euler,
         Vector3 scale, Material material)
     {
@@ -462,6 +491,7 @@ public static class ArenaBuilder
         BuildBrutePrefab();
         BuildAmmoPickupPrefab();
         BuildWeaponCachePrefab();
+        BuildRecordPickupPrefab();
         return BuildEncounterAssets();
     }
 

@@ -19,6 +19,7 @@ namespace Colony.Game.Tests
         ShipDirector _ship;
         MessageScreen _message;
         ArmoryScreen _armory;
+        RecordsScreen _records;
         ShipHud _hud;
         int _launches;
 
@@ -43,6 +44,8 @@ namespace Colony.Game.Tests
             _message.transform.SetParent(_root.transform);
             _armory = new GameObject("Armory").AddComponent<ArmoryScreen>();
             _armory.transform.SetParent(_root.transform);
+            _records = new GameObject("Records").AddComponent<RecordsScreen>();
+            _records.transform.SetParent(_root.transform);
 
             var holder = new GameObject("Ship");
             holder.SetActive(false);
@@ -56,6 +59,7 @@ namespace Colony.Game.Tests
             TestRig.SetField(_ship, "hud", _hud);
             TestRig.SetField(_ship, "message", _message);
             TestRig.SetField(_ship, "armory", _armory);
+            TestRig.SetField(_ship, "records", _records);
             TestRig.SetField(_ship, "autoStart", false);
             holder.SetActive(true);
             _launches = 0;
@@ -182,21 +186,21 @@ namespace Colony.Game.Tests
             Place(new Vector3(-2f, 0.05f, 2f), -90f);
             yield return null;
             yield return Tap(_keyboard.eKey);
-            Assert.IsTrue(_message.IsOpen);                          // 기록 단말기가 화면을 연다
+            Assert.IsTrue(_records.IsOpen);                          // 기록 단말기가 기록 화면을 연다
             Assert.IsTrue(_ship.ScreenOpen);
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Tap(_keyboard.eKey);
-            Assert.IsFalse(_message.IsOpen);                         // E로 닫힘
+            Assert.IsFalse(_records.IsOpen);                         // E로 닫힘
             yield return null;
             yield return null;
-            Assert.IsFalse(_message.IsOpen);                         // 같은 E로 다시 열리지 않는다
+            Assert.IsFalse(_records.IsOpen);                         // 같은 E로 다시 열리지 않는다
             Assert.IsTrue(_player.ControlEnabled);
 
             yield return Tap(_keyboard.eKey);
-            Assert.IsTrue(_message.IsOpen);
+            Assert.IsTrue(_records.IsOpen);
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Tap(_keyboard.escapeKey);
-            Assert.IsFalse(_message.IsOpen);                         // Esc로도 닫힘
+            Assert.IsFalse(_records.IsOpen);                         // Esc로도 닫힘
         }
 
         [UnityTest]

@@ -52,6 +52,8 @@ namespace Colony.Game
         const float RadarMarkerSize = 18f;                 // 무기 상자 같은 표시는 적 점보다 크고 노랗다
         static readonly Color RadarMarkerColor = new Color(1f, 0.88f, 0.25f);
         static readonly Color RadarFarMarkerColor = new Color(1f, 0.88f, 0.25f, 0.5f);
+        static readonly Color RecordMarkerColor = new Color(0.4f, 0.85f, 1f);          // 기록 조각은 하늘색
+        static readonly Color RecordFarMarkerColor = new Color(0.4f, 0.85f, 1f, 0.5f);
 
         Player _player;
         ZoneEncounter _encounter;
@@ -91,6 +93,9 @@ namespace Colony.Game
         readonly List<Image> _markerDots = new List<Image>();
         readonly List<Vector2> _markerPoints = new List<Vector2>();
         IReadOnlyList<Transform> _markers = new Transform[0];
+        readonly List<Image> _recordDots = new List<Image>();
+        readonly List<Vector2> _recordPoints = new List<Vector2>();
+        IReadOnlyList<Transform> _recordMarkers = new Transform[0];
         Sprite _dotSprite;
         GameObject _noticePlate;
         TMP_Text _notice;
@@ -126,6 +131,8 @@ namespace Colony.Game
         public bool SamplesVisible => _samplesPlate.activeSelf;
         public string SamplesText => _samples.text;
         public int RadarMarkerCount => _markerPoints.Count;
+        public int RecordMarkerCount => _recordPoints.Count;
+        public Vector2 RecordMarker(int index) => _recordPoints[index];   // 레이더 반경을 1로 잰 위치
         public Vector2 RadarMarker(int index) => _markerPoints[index];   // 레이더 반경을 1로 잰 위치
         public int RadarDotCount => _radarPoints.Count;
         public Vector2 RadarDot(int index) => _radarPoints[index];   // 레이더 반경을 1로 잰 위치
@@ -191,6 +198,15 @@ namespace Colony.Game
                     RadarMarkerSize, RadarMarkerColor, RadarFarMarkerColor);
             }
             HideUnused(_markerDots, _markerPoints.Count);
+
+            _recordPoints.Clear();
+            for (int i = 0; i < _recordMarkers.Count; i++)
+            {
+                if (_recordMarkers[i] == null) continue;    // 주운 기록은 건너뛴다
+                ShowRadarDot(_recordDots, _recordPoints, _recordMarkers[i].position - origin, yaw,
+                    RadarMarkerSize, RecordMarkerColor, RecordFarMarkerColor);
+            }
+            HideUnused(_recordDots, _recordPoints.Count);
         }
 
         // 점 하나를 레이더에 놓는다. 반경 밖이면 가장자리에 흐리게 붙인다.
@@ -224,6 +240,12 @@ namespace Colony.Game
         public void SetMarkers(IReadOnlyList<Transform> markers)
         {
             _markers = markers ?? new Transform[0];
+        }
+
+        // 레이더에 하늘색 점으로 보일 기록 조각. 사라진 것은 저절로 빠진다.
+        public void SetRecordMarkers(IReadOnlyList<Transform> markers)
+        {
+            _recordMarkers = markers ?? new Transform[0];
         }
 
         // 지금 구역의 전투. 웨이브 표시와 레이더 점이 이 전투의 적을 따른다. null이면 둘 다 비운다.

@@ -11,6 +11,7 @@ namespace Colony.Game
     //   → 하나 고르면 강화를 적용하고 출구를 엶 → 다음 구역에 들어오면 뒤 문을 잠그고 앞 구역을 없앰
     //   → 마지막 구역을 정리하면 카드 없이 결과를 보이고, 클릭하면 새 판.
     // 판마다 정해진 구역(산탄총 2~4, 유탄 발사기 5~7)에 쓰러진 대원과 무기 상자를 놓는다(이미 가진 무기면 놓지 않는다).
+    // 무기 상자가 없는 두 구역에는 아직 못 찾은 기록 조각을 번호 순서대로 놓는다(얕은 구역에 앞 번호). 주운 기록은 판이 끝날 때 저장된다.
     // 화면에는 지금 구역과 다음 구역만 있다. 구역은 이 오브젝트 아래에 만들어 판과 함께 사라진다.
     // 전사하면 GameLoop가 장면을 다시 불러오고, 새 판은 새 시드(시계)로 시작한다.
     // 판을 시작할 때 장비 해금을 따른다: 체력·대시, 들고 시작하는 무기(그 무기의 상자는 나오지 않음), 첫 구역 전 보급품(선발 보급),
@@ -20,6 +21,8 @@ namespace Colony.Game
     {
         const float RemovePreviousAfterSeconds = 0.5f;   // 뒤 문(0.4초)이 다 닫힌 뒤 앞 구역을 없앤다
         const float NewRunClickDelaySeconds = 1f;        // 결과가 뜨자마자 누른 클릭(쏘던 손가락)은 무시한다
+        const int MaxRecordsPerRun = 2;
+        const string RecordFoundFormat = "기록 발견: {0}";
 
         [SerializeField] Player player;
         [SerializeField] Hud hud;
@@ -28,6 +31,7 @@ namespace Colony.Game
         [SerializeField] WeaponTuning shotgun;
         [SerializeField] WeaponTuning launcher;
         [SerializeField] WeaponCache cachePrefab;
+        [SerializeField] RecordPickup recordPrefab;
         [SerializeField] ZoneLayout[] shapes;            // 구역 모양 프리팹들
         [SerializeField] EncounterTuning encounterTuning;
         [SerializeField] EnemyRoster roster;
@@ -44,6 +48,10 @@ namespace Colony.Game
         float _completedAt;
         int _rerollsLeft;
         IReadOnlyList<UpgradeDef> _offered;
+        IReadOnlyList<int> _recordIds = Array.Empty<int>();      // 이번 판에 놓을 기록(번호 오름차순)
+        IReadOnlyList<int> _recordDepths = Array.Empty<int>();   // 그 기록을 놓을 깊이(오름차순, 같은 순서로 짝)
+        readonly List<int> _foundThisRun = new List<int>();
+        readonly List<Transform> _recordMarkers = new List<Transform>();
         Action _afterSupply;
 
         public RunPlan Plan { get; private set; }
@@ -91,6 +99,10 @@ namespace Colony.Game
             if (hud != null) hud.SetSamples(0);
             Plan = RunPlan.Create(seed, shapes.Length, zonesPerRun);
             _deck = new UpgradeDeck(UpgradeCatalog.Available, unchecked(seed * 31 + 7));   // 구역 순서와 다른 흐름
+            _recordIds = RecordPicker.Pick(progress.FoundRecords, Story.RecordCount, MaxRecordsPerRun);
+            _recordDepths = Plan.RecordDepths(_recordIds.Count);
+            _foundThisRun.Clear();
+            _recordMarkers.Clear();
             Depth = 1;
             Elapsed = 0f;
             IsComplete = false;
@@ -100,7 +112,11 @@ namespace Colony.Game
             player.Body.Died += OnPlayerDied;
             var loadout = progress.Loadout;
             ApplyLoadout(loadout);
-            if (hud != null) hud.SetMarkers(_markers);
+            if (hud != null)
+            {
+                hud.SetMarkers(_markers);
+                hud.SetRecordMarkers(_recordMarkers);
+            }
             CurrentZone = Spawn(1, Vector3.zero);
             CurrentZone.EntryDoor.Close();               // 첫 구역의 입구 밖은 허공이다
             PlacePlayer(CurrentZone.PlayerStart);
@@ -141,6 +157,7 @@ namespace Colony.Game
             var zone = Instantiate(ShapeAt(depth), position, Quaternion.identity, transform);
             zone.gameObject.SetActive(true);
             PlaceCache(zone, depth);
+            PlaceRecord(zone, depth);
             return zone;
         }
 
@@ -157,6 +174,30 @@ namespace Colony.Game
             cache.Init(weapon, player.Weapon);
             cache.Taken += taken => OnCacheTaken(cache.transform, taken);
             _markers.Add(cache.transform);
+        }
+
+        // 이 깊이가 기록 구역이면 구역의 무기 자리 중 계획이 고른 곳에 기록을 놓는다(기록 구역에는 무기 상자가 없다).
+        void PlaceRecord(ZoneLayout zone, int depth)
+        {
+            int slot = -1;
+            for (int i = 0; i < _recordDepths.Count; i++)
+                if (_recordDepths[i] == depth) slot = i;
+            if (slot < 0 || recordPrefab == null) return;
+            int pick = Plan.WeaponSpotPick(depth, zone.WeaponSpots.Length);
+            if (pick < 0) return;
+            Transform spot = zone.WeaponSpots[pick];
+            var record = Instantiate(recordPrefab, spot.position, spot.rotation, zone.transform);
+            record.gameObject.SetActive(true);
+            record.Init(_recordIds[slot], player);
+            record.Taken += id => OnRecordTaken(record.transform, id);
+            _recordMarkers.Add(record.transform);
+        }
+
+        void OnRecordTaken(Transform record, int id)
+        {
+            _recordMarkers.Remove(record);
+            _foundThisRun.Add(id);
+            if (hud != null) hud.ShowNotice(string.Format(RecordFoundFormat, Story.Get(id).Title));
         }
 
         bool Owns(WeaponTuning weapon)
@@ -205,6 +246,7 @@ namespace Colony.Game
                 Depth++;
                 Destroy(previous.gameObject, RemovePreviousAfterSeconds);
                 _markers.RemoveAll(marker => marker == null || marker.IsChildOf(previous.transform));   // 두고 온 상자
+                _recordMarkers.RemoveAll(marker => marker == null || marker.IsChildOf(previous.transform));
             }
             zone.EntryDoor.Close();
             zone.Encounter.ZoneCleared += OnZoneCleared;
@@ -273,7 +315,7 @@ namespace Colony.Game
             Result = new RunResult
             {
                 Samples = Samples,
-                Records = Array.Empty<int>(),
+                Records = _foundThisRun.ToArray(),
                 Won = won,
                 Seconds = Elapsed,
                 Depth = Depth,

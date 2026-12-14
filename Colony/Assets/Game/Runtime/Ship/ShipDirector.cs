@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Colony.Game
 {
     // 수송선의 흐름: 진행을 읽고, 처음이면 출동 안내를, 판에서 돌아왔으면 깨어남 글(대원 N호, 지난 판 결과)을 보인다.
-    // 단말기를 바라보면 안내가 뜨고 E로 쓴다: 기록 단말기, 장비 단말기(시료로 해금, 바로 저장), 강하정(판 시작).
+    // 단말기를 바라보면 안내가 뜨고 E로 쓴다: 기록 단말기(찾은 기록 읽기), 장비 단말기(시료로 해금, 바로 저장), 강하정(판 시작).
     // 화면이 열린 동안은 조작과 단말기 쓰기를 끄고, 닫힌 다음 프레임에 다시 켠다(닫은 E로 다시 열리지 않게).
     // 수송선에서는 총을 쓰지 않는다.
     public sealed class ShipDirector : MonoBehaviour
@@ -26,6 +26,7 @@ namespace Colony.Game
         [SerializeField] ShipHud hud;
         [SerializeField] MessageScreen message;
         [SerializeField] ArmoryScreen armory;
+        [SerializeField] RecordsScreen records;
         [SerializeField] bool autoStart = true;           // 검사에서는 끄고 Begin을 직접 부른다
 
         int _closedFrame = -1;
@@ -51,7 +52,7 @@ namespace Colony.Game
             player.SetArmed(false);
             interactor.Init(player.GetComponentInChildren<Camera>().transform);
             hud.SetSamples(progress.Samples);
-            recordsTerminal.Used += () => OpenMessage("기록 단말기", "준비 중입니다.");
+            recordsTerminal.Used += OpenRecords;
             armoryTerminal.Used += OpenArmory;
             podTerminal.Used += Launch;
 
@@ -87,6 +88,12 @@ namespace Colony.Game
             int records = last.Records?.Count ?? 0;
             if (records > 0) lines.Add(string.Format(RecordsFormat, records));
             return string.Join("\n", lines);
+        }
+
+        void OpenRecords()
+        {
+            OpenScreen();
+            records.Show(Progress.FoundRecords, CloseScreen);
         }
 
         void OpenArmory()

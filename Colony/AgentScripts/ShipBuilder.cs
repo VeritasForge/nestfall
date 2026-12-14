@@ -1,5 +1,5 @@
 // 수송선 장면(Ship.unity)을 조립한다: 12×12m 방(천장 4m), 단말기 셋(서쪽 기록, 동쪽 장비, 북쪽 강하정), 플레이어,
-// 수송선 흐름(ShipDirector)과 화면(ShipHud, MessageScreen, ArmoryScreen). 빌드 장면 목록을 [Ship, Run]으로 정한다(게임이 수송선으로 켜진다).
+// 수송선 흐름(ShipDirector)과 화면(ShipHud, MessageScreen, ArmoryScreen, RecordsScreen). 빌드 장면 목록을 [Ship, Run]으로 정한다(게임이 수송선으로 켜진다).
 // 실행: unity command script run --file AgentScripts/ShipBuilder.cs --entry ShipBuilder.BuildShipScene --project-path <프로젝트>
 // 먼저 ArenaBuilder.BuildPlayer와 RunBuilder.BuildRunScene을 실행해 두어야 한다. 만든 뒤 이 장면이 에디터에 열려 있다.
 using Colony.Game;
@@ -55,6 +55,7 @@ public static class ShipBuilder
         var hud = new GameObject("ShipHud").AddComponent<ShipHud>();
         var message = new GameObject("Message").AddComponent<MessageScreen>();
         var armoryScreen = new GameObject("Armory").AddComponent<ArmoryScreen>();
+        var recordsScreen = new GameObject("Records").AddComponent<RecordsScreen>();
         var director = new GameObject("Ship").AddComponent<ShipDirector>();
         var so = new SerializedObject(director);
         so.FindProperty("player").objectReferenceValue = player;
@@ -65,6 +66,7 @@ public static class ShipBuilder
         so.FindProperty("hud").objectReferenceValue = hud;
         so.FindProperty("message").objectReferenceValue = message;
         so.FindProperty("armory").objectReferenceValue = armoryScreen;
+        so.FindProperty("records").objectReferenceValue = recordsScreen;
         so.ApplyModifiedPropertiesWithoutUndo();
 
         EditorSceneManager.SaveScene(scene, ScenePath);

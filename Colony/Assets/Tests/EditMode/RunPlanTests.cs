@@ -79,5 +79,25 @@ namespace Colony.Core.Tests
             Assert.AreEqual(2, picks.Count);                   // 두 자리 모두 쓰인다
             Assert.AreEqual(-1, plan.WeaponSpotPick(3, 0));    // 자리가 없으면 놓지 않는다
         }
+
+        [Test]
+        public void Record_depths_avoid_weapon_depths()
+        {
+            for (int seed = 1; seed <= 100; seed++)
+            {
+                var plan = RunPlan.Create(seed, 12);
+                var depths = plan.RecordDepths(2);
+                Assert.AreEqual(2, depths.Count);
+                Assert.Less(depths[0], depths[1]);                       // 서로 다르고 오름차순
+                foreach (int depth in depths)
+                {
+                    Assert.That(depth, Is.InRange(1, 9));
+                    Assert.AreNotEqual(plan.ShotgunDepth, depth);
+                    Assert.AreNotEqual(plan.LauncherDepth, depth);
+                }
+                CollectionAssert.AreEqual(depths, RunPlan.Create(seed, 12).RecordDepths(2));
+            }
+            Assert.AreEqual(0, RunPlan.Create(1, 12).RecordDepths(0).Count);
+        }
     }
 }
