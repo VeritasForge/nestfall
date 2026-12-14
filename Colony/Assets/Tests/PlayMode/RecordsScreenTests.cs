@@ -45,6 +45,7 @@ namespace Colony.Game.Tests
             yield return null;
             Assert.AreEqual("01 ???", _screen.RowText(0));
             Assert.AreEqual("", _screen.BodyText);
+            StringAssert.Contains("하늘색 빛기둥", _screen.TitleText);     // 어떻게 찾는지 알려 준다
         }
     }
 }

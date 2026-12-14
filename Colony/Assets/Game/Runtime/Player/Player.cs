@@ -35,8 +35,8 @@ namespace Colony.Game
         public bool ControlEnabled => _controlEnabled;
         public FeelTuning Feel => feel;
         public PlayerStats Stats { get; private set; }
-        public bool Invulnerable { get; set; }
-        public bool Armed => _armed;   // 켜져 있으면 피해를 받지 않는다(판을 끝낸 뒤)
+        public bool Invulnerable { get; set; }   // 켜져 있으면 피해를 받지 않는다(보스를 쓰러뜨린 뒤)
+        public bool Armed => _armed;             // 총을 쓰는지(수송선에서는 꺼짐)
 
         void Awake()
         {

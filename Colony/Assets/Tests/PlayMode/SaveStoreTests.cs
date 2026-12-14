@@ -95,5 +95,48 @@ namespace Colony.Game.Tests
             SaveStore.ResetOnPlay();
             Assert.AreEqual(Path.Combine(Application.persistentDataPath, SaveStore.FileName), SaveStore.Default.Path);
         }
+
+        static void Chmod(string mode, string path)
+        {
+            using (var process = System.Diagnostics.Process.Start("/bin/chmod", mode + " \"" + path + "\"")) process.WaitForExit();
+        }
+
+        [Test]
+        public void Unreadable_file_is_left_alone_and_not_overwritten()
+        {
+            new SaveStore(_path).Save(Sample());
+            string before = File.ReadAllText(_path);
+            Chmod("000", _path);                                          // 백업 프로그램이 잠깐 잠근 것처럼 읽을 수 없게
+            try
+            {
+                var store = new SaveStore(_path);
+                Assert.AreEqual(0, store.Load().Samples);
+                Assert.AreEqual(0, Directory.GetFiles(_folder, "progress.broken-*.json").Length);   // 깨진 파일로 치우지 않는다
+                store.Save(Progress.FromData(new ProgressData { samples = 1 }));                   // 읽지 못한 파일을 덮어쓰지 않는다
+            }
+            finally
+            {
+                Chmod("644", _path);
+            }
+            Assert.AreEqual(before, File.ReadAllText(_path));
+        }
+
+        [Test]
+        public void Broken_file_that_cannot_be_moved_is_left_alone()
+        {
+            File.WriteAllText(_path, "{깨짐");
+            Chmod("555", _folder);                                        // 폴더에 쓸 수 없어 이름을 바꿀 수 없다
+            try
+            {
+                var store = new SaveStore(_path);
+                Assert.AreEqual(0, store.Load().Samples);                 // 예외 없이 처음 상태
+                Assert.DoesNotThrow(() => store.Save(Progress.FromData(new ProgressData { samples = 1 })));
+            }
+            finally
+            {
+                Chmod("755", _folder);
+            }
+            Assert.AreEqual("{깨짐", File.ReadAllText(_path));
+        }
     }
 }

@@ -14,7 +14,7 @@ namespace Colony.Game
     // 판마다 정해진 구역(산탄총 2~4, 유탄 발사기 5~7)에 쓰러진 대원과 무기 상자를 놓는다(이미 가진 무기면 놓지 않는다).
     // 무기 상자가 없는 두 구역에는 아직 못 찾은 기록 조각을 번호 순서대로 놓는다(얕은 구역에 앞 번호). 주운 기록은 판이 끝날 때 저장된다.
     // 화면에는 지금 구역과 다음 구역만 있다. 구역은 이 오브젝트 아래에 만들어 판과 함께 사라진다.
-    // 전사하면 GameLoop가 장면을 다시 불러오고, 새 판은 새 시드(시계)로 시작한다.
+    // 전사하면 GameLoop가 수송선으로 돌아가고, 다음 판은 새 시드(시계)로 시작한다.
     // 판을 시작할 때 장비 해금을 따른다: 체력·대시, 들고 시작하는 무기(그 무기의 상자는 나오지 않음), 첫 구역 전 보급품(선발 보급),
     // 보급품 다시 뽑기 횟수(재보급 요청).
     // 적을 처치하고 구역을 정리하면 시료가 모이고, 판이 끝나면(전사, 승리) 결과를 진행에 더해 저장한다(판 도중에는 저장하지 않는다).
@@ -252,6 +252,7 @@ namespace Colony.Game
         {
             InBossFight = true;
             var fight = zone.GetComponent<BossFight>();
+            fight.Defeated += () => player.Invulnerable = true;   // 쓰러뜨린 그 순간부터: 이미 날아오던 점액이 이긴 판을 패배로 바꾸지 않게
             fight.Begin(zone.Encounter, player.Body, player.Weapon, player.Stats);
             if (hud != null) hud.ShowBoss(BossName, fight.Boss.GetComponent<Damageable>().Health);
         }

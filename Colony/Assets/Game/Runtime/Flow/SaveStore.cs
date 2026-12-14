@@ -7,13 +7,16 @@ namespace Colony.Game
 {
     // 진행을 이 컴퓨터의 파일 하나(JSON)에 읽고 쓴다.
     // 쓸 때는 임시 파일에 다 쓴 뒤 바꿔 넣어, 저장 도중에 꺼져도 옛 파일이 남는다.
-    // 파일이 없으면 처음 상태, 읽을 수 없으면 처음 상태로 시작하고 깨진 파일은 이름을 바꿔 남긴다.
+    // 파일이 없으면 처음 상태. 내용이 깨졌으면 처음 상태로 시작하고 깨진 파일은 이름을 바꿔 남긴다.
+    // 파일을 열 수 없으면(잠김, 권한) 또는 깨진 파일의 이름을 바꿀 수 없으면, 처음 상태로 시작하되 그 파일은 그대로 두고
+    // 이번에는 저장하지 않는다(덮어써서 진행을 잃지 않게).
     public sealed class SaveStore
     {
         public const string FileName = "progress.json";
         const string TempSuffix = ".tmp";
 
         static SaveStore _default;
+        bool _locked;   // 읽지 못한 파일이 그 자리에 있어 덮어쓰지 않는다
 
         public SaveStore(string path)
         {
@@ -39,23 +42,40 @@ namespace Colony.Game
 
         public Progress Load()
         {
+            _locked = false;
             if (!File.Exists(Path)) return new Progress();
+            string text;
+            try
+            {
+                text = File.ReadAllText(Path);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                _locked = true;
+                Debug.LogWarning("저장 파일을 열 수 없어 처음 상태로 시작한다. 파일은 그대로 두고 덮어쓰지 않는다: " + e.Message);
+                return new Progress();
+            }
             ProgressData data = null;
             try
             {
-                data = JsonUtility.FromJson<ProgressData>(File.ReadAllText(Path));
+                data = JsonUtility.FromJson<ProgressData>(text);
             }
             catch (Exception)
             {
                 data = null;
             }
             if (data != null) return Progress.FromData(data);
-            KeepBrokenFile();
+            if (!KeepBrokenFile()) _locked = true;
             return new Progress();
         }
 
         public void Save(Progress progress)
         {
+            if (_locked)
+            {
+                Debug.LogWarning("읽지 못한 저장 파일이 있어 이번에는 저장하지 않는다: " + Path);
+                return;
+            }
             string folder = System.IO.Path.GetDirectoryName(Path);
             if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
             string temp = Path + TempSuffix;
@@ -64,7 +84,8 @@ namespace Colony.Game
             else File.Move(temp, Path);
         }
 
-        void KeepBrokenFile()
+        // 깨진 파일의 이름을 바꿔 남긴다. 바꿀 수 없으면 false.
+        bool KeepBrokenFile()
         {
             string folder = System.IO.Path.GetDirectoryName(Path) ?? "";
             string name = System.IO.Path.GetFileNameWithoutExtension(Path);
@@ -73,8 +94,17 @@ namespace Colony.Game
             string target = System.IO.Path.Combine(folder, $"{name}.broken-{stamp}{extension}");
             for (int i = 2; File.Exists(target); i++)
                 target = System.IO.Path.Combine(folder, $"{name}.broken-{stamp}-{i}{extension}");
-            File.Move(Path, target);
-            Debug.LogWarning("저장 파일을 읽을 수 없어 처음 상태로 시작한다. 깨진 파일: " + target);
+            try
+            {
+                File.Move(Path, target);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                Debug.LogWarning("깨진 저장 파일의 이름을 바꿀 수 없어 그대로 두고 덮어쓰지 않는다: " + e.Message);
+                return false;
+            }
+            Debug.LogWarning("저장 파일이 깨져 처음 상태로 시작한다. 깨진 파일: " + target);
+            return true;
         }
     }
 }

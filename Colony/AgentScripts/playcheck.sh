@@ -15,14 +15,22 @@ unity command job wait --project-path "$PROJECT" -- --condition '{"member":"Unit
 perl -e 'select(undef,undef,undef,0.5)'
 # Jay의 저장 파일을 쓰지 않게: 저장 위치를 임시 파일(매번 처음 상태)로 바꾸고, 이미 시작한 판에도 알린다.
 # 이 값은 재생을 시작할 때마다 되돌아가므로(SaveStore.ResetOnPlay) Jay의 다음 플레이에는 남지 않는다.
-unity command script eval --project-path "$PROJECT" -- --code '
+SAVE_LINE=$(unity command script eval --project-path "$PROJECT" -- --code '
 var path = System.IO.Path.Combine(UnityEngine.Application.temporaryCachePath, "playcheck-progress.json");
 if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
 var temp = new Colony.Game.SaveStore(path);
 Colony.Game.SaveStore.Default = temp;
 foreach (var run in UnityEngine.Object.FindObjectsByType<Colony.Game.RunDirector>(UnityEngine.FindObjectsSortMode.None)) run.Store = temp;
 foreach (var ship in UnityEngine.Object.FindObjectsByType<Colony.Game.ShipDirector>(UnityEngine.FindObjectsSortMode.None)) ship.Store = temp;
-return "save: " + path;' 2>&1 | tail -1
+return "save: " + path;' 2>&1 | tail -1)
+echo "$SAVE_LINE"
+# 저장 위치를 못 바꿨으면 확인 스크립트를 돌리지 않는다(Jay의 저장 파일을 쓰게 되므로).
+case "$SAVE_LINE" in
+  save:*) ;;
+  *) echo "저장 위치를 임시 파일로 바꾸지 못해 확인을 멈춘다" >&2
+     unity command editor.playmode stop --project-path "$PROJECT" >/dev/null 2>&1
+     exit 1 ;;
+esac
 unity command script eval --file "$FILE" --timeout "$TIMEOUT" --project-path "$PROJECT" 2>&1 | grep -v "^warning: .*CS0618" | head -30
 if [ -n "$3" ]; then
   unity command capture game_view --project-path "$PROJECT" -- --source camera --overlay true --width 1920 --height 1080 --output-path "$3" 2>&1 | tail -1

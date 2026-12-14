@@ -10,7 +10,7 @@ using static Colony.Game.UiParts;
 namespace Colony.Game
 {
     // 기록 단말기 화면: 왼쪽에 기록 12칸("01 제목", 못 찾은 것은 "01 ???"), 오른쪽에 고른 기록의 제목·글쓴이·본문.
-    // 찾은 것 중 첫 기록을 펼친 채 연다. 못 찾은 칸을 고르면 글이 비어 있다. E·Esc로 닫는다(뜨자마자 누른 키는 무시).
+    // 찾은 것 중 첫 기록을 펼친 채 연다. 못 찾은 칸을 고르거나 하나도 못 찾았으면 글 대신 찾는 법을 보인다. E·Esc로 닫는다(뜨자마자 누른 키는 무시).
     public sealed class RecordsScreen : MonoBehaviour
     {
         const float InputDelaySeconds = 0.4f;
@@ -39,6 +39,7 @@ namespace Colony.Game
 
         public bool IsOpen { get; private set; }
         public string BodyText => _body != null ? _body.text : "";
+        public string TitleText => _title != null ? _title.text : "";
 
         public string RowText(int index)
         {
@@ -88,7 +89,7 @@ namespace Colony.Game
             for (int i = 0; i < _rows.Length; i++) _rows[i].color = i == index ? SelectedColor : RowColor;
             if (!known)
             {
-                _title.text = index >= 0 ? EmptyHint : "";
+                _title.text = EmptyHint;                    // 못 찾은 칸을 골랐거나 아직 하나도 못 찾았을 때 찾는 법
                 _author.text = "";
                 _body.text = "";
                 return;

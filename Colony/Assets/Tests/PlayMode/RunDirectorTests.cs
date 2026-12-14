@@ -767,5 +767,23 @@ namespace Colony.Game.Tests
             Assert.IsFalse(_ending.IsOpen);
             Assert.AreEqual(1, _restarts);                           // 수송선으로
         }
+
+        // ── 3단계 최종 검토에서 고친 것 ──
+
+        [UnityTest]
+        public IEnumerator Damage_right_after_the_boss_falls_is_ignored()
+        {
+            _director.Begin(1);
+            yield return null;
+            yield return PlayZones();
+            yield return Enter(_director.NextZone);
+            var fight = _director.CurrentZone.GetComponent<BossFight>();
+            fight.Boss.GetComponent<Damageable>().ApplyDamage(100000);
+            _player.Body.ApplyDamage(100000);                          // 보스가 쓰러지기 전에 뱉어 둔 점액이 같은 프레임에 닿음
+            yield return new WaitForSeconds(0.3f);
+            Assert.IsFalse(_player.Body.Health.IsDead);
+            Assert.IsNotNull(_director.Result);
+            Assert.IsTrue(_director.Result.Won);
+        }
     }
 }

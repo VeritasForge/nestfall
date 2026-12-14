@@ -23,12 +23,6 @@ namespace Colony.Game
         // 다시 시작하는 방법. 기본은 수송선 장면을 여는 것이다.
         public Action RestartAction { get; set; } = SceneFlow.LoadShip;
 
-        void Awake()
-        {
-            // 화면 주사율에 맞춰 그린다. 끄면 초당 수천 장을 그리며 열과 전력을 낭비한다.
-            QualitySettings.vSyncCount = 1;
-        }
-
         void Start()
         {
             if (player != null && !_begun) Begin(player, hud);
@@ -54,7 +48,7 @@ namespace Colony.Game
             if (Time.time >= _restartAt) Restart();
         }
 
-        // 다시 시작한다(한 번만): 수송선으로 돌아간다. 전사 뒤에는 저절로, 판을 끝낸 뒤에는 클릭으로 부른다.
+        // 다시 시작한다(한 번만): 수송선으로 돌아간다. 전사 뒤에는 저절로, 판을 이긴 뒤에는 엔딩을 다 넘기면 부른다.
         public void Restart()
         {
             if (_restarted) return;

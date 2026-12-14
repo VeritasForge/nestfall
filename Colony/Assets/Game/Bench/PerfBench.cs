@@ -28,6 +28,10 @@ namespace Colony.Bench
             int at = Array.IndexOf(args, "-bench-enemies");
             if (at >= 0 && at + 1 < args.Length) Enemies = int.Parse(args[at + 1]);
             Boss = Array.IndexOf(args, "-bench-boss") >= 0;
+            // Jay의 저장(해금)에 따라 측정이 달라지지 않게, 판이 시작하기(Start) 전에 저장 위치를 빈 임시 파일로 바꾼다.
+            string save = System.IO.Path.Combine(Application.temporaryCachePath, "bench-progress.json");
+            if (System.IO.File.Exists(save)) System.IO.File.Delete(save);
+            SaveStore.Default = new SaveStore(save);
             foreach (var tuning in Resources.FindObjectsOfTypeAll<EncounterTuning>())
                 tuning.maxAlive = Math.Max(tuning.maxAlive, Enemies);
             var player = FindAnyObjectByType<Player>();
