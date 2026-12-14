@@ -13,6 +13,8 @@ namespace Colony.Game
     // 판마다 정해진 구역(산탄총 2~4, 유탄 발사기 5~7)에 쓰러진 대원과 무기 상자를 놓는다(이미 가진 무기면 놓지 않는다).
     // 화면에는 지금 구역과 다음 구역만 있다. 구역은 이 오브젝트 아래에 만들어 판과 함께 사라진다.
     // 전사하면 GameLoop가 장면을 다시 불러오고, 새 판은 새 시드(시계)로 시작한다.
+    // 판을 시작할 때 장비 해금을 따른다: 체력·대시, 들고 시작하는 무기(그 무기의 상자는 나오지 않음), 첫 구역 전 보급품(선발 보급),
+    // 보급품 다시 뽑기 횟수(재보급 요청).
     // 적을 처치하고 구역을 정리하면 시료가 모이고, 판이 끝나면(전사, 승리) 결과를 진행에 더해 저장한다(판 도중에는 저장하지 않는다).
     public sealed class RunDirector : MonoBehaviour
     {
@@ -40,6 +42,9 @@ namespace Colony.Game
         float _lastClearAt;   // 레이더의 노란 점(아직 줍지 않은 무기 상자)
         bool _running;
         float _completedAt;
+        int _rerollsLeft;
+        IReadOnlyList<UpgradeDef> _offered;
+        Action _afterSupply;
 
         public RunPlan Plan { get; private set; }
         public int Depth { get; private set; }           // 1부터
@@ -93,12 +98,25 @@ namespace Colony.Game
             _lastClearAt = 0f;
             _running = true;
             player.Body.Died += OnPlayerDied;
+            var loadout = progress.Loadout;
+            ApplyLoadout(loadout);
             if (hud != null) hud.SetMarkers(_markers);
             CurrentZone = Spawn(1, Vector3.zero);
             CurrentZone.EntryDoor.Close();               // 첫 구역의 입구 밖은 허공이다
             PlacePlayer(CurrentZone.PlayerStart);
             Prepare(CurrentZone);
             ShowZone(cleared: 0);
+            if (loadout.AdvanceSupply) OfferSupplies(null);   // 첫 구역에 들어가기 전에 한 장
+        }
+
+        // 체력·대시를 늘리고, 들고 시작하는 무기를 준 뒤 소총을 손에 든다. 첫 구역(무기 상자)을 만들기 전에 불러야 한다.
+        void ApplyLoadout(Loadout loadout)
+        {
+            player.ApplyLoadout(loadout);
+            if (loadout.StartWithShotgun && shotgun != null) player.Weapon.Give(shotgun);
+            if (loadout.StartWithLauncher && launcher != null) player.Weapon.Give(launcher);
+            player.Weapon.Equip(0);
+            _rerollsLeft = loadout.Rerolls;
         }
 
         void Update()
@@ -210,14 +228,33 @@ namespace Colony.Game
                 return;
             }
             AttachNextZone();
-            var options = _deck.Draw(3, player.Stats.Owned);
-            if (options.Count == 0)
-            {
-                CurrentZone.ExitDoor.Open();             // 고를 강화가 남지 않았으면 바로 연다
-                return;
-            }
+            var zone = CurrentZone;
+            if (!OfferSupplies(() => zone.ExitDoor.Open())) zone.ExitDoor.Open();   // 고를 강화가 남지 않았으면 바로 연다
+        }
+
+        // 보급품 카드 3장을 띄운다. 고르면 강화를 적용하고 afterChosen을 부른다. 고를 강화가 없으면 false.
+        bool OfferSupplies(Action afterChosen)
+        {
+            _offered = _deck.Draw(3, player.Stats.Owned);
+            if (_offered.Count == 0) return false;
+            _afterSupply = afterChosen;
             player.SetMenuOpen(true);
-            supplies.Show(options, OnSupplyChosen);
+            ShowSupplies();
+            return true;
+        }
+
+        void ShowSupplies()
+        {
+            supplies.Show(_offered, OnSupplyChosen, Reroll, _rerollsLeft);
+        }
+
+        // 다시 뽑기: 지금 카드가 아닌 것으로 3장을 새로 뽑는다. 판마다 해금 단계만큼.
+        void Reroll()
+        {
+            if (_rerollsLeft <= 0) return;
+            _rerollsLeft--;
+            _offered = _deck.Draw(3, player.Stats.Owned, _offered);
+            ShowSupplies();
         }
 
         // 카드가 뜬 프레임에 쓰러지면 강화 없이 닫는다(시간이 다시 흘러야 GameLoop가 다시 시작한다).
@@ -258,7 +295,9 @@ namespace Colony.Game
         {
             player.Stats.Apply(choice.Id);
             player.SetMenuOpen(false);
-            CurrentZone.ExitDoor.Open();
+            var after = _afterSupply;
+            _afterSupply = null;
+            after?.Invoke();
         }
 
         // 응급 처치: 구역을 정리할 때마다 최대 체력의 일정 비율을 회복한다.

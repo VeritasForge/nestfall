@@ -61,5 +61,27 @@ namespace Colony.Core.Tests
             var again = new UpgradeDeck(UpgradeCatalog.All, 1).Draw(3, None).Select(c => c.Id);
             CollectionAssert.AreEqual(a, again);                  // 같은 시드면 같은 카드
         }
+
+        [Test]
+        public void Draw_with_exclusions_prefers_other_cards()
+        {
+            var deck = new UpgradeDeck(UpgradeCatalog.All, 9);
+            var first = deck.Draw(3, None);
+            var again = deck.Draw(3, None, first);
+            Assert.AreEqual(3, again.Count);
+            foreach (var card in again) CollectionAssert.DoesNotContain(first, card);
+        }
+
+        [Test]
+        public void Exclusions_give_way_when_too_few_cards_remain()
+        {
+            var pool = new[] { UpgradeCatalog.All[0], UpgradeCatalog.All[1], UpgradeCatalog.All[2], UpgradeCatalog.All[3] };
+            var deck = new UpgradeDeck(pool, 1);
+            var first = deck.Draw(3, None);
+            var again = deck.Draw(3, None, first);
+            Assert.AreEqual(3, again.Count);                                  // 4장뿐이면 겹치더라도 3장을 준다
+            CollectionAssert.AllItemsAreUnique(again);
+            CollectionAssert.Contains(again, pool.First(card => !first.Contains(card)));
+        }
     }
 }

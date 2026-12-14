@@ -25,6 +25,7 @@ namespace Colony.Game
         bool _controlEnabled = true;
         bool _menuOpen;
         bool _armed = true;
+        int _baseHealthBonus;   // 장비 해금(강화 방탄복)으로 늘어난 기본 최대 체력
         int _menuClosedFrame = -1;
 
         public PlayerMotor Motor { get; private set; }
@@ -118,11 +119,20 @@ namespace Colony.Game
             if (killed && Stats.HealOnKill > 0) Body.Health.Heal(Stats.HealOnKill);
         }
 
+        // 판을 시작할 때 장비 해금을 따른다: 기본 최대 체력과 대시가 늘고, 체력을 가득 채운다.
+        public void ApplyLoadout(Loadout loadout)
+        {
+            _baseHealthBonus = loadout.MaxHealthBonus;
+            Motor.SetBaseDashBonus(loadout.ExtraDashCharges);
+            ApplyBodyStats();
+            Body.Health.Heal(Body.Health.Max);
+        }
+
         // 강화 외골격: 최대 체력이 늘어난 만큼 바로 회복한다. 방탄판: 받는 피해를 줄인다.
         void ApplyBodyStats()
         {
             Body.DamageTakenMultiplier = Stats.DamageTakenMultiplier;
-            int max = tuning.maxHealth + Stats.MaxHealthBonus;
+            int max = tuning.maxHealth + _baseHealthBonus + Stats.MaxHealthBonus;
             int gained = max - Body.Health.Max;
             if (gained != 0) Body.Health.SetMax(max, gained);
         }

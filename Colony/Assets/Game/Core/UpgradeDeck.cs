@@ -18,21 +18,40 @@ namespace Colony.Core
         }
 
         public IReadOnlyList<UpgradeDef> Draw(int count, IReadOnlyDictionary<UpgradeId, int> owned)
+            => Draw(count, owned, Array.Empty<UpgradeDef>());
+
+        // 다시 뽑기: exclude(지금 보이는 카드)가 아닌 것부터 뽑고, 그것만으로 모자라면 exclude에서 채운다.
+        public IReadOnlyList<UpgradeDef> Draw(int count, IReadOnlyDictionary<UpgradeId, int> owned, IReadOnlyCollection<UpgradeDef> exclude)
+        {
+            var cards = new List<UpgradeDef>(count);
+            Collect(owned, exclude, wantExcluded: false);
+            Take(cards, count);
+            Collect(owned, exclude, wantExcluded: true);
+            Take(cards, count);
+            return cards;
+        }
+
+        void Collect(IReadOnlyDictionary<UpgradeId, int> owned, IReadOnlyCollection<UpgradeDef> exclude, bool wantExcluded)
         {
             _candidates.Clear();
             foreach (var upgrade in _pool)
             {
                 owned.TryGetValue(upgrade.Id, out int stacks);
-                if (stacks < upgrade.MaxStacks) _candidates.Add(upgrade);
+                if (stacks >= upgrade.MaxStacks) continue;
+                bool excluded = false;
+                foreach (var other in exclude) excluded |= other == upgrade;
+                if (excluded == wantExcluded) _candidates.Add(upgrade);
             }
-            var cards = new List<UpgradeDef>(Math.Min(count, _candidates.Count));
+        }
+
+        void Take(List<UpgradeDef> cards, int count)
+        {
             while (cards.Count < count && _candidates.Count > 0)
             {
                 int pick = _random.Next(_candidates.Count);
                 cards.Add(_candidates[pick]);
                 _candidates.RemoveAt(pick);
             }
-            return cards;
         }
     }
 }

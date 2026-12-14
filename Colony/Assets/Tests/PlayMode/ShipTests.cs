@@ -18,6 +18,7 @@ namespace Colony.Game.Tests
         Player _player;
         ShipDirector _ship;
         MessageScreen _message;
+        ArmoryScreen _armory;
         ShipHud _hud;
         int _launches;
 
@@ -40,6 +41,8 @@ namespace Colony.Game.Tests
             _hud.transform.SetParent(_root.transform);
             _message = new GameObject("Message").AddComponent<MessageScreen>();
             _message.transform.SetParent(_root.transform);
+            _armory = new GameObject("Armory").AddComponent<ArmoryScreen>();
+            _armory.transform.SetParent(_root.transform);
 
             var holder = new GameObject("Ship");
             holder.SetActive(false);
@@ -52,6 +55,7 @@ namespace Colony.Game.Tests
             TestRig.SetField(_ship, "podTerminal", MakeTerminal("Pod", new Vector3(0f, 1f, 4f), "강하"));
             TestRig.SetField(_ship, "hud", _hud);
             TestRig.SetField(_ship, "message", _message);
+            TestRig.SetField(_ship, "armory", _armory);
             TestRig.SetField(_ship, "autoStart", false);
             holder.SetActive(true);
             _launches = 0;
@@ -210,6 +214,37 @@ namespace Colony.Game.Tests
             Assert.IsTrue(gun.activeSelf);
             yield return Tap(_keyboard.digit2Key);
             Assert.AreEqual(1, _player.Weapon.CurrentIndex);
+        }
+
+        [UnityTest]
+        public IEnumerator Unlocking_saves_right_away()
+        {
+            string folder = System.IO.Path.Combine(Application.temporaryCachePath, "ship-save-" + System.Guid.NewGuid().ToString("N"));
+            string path = System.IO.Path.Combine(folder, SaveStore.FileName);
+            try
+            {
+                _ship.Store = new SaveStore(path);
+                yield return BeginAndDismiss();                        // 시료 30
+                _ship.Progress.RecordRun(new RunResult { Samples = 170 });   // 시료 200
+                Place(new Vector3(2f, 0.05f, 2f), 90f);                // 장비 단말기 앞면(x 3.5)까지 1.5m
+                yield return null;
+                yield return Tap(_keyboard.eKey);
+                Assert.IsTrue(_armory.IsOpen);
+                Assert.IsTrue(_ship.ScreenOpen);
+                _armory.Click(0);
+                Assert.AreEqual(1, new SaveStore(path).Load().Level(UnlockId.ArmoredVest));
+                Assert.AreEqual("시료 140", _hud.SamplesText);
+                yield return new WaitForSecondsRealtime(0.5f);
+                yield return Tap(_keyboard.escapeKey);
+                Assert.IsFalse(_armory.IsOpen);
+                yield return null;
+                yield return null;
+                Assert.IsTrue(_player.ControlEnabled);
+            }
+            finally
+            {
+                if (System.IO.Directory.Exists(folder)) System.IO.Directory.Delete(folder, true);
+            }
         }
     }
 }

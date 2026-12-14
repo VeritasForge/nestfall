@@ -98,5 +98,40 @@ namespace Colony.Game.Tests
             Assert.AreEqual(1, _chosen.Count);
             Assert.AreSame(Options[2], _chosen[0]);
         }
+
+        [UnityTest]
+        public IEnumerator Reroll_is_used_once_and_respects_the_input_delay()
+        {
+            int rerolls = 0;
+            _screen.Show(Options, card => _chosen.Add(card), () => rerolls++, 1);
+            yield return null;
+            Assert.IsTrue(_screen.RerollVisible);
+            Press(_keyboard.rKey);                                   // 뜨자마자 누른 R(재장전하던 손가락)
+            Release(_keyboard.rKey);
+            yield return null;
+            Assert.AreEqual(0, rerolls);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Press(_keyboard.rKey);
+            Release(_keyboard.rKey);
+            yield return null;
+            Assert.AreEqual(1, rerolls);
+            Assert.IsFalse(_screen.RerollVisible);                   // 한 번 쓰면 다시 보일 때까지 숨는다
+            Press(_keyboard.rKey);
+            Release(_keyboard.rKey);
+            yield return null;
+            Assert.AreEqual(1, rerolls);
+            Assert.IsTrue(_screen.IsOpen);                           // 다시 뽑기는 화면을 닫지 않는다
+        }
+
+        [UnityTest]
+        public IEnumerator No_reroll_option_without_rerolls()
+        {
+            _screen.Show(Options, card => _chosen.Add(card));
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.IsFalse(_screen.RerollVisible);
+            _screen.Reroll();
+            Assert.IsTrue(_screen.IsOpen);
+            Assert.AreEqual(0, _chosen.Count);
+        }
     }
 }

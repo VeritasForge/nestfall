@@ -488,5 +488,83 @@ namespace Colony.Game.Tests
             RunHandoff.ResetOnPlay();
             Assert.IsNull(RunHandoff.LastResult);
         }
+
+        // ── 3단계: 장비 해금이 판에 주는 것 ──
+
+        static Progress WithUnlocks(params UnlockId[] unlocks)
+        {
+            var levels = new int[UnlockCatalog.All.Count];
+            foreach (var id in unlocks) levels[(int)id]++;
+            return Progress.FromData(new ProgressData { unlockLevels = levels });
+        }
+
+        [UnityTest]
+        public IEnumerator Loadout_raises_health_and_dash()
+        {
+            _director.Begin(1, WithUnlocks(UnlockId.ArmoredVest, UnlockId.ArmoredVest, UnlockId.AuxThruster));
+            yield return null;
+            Assert.AreEqual(140, _player.Body.Health.Max);
+            Assert.AreEqual(140, _player.Body.Health.Current);
+            Assert.AreEqual(3, _player.Motor.Dash.Max);
+            Assert.AreEqual(3, _player.Motor.Dash.Available);
+            _player.Stats.Apply(UpgradeId.Exoskeleton);              // 판 안의 강화와 더한다
+            Assert.AreEqual(165, _player.Body.Health.Max);
+            _player.Stats.Apply(UpgradeId.ExtraThruster);
+            Assert.AreEqual(4, _player.Motor.Dash.Max);
+        }
+
+        [UnityTest]
+        public IEnumerator Carried_weapons_start_in_hand_and_get_no_cache()
+        {
+            _director.Begin(SeedWithShotgunAt(2), WithUnlocks(UnlockId.CarryShotgun));
+            yield return null;
+            Assert.AreEqual(2, _player.Weapon.Slots.Count);
+            Assert.AreSame(_shotgun, _player.Weapon.Slots[1].Tuning);
+            Assert.AreEqual(0, _player.Weapon.CurrentIndex);          // 소총을 손에 들고 시작
+            yield return Enter(_director.CurrentZone);
+            yield return ClearCurrentZone();
+            Assert.AreEqual(0, Caches(_director.NextZone).Length);   // 산탄총 구역이어도 상자가 없다
+        }
+
+        [UnityTest]
+        public IEnumerator Advance_supply_offers_cards_before_the_first_zone()
+        {
+            _director.Begin(1, WithUnlocks(UnlockId.AdvanceSupply));
+            yield return null;
+            Assert.IsTrue(_supplies.IsOpen);
+            Assert.IsFalse(_player.ControlEnabled);
+            _supplies.Choose(0);
+            yield return null;
+            Assert.AreEqual(1, _player.Stats.Owned.Count);
+            Assert.IsTrue(_player.ControlEnabled);
+            Assert.IsFalse(_director.CurrentZone.EntryDoor.IsOpen);
+            Assert.IsFalse(_director.CurrentZone.ExitDoor.IsOpen);
+            Assert.IsNull(_director.NextZone);
+        }
+
+        [UnityTest]
+        public IEnumerator Reroll_draws_new_cards_once()
+        {
+            _director.Begin(1, WithUnlocks(UnlockId.Resupply));
+            yield return null;
+            yield return Enter(_director.CurrentZone);
+            yield return ClearCurrentZone(chooseSupply: false);
+            Assert.IsTrue(_supplies.IsOpen);
+            Assert.IsTrue(_supplies.RerollVisible);
+            var before = new List<string>();
+            for (int i = 0; i < _supplies.OptionCount; i++) before.Add(_supplies.OptionTitle(i));
+            yield return new WaitForSecondsRealtime(0.5f);
+            _supplies.Reroll();
+            Assert.IsTrue(_supplies.IsOpen);
+            Assert.AreEqual(3, _supplies.OptionCount);
+            for (int i = 0; i < _supplies.OptionCount; i++) CollectionAssert.DoesNotContain(before, _supplies.OptionTitle(i));
+            Assert.IsFalse(_supplies.RerollVisible);
+            var after = _supplies.OptionTitle(0);
+            yield return new WaitForSecondsRealtime(0.5f);
+            _supplies.Reroll();
+            Assert.AreEqual(after, _supplies.OptionTitle(0));        // 판마다 한 번
+            _supplies.Choose(0);
+            Assert.IsTrue(_director.CurrentZone.ExitDoor.IsOpen);
+        }
     }
 }

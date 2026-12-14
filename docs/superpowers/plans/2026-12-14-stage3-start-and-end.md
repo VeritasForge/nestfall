@@ -282,7 +282,7 @@ AgentScripts/
   - `Player.ApplyLoadout(Loadout)`: 기본 최대 체력에 `MaxHealthBonus`를 더하고 가득 채운다. `PlayerMotor.SetBaseDashBonus(int)`
   - `SupplyScreen.Show(IReadOnlyList<UpgradeDef> options, Action<UpgradeDef> onChosen, Action onReroll = null, int rerollsLeft = 0)`, `RerollVisible`, `Reroll()`(R 키·버튼이 부름, 입력 지연 적용)
 
-- [ ] **Step 1: 실패하는 검사**
+- [x] **Step 1: 실패하는 검사**
 
 ```csharp
 // ArmoryScreenTests
@@ -301,10 +301,10 @@ AgentScripts/
 [UnityTest] public IEnumerator No_reroll_option_without_rerolls()
 ```
 
-- [ ] **Step 2: 실행해서 실패 확인.**
-- [ ] **Step 3: 구현.** `RunDirector.Begin`에서 `player.ApplyLoadout(progress.Loadout)`, 휴대 무기는 `Weapon.Give` 뒤 `Equip(0)`(소총을 손에), 그 뒤 첫 구역을 만든다(상자 판단이 무기를 본 뒤). 다시 뽑기는 덱에서 새로 3장. 장비 단말기는 `ArmoryScreen`을 열고, 해금마다 `Store.Save`. 화면 모양: 가운데 패널, 줄마다 이름·효과·단계·다음 비용, 살 수 있는 줄은 밝게, 위에 "시료 N".
-- [ ] **Step 4: 재생 확인(`checks/ship.cs`에 해금 → 강하 → 시작 장비 확인을 더함), 캡처(장비 화면), 콘솔 오류 0.**
-- [ ] **Step 5: 커밋 "장비 해금과 시작 장비" 후 push.**
+- [x] **Step 2: 실행해서 실패 확인.**
+- [x] **Step 3: 구현.** `RunDirector.Begin`에서 `player.ApplyLoadout(progress.Loadout)`, 휴대 무기는 `Weapon.Give` 뒤 `Equip(0)`(소총을 손에), 그 뒤 첫 구역을 만든다(상자 판단이 무기를 본 뒤). 다시 뽑기는 덱에서 새로 3장. 장비 단말기는 `ArmoryScreen`을 열고, 해금마다 `Store.Save`. 화면 모양: 가운데 패널, 줄마다 이름·효과·단계·다음 비용, 살 수 있는 줄은 밝게, 위에 "시료 N".
+- [x] **Step 4: 재생 확인(`checks/ship.cs`에 해금 → 강하 → 시작 장비 확인을 더함), 캡처(장비 화면), 콘솔 오류 0.**
+- [x] **Step 5: 커밋 "장비 해금과 시작 장비" 후 push.**
 - [ ] **Step 6: Jay의 첫 플레이.** "죽으면 돌아와 해금하고 다시 나가기"가 재미있는지, 시료가 너무 빠르거나 느린지 묻는다. 수치 의견은 자산 값을 바로 고쳐 반영하고(재생 중이면 멈추지 않고) 결정은 기록에 남긴다.
 
 ---

@@ -14,10 +14,13 @@ namespace Colony.Game
     // "보급품 도착" 화면: 강화 카드 3장 중 하나를 클릭하거나 1·2·3 키로 고른다. 열려 있는 동안 게임 시간을 멈춘다.
     // 화면 요소는 Hud처럼 프리팹 없이 코드로 만든다(기준 해상도 1920×1080).
     // 카드를 클릭하려면 장면에 EventSystem이 있어야 해서, 없으면 이 화면 아래에 만든다.
+    // 다시 뽑기(재보급 요청 해금)가 남았으면 R 키나 아래 버튼으로 한 번 다시 뽑는다. 다시 뽑기는 화면을 닫지 않고 알리기만 하며,
+    // 알린 쪽이 새 카드로 Show를 다시 부른다.
     public sealed class SupplyScreen : MonoBehaviour
     {
         const string Heading = "보급품 도착";
         const string Hint = "카드를 클릭하거나 1 · 2 · 3 키로 고르세요";
+        const string RerollFormat = "R  다시 뽑기 ({0})";
         const int MaxCards = 3;
         const float InputDelaySeconds = 0.4f;
         const float CardSpacing = 48f;
@@ -42,9 +45,14 @@ namespace Colony.Game
         readonly InputAction[] _keys = new InputAction[MaxCards];
         IReadOnlyList<UpgradeDef> _options = Array.Empty<UpgradeDef>();
         Action<UpgradeDef> _onChosen;
+        Action _onReroll;
+        InputAction _rerollKey;
+        GameObject _rerollButton;
+        TMP_Text _rerollLabel;
         float _openedAt;
 
         public bool IsOpen { get; private set; }
+        public bool RerollVisible => IsOpen && _onReroll != null;
         public int OptionCount => Mathf.Min(_options.Count, MaxCards);
         public string OptionTitle(int index) => _options[index].Title;
 
@@ -57,15 +65,21 @@ namespace Colony.Game
                 _keys[i] = new InputAction("Card " + (i + 1), InputActionType.Button, "<Keyboard>/" + (i + 1));
                 _keys[i].performed += _ => Press(index);
             }
+            _rerollKey = new InputAction("Reroll", InputActionType.Button, "<Keyboard>/r");
+            _rerollKey.performed += _ => Reroll();
         }
 
         void OnDestroy()
         {
             foreach (var key in _keys) key?.Dispose();
+            _rerollKey?.Dispose();
             if (IsOpen) Time.timeScale = 1f;
         }
 
-        public void Show(IReadOnlyList<UpgradeDef> options, Action<UpgradeDef> onChosen)
+        public void Show(IReadOnlyList<UpgradeDef> options, Action<UpgradeDef> onChosen) => Show(options, onChosen, null, 0);
+
+        // onReroll은 다시 뽑기가 남았을 때(rerollsLeft > 0)만 보인다. 열린 채 다시 부르면 카드를 바꾸고 입력 지연을 새로 건다.
+        public void Show(IReadOnlyList<UpgradeDef> options, Action<UpgradeDef> onChosen, Action onReroll, int rerollsLeft)
         {
             Build();
             _options = options;
@@ -90,6 +104,20 @@ namespace Colony.Game
             _openedAt = Time.realtimeSinceStartup;
             Time.timeScale = 0f;
             foreach (var key in _keys) key.Enable();
+            _onReroll = rerollsLeft > 0 ? onReroll : null;
+            _rerollLabel.text = string.Format(RerollFormat, rerollsLeft);
+            _rerollButton.SetActive(RerollVisible);
+            _rerollKey.Enable();
+        }
+
+        // R 키·버튼: 입력 지연이 지났고 다시 뽑기가 남았으면 한 번 알린다. 다시 보일 때까지 숨는다.
+        public void Reroll()
+        {
+            if (!RerollVisible || Time.realtimeSinceStartup - _openedAt < InputDelaySeconds) return;
+            var report = _onReroll;
+            _onReroll = null;
+            _rerollButton.SetActive(false);
+            report.Invoke();
         }
 
         // 키나 클릭으로 고른다. 화면이 뜨고 InputDelaySeconds 동안은 무시한다:
@@ -116,6 +144,8 @@ namespace Colony.Game
             IsOpen = false;
             _onChosen = null;
             foreach (var key in _keys) key.Disable();
+            _rerollKey.Disable();
+            _onReroll = null;
             _canvas.SetActive(false);
             Time.timeScale = 1f;
         }
@@ -166,6 +196,16 @@ namespace Colony.Game
             for (int i = 0; i < MaxCards; i++) _cards[i] = MakeCard(root, i);
             Label("Hint", root, center, center, new Vector2(0f, -250f), new Vector2(1200f, 50f),
                 28f, TextAlignmentOptions.Center, DimTextColor).text = Hint;
+            var reroll = Box("Reroll", root, center, center, new Vector2(0f, -330f), new Vector2(360f, 60f), CardColor);
+            reroll.raycastTarget = true;
+            var rerollButton = reroll.gameObject.AddComponent<Button>();
+            rerollButton.targetGraphic = reroll;
+            rerollButton.navigation = new Navigation { mode = Navigation.Mode.None };
+            rerollButton.onClick.AddListener(Reroll);
+            _rerollButton = reroll.gameObject;
+            _rerollLabel = Label("Label", reroll.transform, center, center, Vector2.zero, new Vector2(340f, 52f),
+                28f, TextAlignmentOptions.Center, TextColor);
+            _rerollButton.SetActive(false);
             _canvas.SetActive(false);
         }
 

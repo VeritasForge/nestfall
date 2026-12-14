@@ -12,6 +12,7 @@ namespace Colony.Game
         CharacterController _controller;
         PlayerTuning _tuning;
         PlayerStats _stats;
+        int _baseDashBonus;   // 장비 해금(보조 추진기)으로 늘어난 대시. 판 안의 강화(추가 추진기)와 더한다
         Vector2 _move;
         bool _jumpRequested;
         float _verticalVelocity;
@@ -42,9 +43,16 @@ namespace Colony.Game
             ApplyStats();
         }
 
+        // 판을 시작할 때 장비 해금이 주는 대시 수.
+        public void SetBaseDashBonus(int charges)
+        {
+            _baseDashBonus = charges;
+            ApplyStats();
+        }
+
         void ApplyStats()
         {
-            Dash.SetMax(_tuning.dashCharges + (_stats != null ? _stats.ExtraDashCharges : 0));
+            Dash.SetMax(_tuning.dashCharges + _baseDashBonus + (_stats != null ? _stats.ExtraDashCharges : 0));
             Dash.SetRechargeSeconds(_tuning.dashRechargeSeconds * (_stats != null ? _stats.DashRechargeMultiplier : 1f));
         }
 

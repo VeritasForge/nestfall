@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Colony.Game
 {
     // 수송선의 흐름: 진행을 읽고, 처음이면 출동 안내를, 판에서 돌아왔으면 깨어남 글(대원 N호, 지난 판 결과)을 보인다.
-    // 단말기를 바라보면 안내가 뜨고 E로 쓴다: 기록 단말기, 장비 단말기, 강하정(판 시작).
+    // 단말기를 바라보면 안내가 뜨고 E로 쓴다: 기록 단말기, 장비 단말기(시료로 해금, 바로 저장), 강하정(판 시작).
     // 화면이 열린 동안은 조작과 단말기 쓰기를 끄고, 닫힌 다음 프레임에 다시 켠다(닫은 E로 다시 열리지 않게).
     // 수송선에서는 총을 쓰지 않는다.
     public sealed class ShipDirector : MonoBehaviour
@@ -25,6 +25,7 @@ namespace Colony.Game
         [SerializeField] Terminal podTerminal;
         [SerializeField] ShipHud hud;
         [SerializeField] MessageScreen message;
+        [SerializeField] ArmoryScreen armory;
         [SerializeField] bool autoStart = true;           // 검사에서는 끄고 Begin을 직접 부른다
 
         int _closedFrame = -1;
@@ -51,7 +52,7 @@ namespace Colony.Game
             interactor.Init(player.GetComponentInChildren<Camera>().transform);
             hud.SetSamples(progress.Samples);
             recordsTerminal.Used += () => OpenMessage("기록 단말기", "준비 중입니다.");
-            armoryTerminal.Used += () => OpenMessage("장비 단말기", "준비 중입니다.");
+            armoryTerminal.Used += OpenArmory;
             podTerminal.Used += Launch;
 
             if (lastResult != null) OpenMessage(WakeTitle(), WakeBody(lastResult));
@@ -86,6 +87,26 @@ namespace Colony.Game
             int records = last.Records?.Count ?? 0;
             if (records > 0) lines.Add(string.Format(RecordsFormat, records));
             return string.Join("\n", lines);
+        }
+
+        void OpenArmory()
+        {
+            OpenScreen();
+            armory.Show(Progress, OnUnlocked, CloseScreen);
+        }
+
+        // 해금은 바로 저장한다. 저장에 실패해도 수송선은 멈추지 않는다(오류를 남긴다).
+        void OnUnlocked(UnlockId id)
+        {
+            hud.SetSamples(Progress.Samples);
+            try
+            {
+                Store?.Save(Progress);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("해금을 저장하지 못했다: " + e.Message);
+            }
         }
 
         void OpenMessage(string title, string body)
