@@ -70,6 +70,20 @@ namespace Colony.Game
             StartWave(0);
         }
 
+        // 바깥에서 만든 적(보스)을 살아 있는 목록에 넣는다. 죽으면 웨이브의 적과 똑같이 처리한다(알림, 탄약).
+        // 살아 있는 동안 구역은 정리되지 않는다.
+        public void Adopt(Enemy enemy)
+        {
+            enemy.Died += OnEnemyDied;
+            _enemies.Add(enemy);
+        }
+
+        // 지점에 떼 생물 하나를 지금 깊이의 빠르기로 만들어 살아 있는 목록에 넣는다(보스의 불러내기). BeginWaves 뒤에 부른다.
+        public Enemy SpawnSwarmer(Transform point)
+        {
+            return Spawn(Kind.Swarmer, point);
+        }
+
         void StartWave(int index)
         {
             _waveIndex = index;
@@ -124,6 +138,12 @@ namespace Colony.Game
         {
             Transform point = PickSpawnPoint(_spawnedThisWave);
             if (point == null) return;
+            Spawn(kind, point);
+            _spawnedThisWave++;
+        }
+
+        Enemy Spawn(Kind kind, Transform point)
+        {
             Enemy prefab = kind == Kind.Swarmer ? _roster.swarmer : kind == Kind.Spitter ? _roster.spitter : _roster.brute;
             EnemyTuning tuning = kind == Kind.Swarmer ? _roster.swarmerTuning
                 : kind == Kind.Spitter ? _roster.spitterTuning : (EnemyTuning)_roster.bruteTuning;
@@ -133,7 +153,7 @@ namespace Colony.Game
             if (kind == Kind.Swarmer) enemy.SetMoveSpeed(_swarmerSpeed);
             enemy.Died += OnEnemyDied;
             _enemies.Add(enemy);
-            _spawnedThisWave++;
+            return enemy;
         }
 
         // 표적에게서 minSpawnDistance보다 먼 출현 지점을, 먼 곳부터 차례로 돌아가며 쓴다.

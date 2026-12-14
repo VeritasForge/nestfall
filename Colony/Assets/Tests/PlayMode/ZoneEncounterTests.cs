@@ -314,5 +314,43 @@ namespace Colony.Game.Tests
             float ratio = _encounter.GetComponentsInChildren<AmmoPickup>(true).Length / 300f;
             Assert.AreEqual(0.6f, ratio, 0.07f);
         }
+
+        // ── 3단계: 보스전이 바깥에서 만든 적을 맡긴다 ──
+
+        [UnityTest]
+        public IEnumerator Adopted_enemy_keeps_the_zone_open_until_it_dies()
+        {
+            var killed = new List<Enemy>();
+            _encounter.EnemyKilled += enemy => killed.Add(enemy);
+            _encounter.BeginWaves(_player.Body, _player.Weapon, null, new WaveSpec[0], 9);
+            var outsider = Object.Instantiate(_roster.swarmer, new Vector3(0f, 0f, 15f), Quaternion.identity, _root.transform);
+            outsider.Init(_swarmer, _player.Body);
+            _encounter.Adopt(outsider);
+            yield return new WaitForSeconds(0.3f);
+            Assert.IsFalse(_encounter.IsCleared);
+            Assert.AreEqual(1, _encounter.Alive);
+            outsider.GetComponent<Damageable>().ApplyDamage(100000);
+            yield return new WaitForSeconds(0.1f);
+            Assert.IsTrue(_encounter.IsCleared);
+            Assert.AreEqual(1, _cleared);
+            Assert.AreEqual(1, killed.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator SpawnSwarmer_is_tracked_like_a_wave_enemy()
+        {
+            _encounter.BeginWaves(_player.Body, _player.Weapon, null, new WaveSpec[0], 2);
+            var guard = Object.Instantiate(_roster.swarmer, new Vector3(0f, 0f, -15f), Quaternion.identity, _root.transform);
+            guard.Init(_swarmer, _player.Body);
+            _encounter.Adopt(guard);                                      // 정리되지 않게 하나를 맡겨 둔다
+            var swarmer = _encounter.SpawnSwarmer(_spawnA);
+            Assert.IsNotNull(swarmer);
+            Assert.AreEqual(2, _encounter.Alive);
+            Assert.Less(Vector3.Distance(swarmer.transform.position, _spawnA.position), 0.5f);
+            Assert.AreEqual(_tuning.swarmerFirstSpeed + _tuning.swarmerSpeedPerDepth, swarmer.MoveSpeed, 0.01f);   // 깊이 2의 빠르기
+            swarmer.GetComponent<Damageable>().ApplyDamage(100000);
+            yield return null;
+            Assert.AreEqual(1, _encounter.Alive);
+        }
     }
 }

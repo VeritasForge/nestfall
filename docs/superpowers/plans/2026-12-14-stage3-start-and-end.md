@@ -382,7 +382,7 @@ AgentScripts/
   - `EnemyBoss : Enemy`: `int Phase`, `BossAction Action`, `event Action<int> SummonRequested`(마리 수)
   - `ZoneEncounter.Adopt(Enemy enemy)`(바깥에서 만든 적을 살아 있는 목록에 넣고 죽음·탄약·`EnemyKilled`를 똑같이 처리), `ZoneEncounter.SpawnSwarmer(Transform point) -> Enemy`(지금 깊이의 떼 생물 속도로)
 
-- [ ] **Step 1: 실패하는 검사**
+- [x] **Step 1: 실패하는 검사**
 
 ```csharp
 // BossBrainTests
@@ -403,10 +403,10 @@ AgentScripts/
 [UnityTest] public IEnumerator SpawnSwarmer_is_tracked_like_a_wave_enemy()
 ```
 
-- [ ] **Step 2: 실행해서 실패 확인.**
-- [ ] **Step 3: 구현.** 판단의 우선순위(공격 사이 판단 시점마다): 단계가 올랐으면 PhaseShift → 불러내기 시간이 됐으면 Summon(한 틱) → 보이고 내려찍기 거리면 내려찍기 → 3단계이고 보이고 돌진 거리이며 간격이 지났으면 돌진 → 보이고 연발 거리이며 간격이 지났으면 연발 → Approach. 예고를 시작하면 끝까지 간다. 몸(회색 단계): 지름 2.4m·키 4m 캡슐 + 등의 혹 셋, 예고 때 몸을 낮추고(내려찍기·돌진·연발) 단계가 바뀔 때 좌우로 떤다. 길 찾기 반지름은 다른 적과 같이 0.4(2단계 결정). 연발은 점액 생물의 `AcidGlob`를 쓴다.
-- [ ] **Step 4: 재생 확인(`checks/boss.cs`: 빈 방에 보스와 무적 플레이어, 체력을 단계별로 깎으며 동작 기록), 캡처(예고 중인 보스), 콘솔 오류 0.**
-- [ ] **Step 5: 커밋 "보스의 판단과 몸" 후 push.**
+- [x] **Step 2: 실행해서 실패 확인.**
+- [x] **Step 3: 구현.** 판단의 우선순위(공격 사이 판단 시점마다): 단계가 올랐으면 PhaseShift → 불러내기 시간이 됐으면 Summon(한 틱) → 보이고 내려찍기 거리면 내려찍기 → 3단계이고 보이고 돌진 거리이며 간격이 지났으면 돌진 → 보이고 연발 거리이며 간격이 지났으면 연발 → Approach. 예고를 시작하면 끝까지 간다. 몸(회색 단계): 지름 2.4m·키 4m 캡슐 + 등의 혹 셋, 예고 때 몸을 낮추고(내려찍기·돌진·연발) 단계가 바뀔 때 좌우로 떤다. 길 찾기 반지름은 다른 적과 같이 0.4(2단계 결정). 연발은 점액 생물의 `AcidGlob`를 쓴다.
+- [x] **Step 4: 재생 확인(`checks/boss.cs`: 빈 방에 보스와 무적 플레이어, 체력을 단계별로 깎으며 동작 기록), 캡처(예고 중인 보스), 콘솔 오류 0.**
+- [x] **Step 5: 커밋 "보스의 판단과 몸" 후 push.**
 
 ---
 

@@ -44,6 +44,9 @@ public static class ArenaBuilder
     const string AmmoPickupMaterialPath = "Assets/Game/Materials/AmmoPickup.mat";
     const string WeaponCachePrefabPath = "Assets/Game/Prefabs/WeaponCache.prefab";
     const string RecordPickupPrefabPath = "Assets/Game/Prefabs/RecordPickup.prefab";
+    const string BossTuningPath = "Assets/Game/Tuning/Boss.asset";
+    const string BossPrefabPath = "Assets/Game/Prefabs/Boss.prefab";
+    const string BossMaterialPath = "Assets/Game/Materials/Boss.mat";
     const string RecordPadMaterialPath = "Assets/Game/Materials/RecordPad.mat";
     const string RecordBeamMaterialPath = "Assets/Game/Materials/RecordBeam.mat";
     const string MarineMaterialPath = "Assets/Game/Materials/Marine.mat";
@@ -235,6 +238,35 @@ public static class ArenaBuilder
         FinishEnemy(root, material, new[] { body, shoulders }, 2.75f);
         SaveEnemyPrefab(root, BrutePrefabPath);
         return "Brute prefab: " + BrutePrefabPath + (created ? " (tuning created)" : " (tuning kept)");
+    }
+
+    // 둥지 여왕(보스): 키 4m의 짙은 보랏빛 회색 몸, 등의 혹 셋, 앞으로 내민 머리. 예고 때 몸(Shape)을 낮추고 단계가 바뀔 때 떤다.
+    // 수치는 BossTuning의 기본값(체력 6000 등)으로 시작한다. 점액 탄은 점액 생물의 것을 쓴다(BuildSpitterPrefab이 먼저 만든다).
+    public static string BuildBossPrefab()
+    {
+        bool created = AssetDatabase.LoadAssetAtPath<BossTuning>(BossTuningPath) == null;
+        var tuning = LoadOrCreate<BossTuning>(BossTuningPath);
+        tuning.glob = AssetDatabase.LoadAssetAtPath<GameObject>(AcidGlobPrefabPath).GetComponent<AcidGlob>();
+        EditorUtility.SetDirty(tuning);
+
+        var material = ColoredMaterial(BossMaterialPath, new Color(0.33f, 0.29f, 0.37f));
+        var root = NewEnemyRoot<EnemyBoss>("Boss", 4f, 1.2f);
+        var shape = new GameObject("Shape").transform;
+        shape.SetParent(root.transform, false);
+        var parts = new[]
+        {
+            EnemyPart(PrimitiveType.Capsule, "Body", shape, new Vector3(0f, 2f, 0f), new Vector3(2.4f, 2f, 2.6f), material),
+            EnemyPart(PrimitiveType.Sphere, "Head", shape, new Vector3(0f, 3.1f, 1.1f), new Vector3(1.3f, 1.1f, 1.4f), material),
+            EnemyPart(PrimitiveType.Sphere, "Hump Left", shape, new Vector3(-0.7f, 3.6f, -0.5f), new Vector3(0.9f, 1.1f, 0.9f), material),
+            EnemyPart(PrimitiveType.Sphere, "Hump Middle", shape, new Vector3(0f, 3.9f, -0.7f), new Vector3(1f, 1.3f, 1f), material),
+            EnemyPart(PrimitiveType.Sphere, "Hump Right", shape, new Vector3(0.7f, 3.6f, -0.5f), new Vector3(0.9f, 1.1f, 0.9f), material),
+        };
+        var boss = new SerializedObject(root.GetComponent<EnemyBoss>());
+        boss.FindProperty("body").objectReferenceValue = shape;
+        boss.ApplyModifiedPropertiesWithoutUndo();
+        FinishEnemy(root, material, parts, 4.9f);
+        SaveEnemyPrefab(root, BossPrefabPath);
+        return "Boss prefab: " + BossPrefabPath + (created ? " (tuning created)" : " (tuning kept)");
     }
 
     // 점액 탄: 빛나는 연두색 작은 공(충돌체 없음).
@@ -489,6 +521,7 @@ public static class ArenaBuilder
         BuildChargerPrefab();
         BuildSpitterPrefab();
         BuildBrutePrefab();
+        BuildBossPrefab();
         BuildAmmoPickupPrefab();
         BuildWeaponCachePrefab();
         BuildRecordPickupPrefab();
