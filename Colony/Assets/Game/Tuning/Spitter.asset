@@ -19,6 +19,7 @@ MonoBehaviour:
   attackInterval: 0.8
   attackRange: 1.6
   ammoDropChance: 0.4
+  sampleValue: 2
   preferredDistance: 10
   spitRange: 16
   tooCloseDistance: 6

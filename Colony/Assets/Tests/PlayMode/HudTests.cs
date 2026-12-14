@@ -246,5 +246,15 @@ namespace Colony.Game.Tests
             yield return new WaitForSeconds(1.7f);
             Assert.IsFalse(_hud.NoticeVisible);
         }
+
+        [UnityTest]
+        public IEnumerator Samples_plate_shows_the_count()
+        {
+            yield return null;
+            Assert.IsFalse(_hud.SamplesVisible);                  // 판이 알려 주기 전에는 숨김
+            _hud.SetSamples(37);
+            Assert.IsTrue(_hud.SamplesVisible);
+            Assert.AreEqual("시료 37", _hud.SamplesText);
+        }
     }
 }

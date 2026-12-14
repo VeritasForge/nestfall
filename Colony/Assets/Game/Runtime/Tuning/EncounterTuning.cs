@@ -28,6 +28,10 @@ namespace Colony.Game
         public float swarmerFirstSpeed = 4f;
         public float swarmerSpeedPerDepth = 0.25f;
 
+        [Header("보상")]
+        [Tooltip("구역을 정리하면 얻는 시료")]
+        public int zoneClearSamples = 5;
+
         public EncounterRules Rules => new EncounterRules
         {
             WavesEarly = wavesEarly, WavesLate = wavesLate, LateFromDepth = lateFromDepth,

@@ -22,5 +22,9 @@ namespace Colony.Game
         // 소총 기준 한 마리당 평균 0.4 × 8 = 3.2발이 돌아온다. 한 마리를 잡는 데 2발(다 맞힐 때)~4발이 드므로
         // 탄약이 조금씩 줄어, 적이 많아질수록 탄약을 주우러 달려들거나 근접 타격을 써야 한다.
         [Range(0f, 1f)] public float ammoDropChance = 0.4f;
+
+        [Header("보상")]
+        [Tooltip("처치하면 얻는 시료. 수송선에서 장비를 해금하는 데 쓴다.")]
+        public int sampleValue = 1;
     }
 }

@@ -12,6 +12,15 @@ unity command editor.playmode start --project-path "$PROJECT" >/dev/null 2>&1
 unity status --until-ready --project-path "$PROJECT" >/dev/null 2>&1
 unity command job wait --project-path "$PROJECT" -- --condition '{"member":"UnityEngine.Time.frameCount","op":"changed"}' --timeout 10 2>&1 | grep -m1 "met:"
 perl -e 'select(undef,undef,undef,0.5)'
+# Jay의 저장 파일을 쓰지 않게: 저장 위치를 임시 파일(매번 처음 상태)로 바꾸고, 이미 시작한 판에도 알린다.
+# 이 값은 재생을 시작할 때마다 되돌아가므로(SaveStore.ResetOnPlay) Jay의 다음 플레이에는 남지 않는다.
+unity command script eval --project-path "$PROJECT" -- --code '
+var path = System.IO.Path.Combine(UnityEngine.Application.temporaryCachePath, "playcheck-progress.json");
+if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+var temp = new Colony.Game.SaveStore(path);
+Colony.Game.SaveStore.Default = temp;
+foreach (var run in UnityEngine.Object.FindObjectsByType<Colony.Game.RunDirector>(UnityEngine.FindObjectsSortMode.None)) run.Store = temp;
+return "save: " + path;' 2>&1 | tail -1
 unity command script eval --file "$FILE" --timeout "$TIMEOUT" --project-path "$PROJECT" 2>&1 | grep -v "^warning: .*CS0618" | head -30
 echo "console: $(unity command console status --project-path "$PROJECT" --format json 2>/dev/null | grep -o '"consoleErrors":[0-9]*')"
 unity command editor.playmode stop --project-path "$PROJECT" >/dev/null 2>&1

@@ -13,6 +13,7 @@ namespace Colony.Game
     // 판마다 정해진 구역(산탄총 2~4, 유탄 발사기 5~7)에 쓰러진 대원과 무기 상자를 놓는다(이미 가진 무기면 놓지 않는다).
     // 화면에는 지금 구역과 다음 구역만 있다. 구역은 이 오브젝트 아래에 만들어 판과 함께 사라진다.
     // 전사하면 GameLoop가 장면을 다시 불러오고, 새 판은 새 시드(시계)로 시작한다.
+    // 적을 처치하고 구역을 정리하면 시료가 모이고, 판이 끝나면(전사, 승리) 결과를 진행에 더해 저장한다(판 도중에는 저장하지 않는다).
     public sealed class RunDirector : MonoBehaviour
     {
         const float RemovePreviousAfterSeconds = 0.5f;   // 뒤 문(0.4초)이 다 닫힌 뒤 앞 구역을 없앤다
@@ -50,6 +51,11 @@ namespace Colony.Game
         public event Action<int> ZoneStarted;
         public event Action<int> ZoneCleared;
         public event Action RunCompleted;
+        public SaveStore Store { get; set; }             // 판의 끝을 저장할 곳. null이면 파일에 쓰지 않는다(검사)
+        public Progress Progress { get; private set; }   // 판을 시작할 때 읽은 진행. 판이 끝나면 결과를 더한다
+        public int Samples { get; private set; }         // 이번 판에 모은 시료
+        public RunResult Result { get; private set; }    // 판이 끝나면(전사, 승리) 채워진다
+        public event Action<RunResult> RunFinished;      // 한 번만
 
         int ZoneCount => Plan.ZoneOrder.Count;
 
@@ -60,7 +66,9 @@ namespace Colony.Game
 
         void Start()
         {
-            if (autoStart) Begin(Environment.TickCount);
+            if (!autoStart) return;
+            Store = SaveStore.Default;
+            Begin(Environment.TickCount, Store.Load());
         }
 
         void OnDestroy()
@@ -68,8 +76,14 @@ namespace Colony.Game
             _click?.Dispose();
         }
 
-        public void Begin(int seed)
+        public void Begin(int seed) => Begin(seed, new Progress());
+
+        public void Begin(int seed, Progress progress)
         {
+            Progress = progress;
+            Samples = 0;
+            Result = null;
+            if (hud != null) hud.SetSamples(0);
             Plan = RunPlan.Create(seed, shapes.Length, zonesPerRun);
             _deck = new UpgradeDeck(UpgradeCatalog.Available, unchecked(seed * 31 + 7));   // 구역 순서와 다른 흐름
             Depth = 1;
@@ -153,6 +167,14 @@ namespace Colony.Game
             zone.Encounter.Configure(encounterTuning, roster, ammoPickup, zone.SpawnPoints);
             zone.StartTrigger.Watch(player.transform);
             zone.StartTrigger.PlayerEntered += () => OnZoneEntered(zone);
+            zone.Encounter.EnemyKilled += enemy => AddSamples(enemy.SampleValue);
+        }
+
+        void AddSamples(int amount)
+        {
+            if (amount <= 0) return;
+            Samples += amount;
+            if (hud != null) hud.SetSamples(Samples);
         }
 
         void OnZoneEntered(ZoneLayout zone)
@@ -179,6 +201,7 @@ namespace Colony.Game
             _zoneSeconds.Add(Elapsed - _lastClearAt);
             _lastClearAt = Elapsed;
             ShowZone(cleared: Depth);
+            AddSamples(encounterTuning.zoneClearSamples);
             HealOnClear();
             ZoneCleared?.Invoke(Depth);
             if (Depth >= ZoneCount)
@@ -202,6 +225,33 @@ namespace Colony.Game
         void OnPlayerDied()
         {
             if (supplies != null) supplies.Close();
+            Finish(won: false);
+        }
+
+        // 판의 끝: 결과를 진행에 더하고 저장한 뒤 수송선에 넘긴다. 한 번만(먼저 일어난 쪽).
+        // 저장에 실패해도 판의 흐름은 멈추지 않는다(오류를 남기고 수송선으로 간다).
+        void Finish(bool won)
+        {
+            if (Result != null) return;
+            Result = new RunResult
+            {
+                Samples = Samples,
+                Records = Array.Empty<int>(),
+                Won = won,
+                Seconds = Elapsed,
+                Depth = Depth,
+            };
+            Progress.RecordRun(Result);
+            try
+            {
+                Store?.Save(Progress);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("진행을 저장하지 못했다: " + e.Message);
+            }
+            RunHandoff.LastResult = Result;
+            RunFinished?.Invoke(Result);
         }
 
         void OnSupplyChosen(UpgradeDef choice)
@@ -234,6 +284,7 @@ namespace Colony.Game
             _completedAt = Time.time;
             player.SetControlEnabled(false);
             player.Invulnerable = true;                   // 남은 적탄이 결과 화면을 지우지 않게
+            Finish(won: true);
             _click.Enable();
             if (hud != null) hud.ShowRunComplete(ZoneCount, Elapsed, ZoneSeconds);
             RunCompleted?.Invoke();

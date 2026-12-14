@@ -25,6 +25,7 @@ namespace Colony.Game
         const string ZoneTimesSeparator = " · ";
         const string DeathMessage = "전사 — 다음 대원 투입 준비 중";
         const string SensitivityFormat = "마우스 감도 {0:0.00}";
+        const string SamplesFormat = "시료 {0}";
         const float NoticeSeconds = 1.5f;
 
         const float SpentPipAlpha = 0.25f;
@@ -66,6 +67,8 @@ namespace Colony.Game
         TMP_Text _resultZones;
         GameObject _wavePlate;
         TMP_Text _wave;
+        TMP_Text _samples;
+        GameObject _samplesPlate;
         TMP_Text _healthValue;
         TMP_Text _weaponName;
         TMP_Text _weaponSlots;
@@ -120,6 +123,8 @@ namespace Colony.Game
         public float DamageVignetteAlpha => _vignette.color.a;
         public bool NoticeVisible => _noticePlate.activeSelf;
         public string NoticeText => _notice.text;
+        public bool SamplesVisible => _samplesPlate.activeSelf;
+        public string SamplesText => _samples.text;
         public int RadarMarkerCount => _markerPoints.Count;
         public Vector2 RadarMarker(int index) => _markerPoints[index];   // 레이더 반경을 1로 잰 위치
         public int RadarDotCount => _radarPoints.Count;
@@ -239,6 +244,14 @@ namespace Colony.Game
             ZonePipsLit = Mathf.Clamp(cleared, 0, total);
             for (int i = 0; i < _zonePips.Length; i++)
                 _zonePips[i].color = i < ZonePipsLit ? TextColor : i == depth - 1 ? CurrentZoneColor : AheadZoneColor;
+        }
+
+        // 오른쪽 위: 이번 판에 모은 시료. 판이 처음 알려 줄 때부터 보인다.
+        public void SetSamples(int samples)
+        {
+            Build();
+            _samples.text = string.Format(SamplesFormat, samples);
+            _samplesPlate.SetActive(true);
         }
 
         // 판을 끝냈을 때의 결과: "구역 9개 정리 — 걸린 시간 12:34", 그 아래 구역마다 걸린 시간, 새 판 안내. 조준점은 숨긴다.
@@ -451,6 +464,14 @@ namespace Colony.Game
             Box("HalfRange", _radar, center, center, Vector2.zero, new Vector2(RadarSize * 0.5f, RadarSize * 0.5f), RadarLineColor).sprite = RingSprite(64, 0.05f);
             Box("Me", _radar, center, center, Vector2.zero, new Vector2(18f, 22f), TextColor).sprite = TriangleSprite(32);
             _dotSprite = DiscSprite(32);
+
+            // 오른쪽 위: 시료
+            var topRight = new Vector2(1f, 1f);
+            var samplesPlate = Box("SamplesPlate", root, topRight, topRight, new Vector2(-40f, -40f), new Vector2(220f, 56f), PlateColor);
+            _samplesPlate = samplesPlate.gameObject;
+            _samples = Label("Samples", samplesPlate.transform, center, center, Vector2.zero, new Vector2(200f, 48f),
+                30f, TextAlignmentOptions.Center, TextColor);
+            _samplesPlate.SetActive(false);
 
             // 웨이브 아래: 잠깐 보이는 안내(감도를 바꿨을 때, 무기를 주웠을 때)
             var noticePlate = Box("NoticePlate", root, topCenter, topCenter, new Vector2(0f, -192f), new Vector2(360f, 56f), PlateColor);

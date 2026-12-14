@@ -99,6 +99,7 @@ namespace Colony.Game.Tests
             Object.Destroy(_roster);
             Object.Destroy(_swarmer);
             Object.Destroy(_shotgun);
+            RunHandoff.LastResult = null;
         }
 
         void MovePlayer(Vector3 position)
@@ -400,6 +401,92 @@ namespace Colony.Game.Tests
             Assert.AreEqual(0, _restarts);                           // 결과 화면이 그대로 남는다
             Assert.IsTrue(_hud.RunCompleteVisible);
             Assert.IsFalse(_hud.DeathMessageVisible);
+        }
+
+        // ── 3단계: 시료와 판의 결과 ──
+
+        [UnityTest]
+        public IEnumerator Kills_and_clears_add_samples()
+        {
+            _swarmer.sampleValue = 1;
+            _tuning.zoneClearSamples = 5;
+            _director.Begin(1);
+            yield return null;
+            Assert.AreEqual(0, _director.Samples);
+            int kills = 0;
+            _director.CurrentZone.Encounter.EnemyKilled += _ => kills++;
+            yield return Enter(_director.CurrentZone);
+            yield return ClearCurrentZone();
+            Assert.Greater(kills, 0);
+            Assert.AreEqual(kills * 1 + 5, _director.Samples);
+            Assert.AreEqual("시료 " + _director.Samples, _hud.SamplesText);
+        }
+
+        [UnityTest]
+        public IEnumerator Death_records_the_run_once()
+        {
+            var finished = new List<RunResult>();
+            _director.RunFinished += result => finished.Add(result);
+            _director.Begin(1);
+            yield return null;
+            yield return Enter(_director.CurrentZone);
+            _player.Body.ApplyDamage(100000);
+            yield return null;
+            Assert.AreEqual(1, finished.Count);
+            var result = _director.Result;
+            Assert.AreSame(result, finished[0]);
+            Assert.IsFalse(result.Won);
+            Assert.AreEqual(1, result.Depth);
+            Assert.AreEqual(_director.Samples, result.Samples);
+            Assert.AreEqual(1, _director.Progress.Sorties);
+            Assert.AreEqual(_director.Samples, _director.Progress.Samples);
+            Assert.AreSame(result, RunHandoff.LastResult);
+            _player.Body.ApplyDamage(100000);
+            yield return new WaitForSeconds(0.1f);
+            Assert.AreEqual(1, finished.Count);
+            Assert.AreEqual(1, _director.Progress.Sorties);
+        }
+
+        [UnityTest]
+        public IEnumerator Clearing_the_last_zone_records_a_won_run()
+        {
+            _director.Begin(1);
+            yield return null;
+            yield return PlayWholeRun();
+            Assert.IsNotNull(_director.Result);
+            Assert.IsTrue(_director.Result.Won);
+            Assert.AreEqual(Zones, _director.Result.Depth);
+            Assert.Greater(_director.Result.Seconds, 0f);
+        }
+
+        [UnityTest]
+        public IEnumerator Run_with_a_store_saves_the_result()
+        {
+            Assert.IsNull(_director.Store);                          // 검사의 판은 Jay의 저장 파일을 쓰지 않는다
+            string folder = System.IO.Path.Combine(Application.temporaryCachePath, "run-save-" + System.Guid.NewGuid().ToString("N"));
+            string path = System.IO.Path.Combine(folder, SaveStore.FileName);
+            try
+            {
+                _director.Store = new SaveStore(path);
+                _director.Begin(1);
+                yield return null;
+                _player.Body.ApplyDamage(100000);
+                yield return null;
+                Assert.IsTrue(System.IO.File.Exists(path));
+                Assert.AreEqual(1, new SaveStore(path).Load().Sorties);
+            }
+            finally
+            {
+                if (System.IO.Directory.Exists(folder)) System.IO.Directory.Delete(folder, true);
+            }
+        }
+
+        [Test]
+        public void Last_result_is_reset_when_play_starts()
+        {
+            RunHandoff.LastResult = new RunResult();
+            RunHandoff.ResetOnPlay();
+            Assert.IsNull(RunHandoff.LastResult);
         }
     }
 }

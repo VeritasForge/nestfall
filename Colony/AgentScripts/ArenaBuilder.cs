@@ -184,6 +184,7 @@ public static class ArenaBuilder
             tuning.moveSpeed = 3.5f;
             tuning.ammoDropChance = 0.4f;
             tuning.knockbackScale = 0.8f;
+            tuning.sampleValue = SpitterSamples;
         }
         tuning.glob = glob;
         EditorUtility.SetDirty(tuning);
@@ -209,7 +210,11 @@ public static class ArenaBuilder
     {
         bool created = AssetDatabase.LoadAssetAtPath<BruteTuning>(BruteTuningPath) == null;
         var tuning = LoadOrCreate<BruteTuning>(BruteTuningPath);
-        if (created) tuning.ammoDropChance = 0.8f;   // 단단한 만큼 잡으면 탄약을 거의 늘 남긴다
+        if (created)
+        {
+            tuning.ammoDropChance = 0.8f;   // 단단한 만큼 잡으면 탄약을 거의 늘 남긴다
+            tuning.sampleValue = BruteSamples;
+        }
         EditorUtility.SetDirty(tuning);
 
         var material = ColoredMaterial(BruteMaterialPath, new Color(0.45f, 0.38f, 0.3f));
@@ -457,6 +462,24 @@ public static class ArenaBuilder
         BuildAmmoPickupPrefab();
         BuildWeaponCachePrefab();
         return BuildEncounterAssets();
+    }
+
+    // 처치하면 얻는 시료(3단계). 떼 생물은 기본값 1.
+    const int SpitterSamples = 2;
+    const int BruteSamples = 5;
+
+    // 이미 있는 적 수치 자산에 시료 값을 넣는다(3단계 전에 만든 자산용). 새로 만들 때는 위의 빌더가 넣는다.
+    public static string SetSampleValues()
+    {
+        var spitter = AssetDatabase.LoadAssetAtPath<SpitterTuning>(SpitterTuningPath);
+        var brute = AssetDatabase.LoadAssetAtPath<BruteTuning>(BruteTuningPath);
+        spitter.sampleValue = SpitterSamples;
+        brute.sampleValue = BruteSamples;
+        EditorUtility.SetDirty(spitter);
+        EditorUtility.SetDirty(brute);
+        AssetDatabase.SaveAssets();
+        var charger = AssetDatabase.LoadAssetAtPath<EnemyTuning>(ChargerTuningPath);
+        return $"시료: 떼 {charger.sampleValue}, 점액 {spitter.sampleValue}, 큰 것 {brute.sampleValue}";
     }
 
     // 구역 전투의 수치와 적 3종 명단. 이미 있으면 값은 건드리지 않고 프리팹 연결만 새로 한다.

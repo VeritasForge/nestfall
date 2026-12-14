@@ -155,7 +155,7 @@ AgentScripts/
   - `Progress`: `int Samples`, `int Sorties`, `bool EndingSeen`, `float BestClearSeconds`(0이면 아직 없음), `IReadOnlyCollection<int> FoundRecords`, `int Level(UnlockId)`, `int NextCost(UnlockId)`(최고 단계면 -1), `bool TryUnlock(UnlockId)`, `Loadout Loadout`, `void RecordRun(RunResult)`, `ProgressData ToData()`, `static Progress FromData(ProgressData)`
   - `SaveStore(string path)`, `const string FileName = "progress.json"`, `string Path`, `Progress Load()`, `void Save(Progress)`, `static SaveStore Default { get; set; }`(처음 읽을 때 `persistentDataPath/progress.json`, 재생 시작마다 null로 되돌림)
 
-- [ ] **Step 1: 실패하는 검사**
+- [x] **Step 1: 실패하는 검사**
 
 ```csharp
 // EditMode ProgressTests
@@ -176,10 +176,10 @@ AgentScripts/
 [Test] public void Default_store_is_reset_when_play_starts()          // Default = 임시 → 초기화 함수(ResetOnPlay) 호출 → Default.Path가 persistentDataPath/progress.json
 ```
 
-- [ ] **Step 2: 실행해서 실패 확인.** `run-tests.sh all` → 새 검사가 컴파일 오류 또는 실패.
-- [ ] **Step 3: 구현.** `Progress`는 `ProgressData`를 안에 두지 않고 자기 필드로 들고, `ToData`/`FromData`에서 바꾼다. `SaveStore.Save`는 `Path + ".tmp"`에 다 쓴 뒤 `File.Replace`(옛 파일이 없으면 `File.Move`). 깨진 파일은 `progress.broken-yyyyMMdd-HHmmss.json`으로 이름을 바꾼다. 재생 시작 초기화는 `[RuntimeInitializeOnLoadMethod(SubsystemRegistration)] static void ResetOnPlay()`.
-- [ ] **Step 4: 검사 통과, 콘솔 오류 0.**
-- [ ] **Step 5: 커밋 "진행 규칙과 저장 파일" 후 push.**
+- [x] **Step 2: 실행해서 실패 확인.** `run-tests.sh all` → 새 검사가 컴파일 오류 또는 실패.
+- [x] **Step 3: 구현.** `Progress`는 `ProgressData`를 안에 두지 않고 자기 필드로 들고, `ToData`/`FromData`에서 바꾼다. `SaveStore.Save`는 `Path + ".tmp"`에 다 쓴 뒤 `File.Replace`(옛 파일이 없으면 `File.Move`). 깨진 파일은 `progress.broken-yyyyMMdd-HHmmss.json`으로 이름을 바꾼다. 재생 시작 초기화는 `[RuntimeInitializeOnLoadMethod(SubsystemRegistration)] static void ResetOnPlay()`.
+- [x] **Step 4: 검사 통과, 콘솔 오류 0.**
+- [x] **Step 5: 커밋 "진행 규칙과 저장 파일" 후 push.**
 
 ---
 
@@ -199,7 +199,7 @@ AgentScripts/
   - `RunDirector`: `SaveStore Store { get; set; }`(null이면 파일에 쓰지 않음), `Progress Progress`, `int Samples`, `RunResult Result`(판이 끝나면 채워짐), `Begin(int seed, Progress progress)`, `Begin(int seed)`(= 새 진행으로), `event Action<RunResult> RunFinished`
   - `Hud.SetSamples(int)`, `Hud.SamplesText`("시료 37")
 
-- [ ] **Step 1: 실패하는 검사**
+- [x] **Step 1: 실패하는 검사**
 
 ```csharp
 [UnityTest] public IEnumerator Kills_and_clears_add_samples()            // 깊이 1 구역 정리(떼 1마리, sampleValue 1) → Samples 1 + 5, Hud.SamplesText "시료 6"
@@ -210,10 +210,10 @@ AgentScripts/
 [Test] public void Last_result_is_reset_when_play_starts()               // RunHandoff.LastResult = 무엇 → 초기화 함수 → null
 ```
 
-- [ ] **Step 2: 실행해서 실패 확인.**
-- [ ] **Step 3: 구현.** `RunDirector.Start`는 `Store = SaveStore.Default; Begin(Environment.TickCount, Store.Load())`. 처치는 각 구역 `Encounter.EnemyKilled`에서 더하고, 정리 보너스는 `OnZoneCleared`에서 더한다. 판의 끝(`Finish(bool won)`)은 한 번만: `Result` 채우기 → `Progress.RecordRun` → `Store?.Save` → `RunHandoff.LastResult` → `RunFinished`. 전사는 `OnPlayerDied`, 승리는 `CompleteRun`에서 부른다. 빌더로 `Spitter.asset` 2, `Brute.asset` 5를 넣는다: `ArenaBuilder`의 적 수치 자산을 만드는 곳에 값을 넣고, 이미 있는 자산은 새 진입점 `ArenaBuilder.SetSampleValues`로 고친다.
-- [ ] **Step 4: 검사 통과. `checks/run.cs` 앞에 `run.Store = null;`을 넣어 Jay의 저장을 건드리지 않게 하고 재생 확인, 콘솔 오류 0.**
-- [ ] **Step 5: 커밋 "시료와 판의 결과" 후 push.**
+- [x] **Step 2: 실행해서 실패 확인.**
+- [x] **Step 3: 구현.** `RunDirector.Start`는 `Store = SaveStore.Default; Begin(Environment.TickCount, Store.Load())`. 처치는 각 구역 `Encounter.EnemyKilled`에서 더하고, 정리 보너스는 `OnZoneCleared`에서 더한다. 판의 끝(`Finish(bool won)`)은 한 번만: `Result` 채우기 → `Progress.RecordRun` → `Store?.Save` → `RunHandoff.LastResult` → `RunFinished`. 전사는 `OnPlayerDied`, 승리는 `CompleteRun`에서 부른다. 빌더로 `Spitter.asset` 2, `Brute.asset` 5를 넣는다: `ArenaBuilder`의 적 수치 자산을 만드는 곳에 값을 넣고, 이미 있는 자산은 새 진입점 `ArenaBuilder.SetSampleValues`로 고친다.
+- [x] **Step 4: 검사 통과. `checks/run.cs` 앞에 `run.Store = null;`을 넣어 Jay의 저장을 건드리지 않게 하고 재생 확인, 콘솔 오류 0.**
+- [x] **Step 5: 커밋 "시료와 판의 결과" 후 push.**
 
 ---
 

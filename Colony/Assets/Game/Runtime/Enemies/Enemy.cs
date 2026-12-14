@@ -29,6 +29,7 @@ namespace Colony.Game
         public float MoveSpeed => Agent != null ? Agent.speed : 0f;
         public float KnockbackScale => Tuning != null ? Tuning.knockbackScale : 1f;
         public float DropChance => Tuning != null ? Tuning.ammoDropChance : 0f;
+        public int SampleValue => Tuning != null ? Tuning.sampleValue : 0;
         public bool IsDead { get; private set; }
         public event Action<Enemy> Died;   // 한 번만 발생. 그 뒤 오브젝트는 사라진다
 

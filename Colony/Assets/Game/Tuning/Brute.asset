@@ -19,6 +19,7 @@ MonoBehaviour:
   attackInterval: 0.8
   attackRange: 1.6
   ammoDropChance: 0.8
+  sampleValue: 5
   slamRange: 2.8
   slamWindup: 0.7
   slamDamage: 30
