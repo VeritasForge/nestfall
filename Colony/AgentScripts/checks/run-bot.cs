@@ -1,4 +1,5 @@
-// 자동 조작으로 한 판(9구역)을 끝까지 해 본다(1단계 soak-bot을 넓힌 것). 실제 수치·실제 적·실제 무기로 싸운다.
+// 자동 조작으로 한 판(9구역과 둥지 중심의 보스)을 끝까지 해 본다(1단계 soak-bot을 넓힌 것). 실제 수치·실제 적·실제 무기로 싸운다.
+// 수송선 장면에서 시작했으면 강하정으로 판을 연다.
 //   싸울 때: 가장 가까운 보이는 적을 조준해 쏘고, 옆으로 움직이며, 가까우면 물러나고 붙으면 대시한다.
 //            사람처럼: 조준은 초당 300도까지만 돌리고, 새 적을 잡으면 0.25초 뒤에 쏘며, 조준이 3도 안일 때만 쏜다.
 //            보이는 적이 없으면 가장 가까운 적에게 길을 따라 다가간다. 지금 무기의 탄이 다 떨어지면 탄이 있는 무기로 바꾸고,
@@ -14,8 +15,17 @@ using UnityEngine;
 using UnityEngine.AI;
 using Colony.Game;
 
-var run = Object.FindAnyObjectByType<RunDirector>();
-await Wait.Until(() => run.CurrentZone != null);
+var ship = Object.FindAnyObjectByType<ShipDirector>();
+if (ship != null)
+{
+    await Wait.Until(() => ship.Progress != null, timeoutMs: 5000);
+    Object.FindAnyObjectByType<MessageScreen>().Close();
+    await Wait.Until(() => !ship.ScreenOpen, timeoutMs: 2000);
+    foreach (var terminal in Object.FindObjectsByType<Terminal>(FindObjectsSortMode.None))
+        if (terminal.Prompt == "강하") terminal.Use();
+}
+RunDirector run = null;
+await Wait.Until(() => (run = Object.FindAnyObjectByType<RunDirector>()) != null && run.CurrentZone != null, timeoutMs: 15000);
 var p = Object.FindAnyObjectByType<Player>();
 var loop = Object.FindAnyObjectByType<GameLoop>();
 var supplies = Object.FindAnyObjectByType<SupplyScreen>();
@@ -144,7 +154,8 @@ float runStart = Time.time;
 float walking = 0f;
 float strafe = 1f, strafeFlip = 0f;
 ZoneLayout previous = null;
-for (int depth = 1; depth <= run.Plan.ZoneOrder.Count && !loop.IsOver; depth++)
+int nestCoreDepth = run.Plan.ZoneOrder.Count + 1;
+for (int depth = 1; depth <= nestCoreDepth && !loop.IsOver; depth++)
 {
     var zone = depth == 1 ? run.CurrentZone : run.NextZone;
     if (previous != null)
@@ -200,10 +211,16 @@ for (int depth = 1; depth <= run.Plan.ZoneOrder.Count && !loop.IsOver; depth++)
     p.Motor.SetMoveInput(Vector2.zero);
     if (loop.IsOver)
     {
-        log.Append($"구역 {depth} {zone.name.Replace("(Clone)", "")}: {Time.time - zoneStart:0}초 만에 전사, 처치 {kills - killsAtStart}, {Ammo()}\n");
+        string where = depth == nestCoreDepth ? "둥지 중심" : $"구역 {depth} {zone.name.Replace("(Clone)", "")}";
+        log.Append($"{where}: {Time.time - zoneStart:0}초 만에 전사, 처치 {kills - killsAtStart}, {Ammo()}\n");
         break;
     }
     float fight = Time.time - zoneStart;
+    if (depth == nestCoreDepth)
+    {
+        log.Append($"둥지 중심: 보스전 {fight:0}초, 체력 {p.Body.Health.Current}/{p.Body.Health.Max}, 처치 {kills - killsAtStart}, {Ammo()}\n");
+        break;
+    }
     string card = "-";
     if (supplies.IsOpen)
     {
