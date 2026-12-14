@@ -82,6 +82,7 @@ public static class RunBuilder
         so.FindProperty("atmosphere").objectReferenceValue = AtmosphereAsset();
         BuildEffects();
         BuildSoundBoard();
+        PlaceMusic();
         so.FindProperty("volume").objectReferenceValue = AtmosphereVolume();
         so.ApplyModifiedPropertiesWithoutUndo();
 
@@ -164,5 +165,13 @@ public static class RunBuilder
         var so = new SerializedObject(new GameObject("Sound").AddComponent<SoundBoard>());
         so.FindProperty("bank").objectReferenceValue = bank;
         so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    // 음악(AudioBuilder.BuildMusic이 만든 프리팹). 수송선에서 온 것이 있으면 그것이 이어서 튼다.
+    static void PlaceMusic()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Audio/Music.prefab");
+        if (prefab == null) throw new System.InvalidOperationException("음악 프리팹이 없다: AudioBuilder.BuildMusic을 먼저 돌린다");
+        PrefabUtility.InstantiatePrefab(prefab);
     }
 }

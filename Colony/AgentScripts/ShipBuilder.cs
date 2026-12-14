@@ -75,6 +75,9 @@ public static class ShipBuilder
         var sound = new SerializedObject(new GameObject("Sound").AddComponent<SoundBoard>());
         sound.FindProperty("bank").objectReferenceValue = bank;
         sound.ApplyModifiedPropertiesWithoutUndo();
+        var music = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Audio/Music.prefab");
+        if (music == null) throw new System.InvalidOperationException("음악 프리팹이 없다: AudioBuilder.BuildMusic을 먼저 돌린다");
+        PrefabUtility.InstantiatePrefab(music);   // 배경 음악(판에서 돌아오면 그 곡이 이어서 넘어간다)
 
         EditorSceneManager.SaveScene(scene, ScenePath);
         EditorBuildSettings.scenes = new[]

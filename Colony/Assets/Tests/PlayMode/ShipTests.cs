@@ -145,6 +145,22 @@ namespace Colony.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Ship_plays_the_ship_track()
+        {
+            MusicTests.MakeMusic();
+            try
+            {
+                _ship.Begin(new Progress(), null);
+                yield return null;
+                Assert.AreEqual(MusicTrack.Ship, MusicPlayer.Current);
+            }
+            finally
+            {
+                MusicTests.ClearMusic();
+            }
+        }
+
+        [UnityTest]
         public IEnumerator First_launch_shows_the_briefing()
         {
             _ship.Begin(new Progress(), null);

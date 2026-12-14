@@ -93,4 +93,42 @@ public static class AudioBuilder
         importer.defaultSampleSettings = settings;
         importer.SaveAndReimport();
     }
+
+    // 음악 프리팹(Audio/Music.prefab): 수송선·전투·엔딩 곡 셋을 가진 MusicPlayer. ShipBuilder·RunBuilder가 장면에 하나씩 놓는다.
+    // 곡은 128kbps로 다시 줄인 mp3(셸에서 lame), 길어서 불러올 때 풀지 않고 흘려 읽는다(Streaming).
+    const string MusicFolder = "Assets/Game/Audio/Music";
+    const string MusicPrefabPath = "Assets/Game/Audio/Music.prefab";
+
+    public static string BuildMusic()
+    {
+        var clips = new[] { "Ossuary 6 - Air", "Industrial Cinematic", "Lasting Hope" };
+        var loaded = new AudioClip[clips.Length];
+        for (int i = 0; i < clips.Length; i++)
+        {
+            string path = $"{MusicFolder}/{clips[i]}.mp3";
+            var importer = (AudioImporter)AssetImporter.GetAtPath(path);
+            if (importer == null) throw new System.InvalidOperationException("곡이 없다: " + path);
+            var settings = importer.defaultSampleSettings;
+            if (settings.loadType != AudioClipLoadType.Streaming)
+            {
+                settings.loadType = AudioClipLoadType.Streaming;
+                settings.compressionFormat = AudioCompressionFormat.Vorbis;
+                settings.quality = 0.5f;
+                importer.defaultSampleSettings = settings;
+                importer.forceToMono = false;
+                importer.SaveAndReimport();
+            }
+            loaded[i] = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+        }
+        var holder = new GameObject("Music");
+        var so = new SerializedObject(holder.AddComponent<MusicPlayer>());
+        so.FindProperty("ship").objectReferenceValue = loaded[0];
+        so.FindProperty("combat").objectReferenceValue = loaded[1];
+        so.FindProperty("ending").objectReferenceValue = loaded[2];
+        so.ApplyModifiedPropertiesWithoutUndo();
+        PrefabUtility.SaveAsPrefabAsset(holder, MusicPrefabPath);
+        Object.DestroyImmediate(holder);
+        AssetDatabase.SaveAssets();
+        return "음악 프리팹: " + MusicPrefabPath;
+    }
 }

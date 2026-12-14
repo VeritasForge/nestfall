@@ -221,7 +221,7 @@ AgentScripts/
 **Interfaces:**
 - Produces: `enum MusicTrack { None, Ship, Combat, Ending }`, `MusicPlayer.Play(MusicTrack track)`(같은 곡이면 그대로), `MusicPlayer.Current`, 묶음 `Music`, 직렬화 곡 세 개
 
-- [ ] **Step 1: 실패하는 검사**
+- [x] **Step 1: 실패하는 검사**
 
 ```csharp
 [UnityTest] public IEnumerator Ship_plays_the_ship_track()
@@ -229,8 +229,8 @@ AgentScripts/
 [UnityTest] public IEnumerator Music_changes_cleanly_on_scene_change()      // Play(Combat) 뒤 Play(Ending): 1초 동안 둘의 볼륨 합이 1을 넘지 않고, 끝나면 앞 곡은 멈춤
 ```
 
-- [ ] **Step 2~4: 실패 확인, 구현, 통과·재생 확인·콘솔 오류 0.**
-- [ ] **Step 5: 커밋 "음악" 후 push.**
+- [x] **Step 2~4: 실패 확인, 구현, 통과·재생 확인·콘솔 오류 0.**
+- [x] **Step 5: 커밋 "음악" 후 push.**
 
 ---
 

@@ -50,6 +50,7 @@ namespace Colony.Game
         public void Begin(Progress progress, RunResult lastResult)
         {
             Progress = progress;
+            MusicPlayer.Play(MusicTrack.Ship);
             player.SetArmed(false);
             interactor.Init(player.GetComponentInChildren<Camera>().transform);
             hud.SetSamples(progress.Samples);

@@ -91,6 +91,7 @@ namespace Colony.Game
         public void Begin(int seed, Progress progress)
         {
             Progress = progress;
+            MusicPlayer.Play(MusicTrack.Combat);
             Samples = 0;
             Result = null;
             if (hud != null) hud.SetSamples(0);
@@ -409,6 +410,7 @@ namespace Colony.Game
         {
             yield return new WaitForSeconds(EndingSilenceSeconds);
             if (ending == null) yield break;
+            MusicPlayer.Play(MusicTrack.Ending);
             var pages = new List<string>(Story.EndingPages) { Story.Credits, TimeText.RunRecord(Elapsed, ZoneSeconds) };
             ending.Show(pages, () =>
             {

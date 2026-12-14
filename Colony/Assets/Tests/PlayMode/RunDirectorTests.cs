@@ -768,6 +768,27 @@ namespace Colony.Game.Tests
             Assert.AreEqual(1, _restarts);                           // 수송선으로
         }
 
+        [UnityTest]
+        public IEnumerator Run_plays_combat_and_the_ending_switches()
+        {
+            MusicTests.MakeMusic();
+            try
+            {
+                _director.Begin(1);
+                yield return null;
+                Assert.AreEqual(MusicTrack.Combat, MusicPlayer.Current);
+                yield return PlayWholeRun();
+                Assert.AreEqual(MusicTrack.Combat, MusicPlayer.Current);            // 쓰러뜨린 뒤 2초 정적 동안은 그대로
+                yield return new WaitForSeconds(2.2f);
+                Assert.IsTrue(_ending.IsOpen);
+                Assert.AreEqual(MusicTrack.Ending, MusicPlayer.Current);
+            }
+            finally
+            {
+                MusicTests.ClearMusic();
+            }
+        }
+
         // ── 3단계 최종 검토에서 고친 것 ──
 
         [UnityTest]
