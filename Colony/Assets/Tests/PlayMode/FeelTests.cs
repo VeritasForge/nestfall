@@ -124,18 +124,15 @@ namespace Colony.Game.Tests
             Assert.AreEqual(0f, Vector3.Angle(view.forward, Vector3.forward), 0.05f);
         }
 
-        MuzzleFlash MakeMuzzle(out Light light, out GameObject glow, out Transform gun)
+        MuzzleFlash MakeMuzzle(out Light light, out Transform gun)
         {
             gun = new GameObject("Gun").transform;
             gun.SetParent(_root.transform, false);
             var muzzle = new GameObject("Muzzle");
             muzzle.transform.SetParent(gun, false);
             light = muzzle.AddComponent<Light>();
-            glow = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            glow.transform.SetParent(muzzle.transform, false);
             var flash = muzzle.AddComponent<MuzzleFlash>();
             TestRig.SetField(flash, "flashLight", light);
-            TestRig.SetField(flash, "glow", glow);
             TestRig.SetField(flash, "gun", gun);
             flash.Init(_feel);
             return flash;
@@ -144,17 +141,16 @@ namespace Colony.Game.Tests
         [UnityTest]
         public IEnumerator Muzzle_flash_lights_up_briefly_and_kicks_the_gun_back()
         {
-            var flash = MakeMuzzle(out Light light, out GameObject glow, out Transform gun);
+            var flash = MakeMuzzle(out Light light, out Transform gun);
             yield return null;
             Assert.IsFalse(light.enabled);
-            Assert.IsFalse(glow.activeSelf);
+            int effects = Effects.PlayedCount(EffectKind.Muzzle);
             flash.Flash();
             Assert.IsTrue(light.enabled);
-            Assert.IsTrue(glow.activeSelf);
+            Assert.AreEqual(effects + 1, Effects.PlayedCount(EffectKind.Muzzle));   // 총구 불꽃(파티클)
             Assert.Less(gun.localPosition.z, 0f);           // 요청 즉시 뒤로 밀린다
             yield return new WaitForSeconds(0.25f);         // muzzleFlashSeconds 0.05
             Assert.IsFalse(light.enabled);
-            Assert.IsFalse(glow.activeSelf);
             Assert.AreEqual(0f, gun.localPosition.z, 0.001f);
         }
 
@@ -162,11 +158,12 @@ namespace Colony.Game.Tests
         public IEnumerator Zero_seconds_turns_the_muzzle_flash_off()
         {
             _feel.muzzleFlashSeconds = 0f;
-            var flash = MakeMuzzle(out Light light, out GameObject glow, out Transform gun);
+            var flash = MakeMuzzle(out Light light, out Transform gun);
             yield return null;
+            int effects = Effects.PlayedCount(EffectKind.Muzzle);
             flash.Flash();
             Assert.IsFalse(light.enabled);
-            Assert.IsFalse(glow.activeSelf);
+            Assert.AreEqual(effects, Effects.PlayedCount(EffectKind.Muzzle));
         }
     }
 }

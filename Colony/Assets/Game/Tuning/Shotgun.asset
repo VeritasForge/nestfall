@@ -15,6 +15,7 @@ MonoBehaviour:
   displayName: "\uC0B0\uD0C4\uCD1D"
   kind: 1
   damage: 12
+  muzzleScale: 1.8
   shotsPerSecond: 1.25
   range: 60
   pelletCount: 8
@@ -23,6 +24,7 @@ MonoBehaviour:
   projectileGravity: -12
   explosionRadius: 3.5
   explosionDamage: 90
+  grenadePrefab: {fileID: 0}
   magazineSize: 6
   startReserve: 18
   reserveMax: 36

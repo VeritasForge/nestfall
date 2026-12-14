@@ -10,6 +10,7 @@ namespace Colony.Game
     public static class Explosion
     {
         const float EdgeDamageFraction = 0.3f;
+        const float EffectReferenceRadius = 3.5f;   // 이 반경일 때 폭발 효과 크기 1(유탄)
 
         static readonly Collider[] Overlaps = new Collider[64];
         static readonly RaycastHit[] RayHits = new RaycastHit[16];
@@ -21,6 +22,7 @@ namespace Colony.Game
             Damageable ignore, Action<Damageable, bool> onHit)
         {
             Detonated?.Invoke(center, radius);
+            Effects.Play(EffectKind.Explosion, center, Vector3.up, radius / EffectReferenceRadius);
             int count = Physics.OverlapSphereNonAlloc(center, radius, Overlaps, ~0, QueryTriggerInteraction.Ignore);
             Seen.Clear();
             int hits = 0;

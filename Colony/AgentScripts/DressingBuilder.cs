@@ -434,7 +434,7 @@ public static class DressingBuilder
         for (int i = 0; i < items.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
     }
 
-    // 바닥 틈 증기: 부드러운 점 하나를 천천히 올려 퍼뜨린다(Task 4에서 연기 텍스처로 바꾼다).
+    // 바닥 틈 증기: 연기 덩어리를 천천히 올려 퍼뜨린다(텍스처는 AssetImport.MakeEffectTextures가 먼저 만든다).
     static ParticleSystem Steam(Transform parent, Vector3 position)
     {
         var go = new GameObject("Steam");
@@ -476,10 +476,17 @@ public static class DressingBuilder
     static Material SteamMaterial()
     {
         const string path = "Assets/Game/Art/Materials/Steam.mat";
+        var smoke = AssetDatabase.LoadAssetAtPath<Texture2D>(TexturesFolder + "/Effects/Smoke.png");
+        if (smoke == null) throw new System.InvalidOperationException("연기 텍스처가 없다: AssetImport.MakeEffectTextures를 먼저 돌린다");
         var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (material != null) return material;
+        if (material != null)
+        {
+            material.SetTexture("_BaseMap", smoke);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
         material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
-        material.SetTexture("_BaseMap", SoftDot());
+        material.SetTexture("_BaseMap", smoke);
         material.SetColor("_BaseColor", Color.white);
         material.SetFloat("_Surface", 1f);
         material.SetFloat("_Blend", 0f);
@@ -493,32 +500,6 @@ public static class DressingBuilder
         material.renderQueue = (int)RenderQueue.Transparent;
         AssetDatabase.CreateAsset(material, path);
         return material;
-    }
-
-    // 가운데가 진하고 가장자리로 갈수록 투명한 흰 점(64×64). 증기와 효과가 함께 쓴다.
-    static Texture2D SoftDot()
-    {
-        const string path = TexturesFolder + "/Effects/SoftDot.png";
-        var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-        if (existing != null) return existing;
-        if (!AssetDatabase.IsValidFolder(TexturesFolder + "/Effects")) AssetDatabase.CreateFolder(TexturesFolder, "Effects");
-        const int size = 64;
-        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-        for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                float d = new Vector2(x + 0.5f - size * 0.5f, y + 0.5f - size * 0.5f).magnitude / (size * 0.5f);
-                float a = Mathf.Clamp01(1f - d);
-                texture.SetPixel(x, y, new Color(1f, 1f, 1f, a * a * (3f - 2f * a)));
-            }
-        System.IO.File.WriteAllBytes(path, texture.EncodeToPNG());
-        Object.DestroyImmediate(texture);
-        AssetDatabase.ImportAsset(path);
-        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-        importer.alphaIsTransparency = true;
-        importer.wrapMode = TextureWrapMode.Clamp;
-        importer.SaveAndReimport();
-        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
     }
 
     // 긴 두 벽을 따라 천장 아래 두 줄씩 놓는 배관. 모델 파일 안의 곧은 관(1.95m) 메시를 그대로 가리키고 길이 방향으로 늘린다

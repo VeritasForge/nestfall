@@ -103,4 +103,3 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d76a44fb996dc48fc9da7d65f733a5ff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Colony.Game::Colony.Game.Grenade
-  flashMaterial: {fileID: 2100000, guid: 3b99d008219e0498e90b91f598008484, type: 2}

@@ -90,7 +90,7 @@ namespace Colony.Game
         void OnFired()
         {
             if (_view != null) _view.Kick();
-            if (_muzzle != null) _muzzle.Flash();
+            if (_muzzle != null) _muzzle.Flash(Weapon.Current != null ? Weapon.Current.Tuning.muzzleScale : 1f);
         }
 
         const float ExplosionShakeRangeFactor = 3f;   // 폭발 반경의 3배 안이면 화면이 흔들린다

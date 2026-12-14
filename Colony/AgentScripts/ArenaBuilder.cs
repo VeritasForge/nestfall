@@ -21,10 +21,8 @@ public static class ArenaBuilder
     const string LauncherTuningPath = "Assets/Game/Tuning/Launcher.asset";
     const string GrenadePrefabPath = "Assets/Game/Prefabs/Grenade.prefab";
     const string GrenadeMaterialPath = "Assets/Game/Materials/Grenade.mat";
-    const string ExplosionFlashMaterialPath = "Assets/Game/Materials/ExplosionFlash.mat";
     const string FeelTuningPath = "Assets/Game/Tuning/Feel.asset";
     const string GunMaterialPath = "Assets/Game/Materials/Gun.mat";
-    const string MuzzleGlowMaterialPath = "Assets/Game/Materials/MuzzleGlow.mat";
     const string HitFlashMaterialPath = "Assets/Game/Materials/HitFlash.mat";
     const string ChargerTuningPath = "Assets/Game/Tuning/Charger.asset";
     const string ChargerPrefabPath = "Assets/Game/Prefabs/Charger.prefab";
@@ -104,10 +102,9 @@ public static class ArenaBuilder
         so.FindProperty("sensitivityKey").stringValue = SensitivityKey;
         so.ApplyModifiedPropertiesWithoutUndo();
 
-        // 자기 몸은 총에 맞지 않게 한다. 처치 폭발(강화)은 유탄과 같은 주황 공을 쓴다(BuildWeaponTunings가 먼저 만든다).
+        // 자기 몸은 총에 맞지 않게 한다.
         var weaponSo = new SerializedObject(weapon);
         weaponSo.FindProperty("hitMask").intValue = ~(1 << playerLayer);
-        weaponSo.FindProperty("blastFlash").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(ExplosionFlashMaterialPath);
         weaponSo.ApplyModifiedPropertiesWithoutUndo();
 
         EnsureFolder("Assets/Game/Prefabs");
@@ -118,13 +115,12 @@ public static class ArenaBuilder
         return "Player prefab: " + PlayerPrefabPath;
     }
 
-    // 화면 오른쪽 아래에 보이는 회색 상자 총. 쏠 때 총구에 작은 노란 공이 잠깐 켜진다.
+    // 화면 오른쪽 아래에 보이는 회색 상자 총. 쏠 때 총구에서 불꽃 효과(Effects의 Muzzle)가 난다.
     // 크기와 거리를 함께 절반으로 줄여(화면에는 같게 보인다) 총 끝이 플레이어 몸 반지름(0.4m) 안에 들어오게 했다.
     // 그래서 벽에 붙어도 총이 벽 속으로 파고들어 보이지 않는다.
     static void BuildGun(Transform view)
     {
         var gunMaterial = ColoredMaterial(GunMaterialPath, new Color(0.22f, 0.23f, 0.25f));
-        var glowMaterial = UnlitMaterial(MuzzleGlowMaterialPath, new Color(1f, 0.85f, 0.45f));
 
         var gun = new GameObject("Gun").transform;
         gun.SetParent(view, false);
@@ -138,15 +134,11 @@ public static class ArenaBuilder
         muzzle.transform.SetParent(gun, false);
         muzzle.transform.localPosition = new Vector3(0f, 0.02f, 0.37f);
 
-        // 빛(Light)은 넣지 않았다. 총구에 두면 벽에 붙어 쏠 때 화면 가운데가 하얗게 날아가고 연사하면 화면 전체가
+        // 빛(Light)은 넣지 않는다. 총구에 두면 벽에 붙어 쏠 때 화면 가운데가 하얗게 날아가고 연사하면 화면 전체가
         // 초당 10번 번쩍이며(빛에 민감한 사람에게 위험한 빠르기), 눈 근처에 두면 총 옆면이 하얗게 번쩍인다.
-        // 빛이 총을 비추지 않게 하는 렌더링 설정과 함께 4단계(겉모습)에서 다시 다룬다.
-        var glow = GunPart(muzzle.transform, "Glow", Vector3.zero, Vector3.one * 0.08f, 0f, glowMaterial, PrimitiveType.Sphere);
-        glow.SetActive(false);
-
+        // 불꽃은 빛을 내지 않는 파티클(더하기 섞기)이라 주변을 비추지 않는다.
         var flash = muzzle.AddComponent<MuzzleFlash>();
         var so = new SerializedObject(flash);
-        so.FindProperty("glow").objectReferenceValue = glow;
         so.FindProperty("gun").objectReferenceValue = gun;
         so.ApplyModifiedPropertiesWithoutUndo();
     }
@@ -271,7 +263,7 @@ public static class ArenaBuilder
         return "Boss prefab: " + BossPrefabPath + (created ? " (tuning created)" : " (tuning kept)");
     }
 
-    // 점액 탄: 빛나는 연두색 작은 공(충돌체 없음).
+    // 점액 탄: 빛나는 연두색 작은 공(충돌체 없음). 날아가는 길에 점액 방울 꼬리를 남긴다.
     static AcidGlob BuildAcidGlobPrefab()
     {
         var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -281,6 +273,21 @@ public static class ArenaBuilder
         var renderer = ball.GetComponent<Renderer>();
         renderer.sharedMaterial = UnlitMaterial(AcidGlobMaterialPath, new Color(0.6f, 0.95f, 0.2f));
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        var trail = NewParticles(ball.transform, "Trail", EffectMaterial("FxDrop", "SoftDot", false), 1f);
+        var trailMain = trail.main;
+        trailMain.loop = true;
+        trailMain.playOnAwake = true;
+        trailMain.scalingMode = ParticleSystemScalingMode.Local;   // 공의 작은 크기(0.25)를 따르지 않는다
+        trailMain.startLifetime = Range(0.25f, 0.4f);
+        trailMain.startSpeed = Range(0f, 0.3f);
+        trailMain.startSize = Range(0.06f, 0.14f);
+        trailMain.startColor = new Color(0.6f, 0.95f, 0.2f, 0.9f);
+        var trailEmission = trail.emission;
+        trailEmission.rateOverDistance = 14f;
+        var trailShape = trail.shape;
+        trailShape.shapeType = ParticleSystemShapeType.Sphere;
+        trailShape.radius = 0.05f;
+        Grow(trail, 1f, 0.2f);
         ball.AddComponent<AcidGlob>();
         EnsureFolder("Assets/Game/Prefabs");
         var prefab = PrefabUtility.SaveAsPrefabAsset(ball, AcidGlobPrefabPath);
@@ -468,6 +475,7 @@ public static class ArenaBuilder
             shotgun.reserveMax = 36;
             shotgun.reloadSeconds = 1.6f;
             shotgun.pickupAmount = 2;
+            shotgun.muzzleScale = 1.8f;
             EditorUtility.SetDirty(shotgun);
         }
 
@@ -488,6 +496,7 @@ public static class ArenaBuilder
             launcher.reserveMax = 12;
             launcher.reloadSeconds = 2f;
             launcher.pickupAmount = 1;
+            launcher.muzzleScale = 1.4f;
         }
         launcher.grenadePrefab = grenade;   // 프리팹은 다시 만들 수 있으므로 연결은 늘 새로 한다
         EditorUtility.SetDirty(launcher);
@@ -496,7 +505,7 @@ public static class ArenaBuilder
              + ", " + LauncherTuningPath + (launcherCreated ? " (created)" : " (kept)");
     }
 
-    // 유탄: 작은 어두운 공(충돌체 없음). 터질 때 주황 공이 부푼다.
+    // 유탄: 작은 어두운 공(충돌체 없음). 터질 때의 효과는 Explosion이 낸다.
     static Grenade BuildGrenadePrefab()
     {
         var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -504,10 +513,7 @@ public static class ArenaBuilder
         Object.DestroyImmediate(ball.GetComponent<Collider>());
         ball.transform.localScale = Vector3.one * 0.18f;
         ball.GetComponent<Renderer>().sharedMaterial = ColoredMaterial(GrenadeMaterialPath, new Color(0.25f, 0.3f, 0.2f));
-        var grenade = new SerializedObject(ball.AddComponent<Grenade>());
-        grenade.FindProperty("flashMaterial").objectReferenceValue =
-            UnlitMaterial(ExplosionFlashMaterialPath, new Color(1f, 0.55f, 0.15f));
-        grenade.ApplyModifiedPropertiesWithoutUndo();
+        ball.AddComponent<Grenade>();
         EnsureFolder("Assets/Game/Prefabs");
         var prefab = PrefabUtility.SaveAsPrefabAsset(ball, GrenadePrefabPath);
         Object.DestroyImmediate(ball);
@@ -518,6 +524,7 @@ public static class ArenaBuilder
     public static string BuildAll()
     {
         BuildHudFont();
+        BuildEffects();
         BuildWeaponTunings();
         BuildPlayer();
         BuildChargerPrefab();
@@ -672,4 +679,277 @@ public static class ArenaBuilder
         AssetDatabase.CreateFolder(path.Substring(0, slash), path.Substring(slash + 1));
     }
 
+
+    // ── 효과(4단계): 파티클 프리팹 8종(Art/Effects). 판 장면의 Effects가 종류별로 풀에 꺼내 쓴다 ──
+    // 재질은 URP Particles/Unlit: 불꽃·불똥은 더하기 섞기(밝게 겹침), 방울·연기는 알파 섞기. 텍스처는 AssetImport.MakeEffectTextures.
+    // 효과의 앞(+Z)이 맞은 면의 바깥쪽(또는 총구 방향)이다.
+    const string EffectsFolder = "Assets/Game/Art/Effects";
+
+    public static string BuildEffects()
+    {
+        EnsureFolder(EffectsFolder);
+        var glow = EffectMaterial("FxGlow", "SoftDot", true);
+        var drop = EffectMaterial("FxDrop", "SoftDot", false);
+        var smoke = EffectMaterial("FxSmoke", "Smoke", false);
+        var flashLight = FlashLightPrefab();
+
+        // 총구: 짧은 노란 불꽃 6개와 가운데 섬광 하나(0.07초).
+        var muzzle = NewParticles(null, "Muzzle", glow, 0.08f);
+        Shape(muzzle, 14f, 0.005f);
+        Main(muzzle, Range(0.04f, 0.07f), Range(0.3f, 1.2f), Range(0.05f, 0.1f), new Color(1f, 0.82f, 0.5f));
+        Burst(muzzle, 6);
+        Grow(muzzle, 1f, 0.3f);
+        var core = NewParticles(muzzle.transform, "Core", glow, 0.08f);
+        Main(core, Range(0.04f, 0.05f), Range(0f, 0f), Range(0.09f, 0.12f), new Color(1f, 0.95f, 0.8f));
+        Burst(core, 1);
+        Save(EffectKind.Muzzle, muzzle);
+
+        // 벽·바닥에 맞음: 튀는 불똥 8개(늘어난 모양, 떨어짐)와 먼지 3개.
+        var spark = NewParticles(null, "Spark", glow, 0.3f);
+        Shape(spark, 40f, 0.02f);
+        Main(spark, Range(0.12f, 0.3f), Range(3f, 7f), Range(0.02f, 0.045f), new Color(1f, 0.75f, 0.35f), gravity: 1.2f);
+        Burst(spark, 8);
+        Stretch(spark, 0.03f);
+        var dust = NewParticles(spark.transform, "Dust", smoke, 0.7f);
+        Shape(dust, 35f, 0.05f);
+        Main(dust, Range(0.4f, 0.7f), Range(0.3f, 1.2f), Range(0.15f, 0.35f), new Color(0.55f, 0.53f, 0.5f, 0.45f));
+        Burst(dust, 3);
+        Grow(dust, 0.7f, 1.4f);
+        Fade(dust);
+        Save(EffectKind.Spark, spark);
+
+        // 적에 맞음: 청록 체액 방울 10개(떨어짐)와 옅은 안개 2개.
+        var goo = NewParticles(null, "Goo", drop, 0.5f);
+        Shape(goo, 45f, 0.03f);
+        Main(goo, Range(0.25f, 0.5f), Range(1.5f, 4.5f), Range(0.04f, 0.1f), new Color(0.25f, 0.95f, 0.8f), gravity: 2.5f);
+        var gooMain = goo.main;
+        gooMain.startColor = new ParticleSystem.MinMaxGradient(new Color(0.1f, 0.6f, 0.5f), new Color(0.35f, 1f, 0.85f));
+        Burst(goo, 10);
+        var mist = NewParticles(goo.transform, "Mist", smoke, 0.35f);
+        Shape(mist, 30f, 0.03f);
+        Main(mist, Range(0.25f, 0.35f), Range(0.3f, 0.8f), Range(0.25f, 0.4f), new Color(0.2f, 0.8f, 0.7f, 0.35f));
+        Burst(mist, 2);
+        Fade(mist);
+        Save(EffectKind.Goo, goo);
+
+        // 폭발: 불덩이 20개, 오르는 검은 연기 10개, 불똥 20개, 잠깐 주변을 비추는 빛(0.3초).
+        var explosion = NewParticles(null, "Explosion", glow, 0.5f);
+        Shape(explosion, 0f, 0.4f, ParticleSystemShapeType.Sphere);
+        Main(explosion, Range(0.3f, 0.5f), Range(1.5f, 5f), Range(1.3f, 2.4f), Color.white);
+        Burst(explosion, 20);
+        Grow(explosion, 0.6f, 1.3f);
+        Colors(explosion, new Color(1f, 0.9f, 0.6f), new Color(1f, 0.45f, 0.1f), new Color(0.6f, 0.1f, 0.05f));
+        var plume = NewParticles(explosion.transform, "Smoke", smoke, 1.6f);
+        Shape(plume, 0f, 0.6f, ParticleSystemShapeType.Sphere);
+        Main(plume, Range(0.9f, 1.6f), Range(0.8f, 2.5f), Range(1.2f, 2.6f), new Color(0.2f, 0.18f, 0.17f, 0.6f), gravity: -0.15f);
+        Burst(plume, 10);
+        Grow(plume, 0.6f, 1.6f);
+        Fade(plume);
+        var embers = NewParticles(explosion.transform, "Sparks", glow, 0.7f);
+        Shape(embers, 0f, 0.2f, ParticleSystemShapeType.Sphere);
+        Main(embers, Range(0.3f, 0.7f), Range(6f, 12f), Range(0.03f, 0.06f), new Color(1f, 0.7f, 0.3f), gravity: 1.5f);
+        Burst(embers, 20);
+        Stretch(embers, 0.03f);
+        var flash = NewParticles(explosion.transform, "Flash", glow, 0.3f);
+        Main(flash, Range(0.25f, 0.25f), Range(0f, 0f), Range(5f, 5f), new Color(1f, 0.6f, 0.25f, 0.8f));
+        Burst(flash, 1);
+        Fade(flash);
+        var lights = flash.lights;
+        lights.enabled = true;
+        lights.light = flashLight;
+        lights.ratio = 1f;
+        lights.maxLights = 1;
+        lights.useParticleColor = true;
+        lights.alphaAffectsIntensity = true;
+        lights.sizeAffectsRange = false;
+        lights.rangeMultiplier = 9f;
+        lights.intensityMultiplier = 14f;
+        Save(EffectKind.Explosion, explosion);
+
+        // 점액을 뱉음(입 앞): 연두 방울 6개.
+        var spit = NewParticles(null, "Spit", drop, 0.35f);
+        Shape(spit, 20f, 0.05f);
+        Main(spit, Range(0.2f, 0.35f), Range(1f, 3f), Range(0.05f, 0.12f), new Color(0.6f, 0.95f, 0.2f), gravity: 1f);
+        Burst(spit, 6);
+        Save(EffectKind.Spit, spit);
+
+        // 점액이 닿음: 연두 방울 12개와 지글거리는 김 3개.
+        var splash = NewParticles(null, "SpitSplash", drop, 0.6f);
+        Shape(splash, 55f, 0.08f);
+        Main(splash, Range(0.3f, 0.6f), Range(1.5f, 4f), Range(0.06f, 0.14f), new Color(0.6f, 0.95f, 0.2f), gravity: 2f);
+        Burst(splash, 12);
+        var hiss = NewParticles(splash.transform, "Hiss", smoke, 0.9f);
+        Shape(hiss, 25f, 0.1f);
+        Main(hiss, Range(0.6f, 0.9f), Range(0.4f, 1f), Range(0.4f, 0.7f), new Color(0.55f, 0.8f, 0.3f, 0.35f), gravity: -0.1f);
+        Burst(hiss, 3);
+        Grow(hiss, 0.7f, 1.5f);
+        Fade(hiss);
+        Save(EffectKind.SpitSplash, splash);
+
+        // 불(1.2초 동안 피어오름): 노랑→주황→빨강 불꽃과 연기.
+        var fire = NewParticles(null, "Fire", glow, 1.2f);
+        Shape(fire, 15f, 0.4f);
+        Main(fire, Range(0.4f, 0.8f), Range(0.8f, 2f), Range(0.3f, 0.7f), Color.white);
+        Rate(fire, 30f);
+        Grow(fire, 1f, 0.3f);
+        Colors(fire, new Color(1f, 0.85f, 0.4f), new Color(1f, 0.45f, 0.1f), new Color(0.5f, 0.08f, 0.03f));
+        var fireSmoke = NewParticles(fire.transform, "Smoke", smoke, 1.2f);
+        Shape(fireSmoke, 12f, 0.4f);
+        Main(fireSmoke, Range(0.9f, 1.4f), Range(1f, 2f), Range(0.6f, 1.1f), new Color(0.15f, 0.13f, 0.12f, 0.5f));
+        Rate(fireSmoke, 8f);
+        Grow(fireSmoke, 0.8f, 1.6f);
+        Fade(fireSmoke);
+        Save(EffectKind.Fire, fire);
+
+        // 증기 한 번 뿜기(0.8초).
+        var steam = NewParticles(null, "Steam", smoke, 0.8f);
+        Shape(steam, 12f, 0.15f);
+        Main(steam, Range(1.2f, 2f), Range(1f, 2f), Range(0.4f, 0.9f), new Color(0.8f, 0.8f, 0.82f, 0.3f), gravity: -0.05f);
+        Rate(steam, 15f);
+        Grow(steam, 0.7f, 1.8f);
+        Fade(steam);
+        Save(EffectKind.Steam, steam);
+
+        AssetDatabase.SaveAssets();
+        return "효과 8종: " + EffectsFolder;
+    }
+
+    static void Save(EffectKind kind, ParticleSystem effect)
+    {
+        PrefabUtility.SaveAsPrefabAsset(effect.gameObject, $"{EffectsFolder}/{kind}.prefab");
+        Object.DestroyImmediate(effect.gameObject);
+    }
+
+    // 폭발 빛의 본: 파티클의 빛 모듈이 이것을 복제해 파티클의 색과 투명도로 밝기를 바꾼다.
+    static Light FlashLightPrefab()
+    {
+        var go = new GameObject("Flash Light");
+        var light = go.AddComponent<Light>();
+        light.type = LightType.Point;
+        light.range = 1f;
+        light.intensity = 1f;
+        light.shadows = LightShadows.None;
+        var prefab = PrefabUtility.SaveAsPrefabAsset(go, $"{EffectsFolder}/FlashLight.prefab");
+        Object.DestroyImmediate(go);
+        return prefab.GetComponent<Light>();
+    }
+
+    static Material EffectMaterial(string name, string texture, bool additive)
+    {
+        string path = $"Assets/Game/Art/Materials/Effects/{name}.mat";
+        EnsureFolder("Assets/Game/Art/Materials/Effects");
+        var map = AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Game/Art/Textures/Effects/{texture}.png");
+        if (map == null) throw new System.InvalidOperationException($"효과 텍스처가 없다({texture}): AssetImport.MakeEffectTextures를 먼저 돌린다");
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material == null)
+        {
+            material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+            AssetDatabase.CreateAsset(material, path);
+        }
+        material.SetTexture("_BaseMap", map);
+        material.SetColor("_BaseColor", Color.white);
+        material.SetFloat("_Surface", 1f);                 // 투명
+        material.SetFloat("_Blend", additive ? 2f : 0f);   // 2 더하기, 0 알파
+        // URP의 재질 검사를 직접 돌려 섞기 설정과 키워드를 그 결과로 맞춘다(나중에 다시 검사돼도 바뀌지 않게).
+        var gui = System.Type.GetType("UnityEditor.BaseShaderGUI, Unity.RenderPipelines.Universal.Editor");
+        gui.GetMethod("SetMaterialKeywords").Invoke(null, new object[] { material, null, null });
+        EditorUtility.SetDirty(material);
+        return material;
+    }
+
+    static ParticleSystem NewParticles(Transform parent, string name, Material material, float duration)
+    {
+        var go = new GameObject(name);
+        if (parent != null) go.transform.SetParent(parent, false);
+        var particles = go.AddComponent<ParticleSystem>();
+        particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main = particles.main;
+        main.duration = duration;
+        main.loop = false;
+        main.playOnAwake = false;
+        main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.startRotation = Range(0f, Mathf.PI * 2f);
+        main.maxParticles = 64;
+        var emission = particles.emission;
+        emission.rateOverTime = 0f;
+        var shape = particles.shape;
+        shape.enabled = false;
+        var renderer = go.GetComponent<ParticleSystemRenderer>();
+        renderer.sharedMaterial = material;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
+        return particles;
+    }
+
+    static ParticleSystem.MinMaxCurve Range(float min, float max) => new ParticleSystem.MinMaxCurve(min, max);
+
+    static void Main(ParticleSystem particles, ParticleSystem.MinMaxCurve life, ParticleSystem.MinMaxCurve speed,
+        ParticleSystem.MinMaxCurve size, Color color, float gravity = 0f)
+    {
+        var main = particles.main;
+        main.startLifetime = life;
+        main.startSpeed = speed;
+        main.startSize = size;
+        main.startColor = color;
+        main.gravityModifier = gravity;
+    }
+
+    static void Shape(ParticleSystem particles, float angle, float radius, ParticleSystemShapeType type = ParticleSystemShapeType.Cone)
+    {
+        var shape = particles.shape;
+        shape.enabled = true;
+        shape.shapeType = type;
+        shape.angle = angle;
+        shape.radius = radius;
+    }
+
+    static void Burst(ParticleSystem particles, int count)
+    {
+        var emission = particles.emission;
+        emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)count) });
+    }
+
+    static void Rate(ParticleSystem particles, float perSecond)
+    {
+        var emission = particles.emission;
+        emission.rateOverTime = perSecond;
+    }
+
+    static void Grow(ParticleSystem particles, float from, float to)
+    {
+        var size = particles.sizeOverLifetime;
+        size.enabled = true;
+        size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, from, 1f, to));
+    }
+
+    // 나타나자마자 진했다가 서서히 사라진다.
+    static void Fade(ParticleSystem particles)
+    {
+        var color = particles.colorOverLifetime;
+        color.enabled = true;
+        var gradient = new Gradient();
+        gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+            new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.1f), new GradientAlphaKey(0f, 1f) });
+        color.color = gradient;
+    }
+
+    static void Colors(ParticleSystem particles, Color start, Color middle, Color end)
+    {
+        var color = particles.colorOverLifetime;
+        color.enabled = true;
+        var gradient = new Gradient();
+        gradient.SetKeys(new[] { new GradientColorKey(start, 0f), new GradientColorKey(middle, 0.4f), new GradientColorKey(end, 1f) },
+            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.9f, 0.5f), new GradientAlphaKey(0f, 1f) });
+        color.color = gradient;
+    }
+
+    // 날아가는 방향으로 늘어난 모양(불똥).
+    static void Stretch(ParticleSystem particles, float velocityScale)
+    {
+        var renderer = particles.GetComponent<ParticleSystemRenderer>();
+        renderer.renderMode = ParticleSystemRenderMode.Stretch;
+        renderer.velocityScale = velocityScale;
+        renderer.lengthScale = 1f;
+    }
 }

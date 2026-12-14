@@ -18,6 +18,7 @@ public static class AssetImport
         foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { TexturesFolder }))
         {
             string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (path.Contains("/Effects/")) continue;   // 효과 텍스처는 MakeEffectTextures가 정한다(가장자리 Clamp)
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             string name = Path.GetFileNameWithoutExtension(path);
             bool normal = name.EndsWith("_NormalGL") || name.EndsWith("_Normal") || name.Contains("_nor_gl");
@@ -115,5 +116,47 @@ public static class AssetImport
         }
         EditorUtility.SetDirty(material);
         return material;
+    }
+
+    // 효과 텍스처를 코드로 만든다(외부 재료 없음): 가운데가 진하고 가장자리가 투명한 흰 점(64×64), 얼룩진 연기 덩어리(128×128).
+    // 이미 있으면 그대로 둔다.
+    public static string MakeEffectTextures()
+    {
+        const string folder = TexturesFolder + "/Effects";
+        if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder(TexturesFolder, "Effects");
+        MakeTexture(folder + "/SoftDot.png", 64, (x, y) => Falloff(x, y));
+        MakeTexture(folder + "/Smoke.png", 128, (x, y) =>
+        {
+            float noise = 0.5f * Mathf.PerlinNoise(x * 4f + 3.1f, y * 4f + 7.7f) + 0.3f * Mathf.PerlinNoise(x * 9f + 1.3f, y * 9f + 4.2f)
+                          + 0.2f * Mathf.PerlinNoise(x * 17f + 8.8f, y * 17f + 2.5f);
+            return Falloff(x, y) * Mathf.Clamp01(0.35f + noise * 0.9f);
+        });
+        AssetDatabase.SaveAssets();
+        return "효과 텍스처: " + folder;
+    }
+
+    // 0~1 좌표의 가운데에서 멀어질수록 부드럽게 0이 되는 값.
+    static float Falloff(float x, float y)
+    {
+        float d = new Vector2(x - 0.5f, y - 0.5f).magnitude * 2f;
+        float a = Mathf.Clamp01(1f - d);
+        return a * a * (3f - 2f * a);
+    }
+
+    static void MakeTexture(string path, int size, System.Func<float, float, float> alpha)
+    {
+        if (AssetDatabase.LoadAssetAtPath<Texture2D>(path) != null) return;
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+                texture.SetPixel(x, y, new Color(1f, 1f, 1f, alpha((x + 0.5f) / size, (y + 0.5f) / size)));
+        File.WriteAllBytes(path, texture.EncodeToPNG());
+        Object.DestroyImmediate(texture);
+        AssetDatabase.ImportAsset(path);
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        importer.alphaIsTransparency = true;
+        importer.wrapMode = TextureWrapMode.Clamp;
+        importer.mipmapEnabled = true;
+        importer.SaveAndReimport();
     }
 }

@@ -2,11 +2,10 @@ using UnityEngine;
 
 namespace Colony.Game
 {
-    // 총구에 붙는다. 쏠 때 잠깐 빛을 내고 총을 뒤로 밀었다가 되돌린다.
+    // 총구에 붙는다. 쏠 때 총구에서 불꽃 효과(파티클)를 내고 총을 뒤로 밀었다가 되돌린다. 빛(Light)은 있으면 잠깐 켠다.
     public sealed class MuzzleFlash : MonoBehaviour
     {
         [SerializeField] Light flashLight;
-        [SerializeField] GameObject glow;
         [SerializeField] Transform gun;
 
         FeelTuning _feel;
@@ -22,10 +21,12 @@ namespace Colony.Game
             SetLit(false);
         }
 
-        public void Flash()
+        // scale: 무기마다의 불꽃 크기(WeaponTuning.muzzleScale).
+        public void Flash(float scale = 1f)
         {
             if (_feel == null || _feel.muzzleFlashSeconds <= 0f) return;
             _left = _feel.muzzleFlashSeconds;
+            Effects.Play(EffectKind.Muzzle, transform.position, transform.forward, scale);
             SetLit(true);
             SetGunKick(1f);
         }
@@ -47,7 +48,6 @@ namespace Colony.Game
         void SetLit(bool lit)
         {
             if (flashLight != null) flashLight.enabled = lit;
-            if (glow != null) glow.SetActive(lit);
         }
 
         void SetGunKick(float amount)

@@ -9,8 +9,6 @@ namespace Colony.Game
     // 소총은 곧게 한 발, 산탄총은 원뿔 안으로 퍼지는 여러 알갱이, 유탄 발사기는 포물선으로 날아가 터지는 유탄을 쏜다.
     public sealed class PlayerWeapon : MonoBehaviour
     {
-        const float ImpactMarkerSeconds = 0.1f;
-        const float ImpactMarkerSize = 0.12f;
         public const float SwitchSeconds = 0.25f;   // 무기를 바꾼 뒤 이 시간 동안은 쏘지 못한다
         const int OwnedWeaponGiveMultiplier = 3;     // 이미 가진 무기를 또 주우면 탄약 상자 3개만큼
         const float KillBlastRadius = 2.5f;           // 처치 폭발(강화)
@@ -18,7 +16,6 @@ namespace Colony.Game
 
         [SerializeField] LayerMask hitMask = ~0;   // 맞을 수 있는 레이어. 플레이어 자신은 뺀다
         [SerializeField] LayerMask blockMask = 1;  // 폭발을 가리는 벽의 레이어(Default)
-        [SerializeField] Material blastFlash;      // 처치 폭발의 주황 공. 없으면 공 없이 터진다
 
         readonly List<WeaponSlot> _slots = new List<WeaponSlot>();
         PlayerTuning _player;
@@ -27,15 +24,13 @@ namespace Colony.Game
         PlayerStats _stats;
         Cooldown _meleeGap;
         readonly Collider[] _meleeHits = new Collider[16];
-        readonly List<Vector3> _pelletPoints = new List<Vector3>();
+        readonly List<RaycastHit> _pelletHits = new List<RaycastHit>();
         readonly Dictionary<Damageable, int> _pelletDamage = new Dictionary<Damageable, int>();
         readonly List<Vector3> _pendingBlasts = new List<Vector3>();
         bool _blasting;
         bool _fireHeld;
         float _reloadLeft;
         float _switchLeft;
-        GameObject _impactMarker;
-        float _impactMarkerLeft;
 
         public IReadOnlyList<WeaponSlot> Slots => _slots;
         public int CurrentIndex { get; private set; }
@@ -178,7 +173,6 @@ namespace Colony.Game
             var fireGap = Current.FireGap;
             _meleeGap.Tick(dt);
             _meleeGap.DropCredit();   // 근접 타격은 누를 때마다 한 번이라 넘친 시간을 쌓지 않는다
-            UpdateImpactMarker(dt);
 
             if (_switchLeft > 0f)
             {
@@ -235,7 +229,7 @@ namespace Colony.Game
             Fired?.Invoke();
             if (!hitSomething) return;
 
-            ShowImpactMarker(hit.point);
+            PlayHitEffect(hit);
             Impact?.Invoke(hit.point);
             HitIfAlive(hit.collider.GetComponentInParent<Damageable>(), Scaled(Tuning.damage));
         }
@@ -246,7 +240,7 @@ namespace Colony.Game
         {
             Transform aim = _aimCamera.transform;
             float spread = Mathf.Tan(Tuning.spreadDegrees * Mathf.Deg2Rad);
-            _pelletPoints.Clear();
+            _pelletHits.Clear();
             _pelletDamage.Clear();
             for (int i = 0; i < Mathf.Max(1, Tuning.pelletCount); i++)
             {
@@ -255,7 +249,7 @@ namespace Colony.Game
                 if (!Physics.Raycast(aim.position, direction, out RaycastHit hit, Tuning.range, hitMask,
                         QueryTriggerInteraction.Ignore))
                     continue;
-                _pelletPoints.Add(hit.point);
+                _pelletHits.Add(hit);
                 var target = hit.collider.GetComponentInParent<Damageable>();
                 if (target == null) continue;
                 _pelletDamage.TryGetValue(target, out int sum);
@@ -263,8 +257,11 @@ namespace Colony.Game
             }
 
             Fired?.Invoke();
-            foreach (var point in _pelletPoints) Impact?.Invoke(point);
-            if (_pelletPoints.Count > 0) ShowImpactMarker(_pelletPoints[0]);
+            foreach (var hit in _pelletHits)
+            {
+                PlayHitEffect(hit);
+                Impact?.Invoke(hit.point);
+            }
             foreach (var pair in _pelletDamage) HitIfAlive(pair.Key, pair.Value);
         }
 
@@ -303,38 +300,17 @@ namespace Colony.Game
             _blasting = true;
             foreach (var at in _pendingBlasts)
             {
-                Explosion.Detonate(at, KillBlastRadius, KillBlastDamage, blockMask, _self, ReportExplosionHit);
-                if (blastFlash != null) ExplosionFlash.Spawn(at, KillBlastRadius, blastFlash);
+                Explosion.Detonate(at, KillBlastRadius, KillBlastDamage, blockMask, _self, ReportExplosionHit);   // 폭발 효과도 여기서
             }
             _pendingBlasts.Clear();
             _blasting = false;
         }
 
-        // 회색 상자 단계의 임시 표시: 맞은 자리에 작은 흰 공을 잠깐 띄운다.
-        void ShowImpactMarker(Vector3 point)
+        // 맞은 자리의 효과: 맞을 수 있는 것(적·보스)이면 청록 체액, 그 밖(벽·바닥·상자)이면 불똥과 먼지.
+        static void PlayHitEffect(RaycastHit hit)
         {
-            if (_impactMarker == null)
-            {
-                _impactMarker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                _impactMarker.name = "Impact Marker";
-                Destroy(_impactMarker.GetComponent<Collider>());
-                _impactMarker.transform.localScale = Vector3.one * ImpactMarkerSize;
-            }
-            _impactMarker.transform.position = point;
-            _impactMarker.SetActive(true);
-            _impactMarkerLeft = ImpactMarkerSeconds;
-        }
-
-        void UpdateImpactMarker(float dt)
-        {
-            if (_impactMarker == null || !_impactMarker.activeSelf) return;
-            _impactMarkerLeft -= dt;
-            if (_impactMarkerLeft <= 0f) _impactMarker.SetActive(false);
-        }
-
-        void OnDestroy()
-        {
-            if (_impactMarker != null) Destroy(_impactMarker);
+            bool flesh = hit.collider.GetComponentInParent<Damageable>() != null;
+            Effects.Play(flesh ? EffectKind.Goo : EffectKind.Spark, hit.point, hit.normal);
         }
     }
 }

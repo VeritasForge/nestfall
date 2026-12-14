@@ -172,7 +172,7 @@ AgentScripts/
 **Interfaces:**
 - Produces: `enum EffectKind { Muzzle, Spark, Goo, Explosion, Spit, SpitSplash, Fire, Steam }`, `Effects.Play(EffectKind kind, Vector3 at, Vector3 normal, float scale = 1f)`(장면의 `Effects` 하나가 풀(pool)에서 꺼내 씀, 없으면 아무 일도 안 함), `Effects.PlayedCount(EffectKind)`(검사용 누적)
 
-- [ ] **Step 1: 실패하는 검사**
+- [x] **Step 1: 실패하는 검사**
 
 ```csharp
 [UnityTest] public IEnumerator Firing_plays_a_muzzle_effect_at_the_muzzle()
@@ -181,8 +181,8 @@ AgentScripts/
 [UnityTest] public IEnumerator Pool_reuses_effects_under_load()          // 같은 효과 200번 → 활성 파티클 오브젝트 수가 풀 크기(32)를 넘지 않음
 ```
 
-- [ ] **Step 2~4: 실패 확인, 구현(URP Particles/Unlit, 더하기 섞기, 텍스처는 AssetImport가 코드로 만든 64×64 둥근 점·연기), 통과·캡처(사격, 폭발)·측정(59 이상)·콘솔 오류 0.**
-- [ ] **Step 5: 커밋 "효과" 후 push.**
+- [x] **Step 2~4: 실패 확인, 구현(URP Particles/Unlit, 더하기 섞기, 텍스처는 AssetImport가 코드로 만든 64×64 둥근 점·연기), 통과·캡처(사격, 폭발)·측정(59 이상)·콘솔 오류 0.**
+- [x] **Step 5: 커밋 "효과" 후 push.**
 
 ---
 

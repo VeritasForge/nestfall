@@ -25,6 +25,7 @@ namespace Colony.Game
             _hitMask = hitMask;
             _lifeLeft = LifeSeconds;
             _flying = true;
+            if (velocity.sqrMagnitude > 0f) Effects.Play(EffectKind.Spit, from, velocity.normalized);
         }
 
         void Update()
@@ -39,6 +40,7 @@ namespace Colony.Game
             {
                 if (_target != null && hit.collider.GetComponentInParent<Damageable>() == _target)
                     _target.ApplyDamage(_damage);
+                Effects.Play(EffectKind.SpitSplash, hit.point, hit.normal);
                 Destroy(gameObject);
                 return;
             }

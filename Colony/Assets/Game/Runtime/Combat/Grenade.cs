@@ -11,8 +11,6 @@ namespace Colony.Game
         const float FuseSeconds = 2.5f;
         const float SurfaceOffset = 0.05f;    // 닿은 면에서 이만큼 떨어진 곳에서 터진다(벽 속이 아니게)
 
-        [SerializeField] Material flashMaterial;   // 터질 때 잠깐 보이는 공. 없으면 공 없이 터진다
-
         WeaponTuning _tuning;
         int _damage;
         Vector3 _velocity;
@@ -59,8 +57,7 @@ namespace Colony.Game
         void Explode(Vector3 at)
         {
             _flying = false;
-            Explosion.Detonate(at, _tuning.explosionRadius, _damage, _blockers, _owner, _onHit);
-            if (flashMaterial != null) ExplosionFlash.Spawn(at, _tuning.explosionRadius, flashMaterial);
+            Explosion.Detonate(at, _tuning.explosionRadius, _damage, _blockers, _owner, _onHit);   // 폭발 효과도 여기서
             Destroy(gameObject);
         }
     }

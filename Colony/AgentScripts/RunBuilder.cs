@@ -80,6 +80,7 @@ public static class RunBuilder
         so.FindProperty("ammoPickup").objectReferenceValue =
             AssetDatabase.LoadAssetAtPath<GameObject>(AmmoPickupPrefabPath).GetComponent<AmmoPickup>();
         so.FindProperty("atmosphere").objectReferenceValue = AtmosphereAsset();
+        BuildEffects();
         so.FindProperty("volume").objectReferenceValue = AtmosphereVolume();
         so.ApplyModifiedPropertiesWithoutUndo();
 
@@ -135,5 +136,22 @@ public static class RunBuilder
         component.name = typeof(T).Name;
         AssetDatabase.AddObjectToAsset(component, profile);
         return component;
+    }
+
+    // 효과를 내는 곳(장면에 하나): 종류마다 Art/Effects/<종류>.prefab(ArenaBuilder.BuildEffects가 만든다).
+    static void BuildEffects()
+    {
+        var effects = new GameObject("Effects").AddComponent<Effects>();
+        var so = new SerializedObject(effects);
+        var prefabs = so.FindProperty("prefabs");
+        var kinds = (EffectKind[])System.Enum.GetValues(typeof(EffectKind));
+        prefabs.arraySize = kinds.Length;
+        for (int i = 0; i < kinds.Length; i++)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Game/Art/Effects/{kinds[i]}.prefab");
+            if (prefab == null) throw new System.InvalidOperationException($"효과 프리팹이 없다({kinds[i]}): ArenaBuilder.BuildEffects를 먼저 돌린다");
+            prefabs.GetArrayElementAtIndex(i).objectReferenceValue = prefab.GetComponent<ParticleSystem>();
+        }
+        so.ApplyModifiedPropertiesWithoutUndo();
     }
 }

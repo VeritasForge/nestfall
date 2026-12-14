@@ -15,6 +15,7 @@ namespace Colony.Game
 
         [Header("사격")]
         public int damage = 25;                // 산탄총은 알갱이 하나의 피해
+        public float muzzleScale = 1f;         // 총구 불꽃 크기(산탄총·유탄 발사기는 크게)
         public float shotsPerSecond = 10f;
         public float range = 100f;
 
