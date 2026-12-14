@@ -136,3 +136,6 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# 받은 외부 재료의 원본(줄여서 Assets/Game/Art, Audio로 들여온다). 공개 저장소에 원본을 올리지 않는다.
+Imports/

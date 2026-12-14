@@ -97,6 +97,9 @@ namespace Colony.Game
             _text = Label("Page", root, center, center, new Vector2(0f, 30f), new Vector2(1400f, 760f),
                 38f, TextAlignmentOptions.Center, TextColor);
             _text.lineSpacing = 20f;
+            _text.enableAutoSizing = true;                      // 제작진 장처럼 긴 장은 글자를 줄여 한 화면에
+            _text.fontSizeMin = 20f;
+            _text.fontSizeMax = 38f;
             Label("Hint", root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(800f, 44f),
                 26f, TextAlignmentOptions.Center, HintColor).text = Hint;
             _canvas.SetActive(false);

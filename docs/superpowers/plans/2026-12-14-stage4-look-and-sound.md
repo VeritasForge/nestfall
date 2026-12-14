@@ -96,7 +96,7 @@ AgentScripts/
 - Produces: `CreditEntry { string Title; string Author; string Url; string License; string Use; }`, `Credits.All`, `Credits.RequiresAttribution(CreditEntry)`(CC BY 계열이면 true), `Credits.Text()`(제작진 장의 글), `Story.Credits => Credits.Text()`
 - `AssetImport`: `ImportTexture(string source, string target, int maxSize)`(JPG/PNG를 최대 크기로 줄여 저장), `PackMetallicSmoothness(string metal, string roughness, string target)`(URP Lit의 금속·매끄러움 맵), `ImportAudio(string source, string target)`
 
-- [ ] **Step 1: 실패하는 검사**
+- [x] **Step 1: 실패하는 검사**
 
 ```csharp
 [Test] public void Credits_use_only_cc0_or_cc_by()          // 모든 항목 License가 "CC0" 또는 "CC BY 3.0"/"CC BY 4.0"
@@ -104,11 +104,11 @@ AgentScripts/
 [Test] public void Credits_text_keeps_the_people()            // "만든 사람   Jay", "개발 도움   Claude", 글꼴 줄이 그대로
 ```
 
-- [ ] **Step 2: 실행해서 실패 확인.**
-- [ ] **Step 3: 받기.** 스크래치의 빈 폴더마다 받는다(받은 파일은 실행하지 않는다): ambientCG 7종 1K/2K(MetalPlates017A, MetalWalkway010·014, PaintedMetal017, Rust009, Metal063, Concrete034), Modular Sci-Fi MegaKit Standard(OGA), Poly Haven modular_industrial_pipes_01·mounted_fluorescent_lights, Kenney Sci-fi·Impact·Interface Sounds, 80 CC0 creature SFX 1·2, The Free Firearm Sound Library(필요한 파일만 꺼냄), Steam release sounds, 2 High Quality Explosions, incompetech 3곡. 각 원래 페이지의 사용 조건 문장을 `CREDITS.md`에 옮긴다.
-- [ ] **Step 4: 들여오기.** `AssetImport`로 텍스처는 2K 이하, 소리는 효과음 22.05kHz 모노(Vorbis), 음악 44.1kHz 스테레오 스트리밍으로 `Art/`·`Audio/` 아래에 둔다. `Credits.All`에 위 재료와 Jay가 받을 10개(Sketchfab)를 모두 넣는다(아직 없는 것은 Task 8에서 파일이 들어온다).
-- [ ] **Step 5: Jay에게 받기 목록 보내기.** 표: 이름 | 링크 | 받을 것("Original format"과 "glTF" 둘 다) | 넣을 곳 `~/Downloads/nestfall/<이름>/`. 대상: Blight Bug, Bile Siren, Pteran - Humanoid Beetle, Fireborne Blight Queen, AR-H470, RL0N-25, Grenade Launcher GL-06, FREE [Military Soldier] RIGGED, PBR material biomasse, Living Flesh Blob.
-- [ ] **Step 6: 검사 통과, 저장소 크기 확인(`du -sh Colony/Assets/Game/Art Colony/Assets/Game/Audio`, 200MB 이하), 커밋 "재료 받기와 출처 목록" 후 push.**
+- [x] **Step 2: 실행해서 실패 확인.**
+- [x] **Step 3: 받기.** 스크래치의 빈 폴더마다 받는다(받은 파일은 실행하지 않는다): ambientCG 7종 1K/2K(MetalPlates017A, MetalWalkway010·014, PaintedMetal017, Rust009, Metal063, Concrete034), Modular Sci-Fi MegaKit Standard(OGA), Poly Haven modular_industrial_pipes_01·mounted_fluorescent_lights, Kenney Sci-fi·Impact·Interface Sounds, 80 CC0 creature SFX 1·2, The Free Firearm Sound Library(필요한 파일만 꺼냄), Steam release sounds, 2 High Quality Explosions, incompetech 3곡. 각 원래 페이지의 사용 조건 문장을 `CREDITS.md`에 옮긴다.
+- [x] **Step 4: 들여오기.** `AssetImport`로 텍스처는 2K 이하, 소리는 효과음 22.05kHz 모노(Vorbis), 음악 44.1kHz 스테레오 스트리밍으로 `Art/`·`Audio/` 아래에 둔다. `Credits.All`에 위 재료와 Jay가 받을 10개(Sketchfab)를 모두 넣는다(아직 없는 것은 Task 8에서 파일이 들어온다).
+- [x] **Step 5: Jay에게 받기 목록 보내기.** 표: 이름 | 링크 | 받을 것("Original format"과 "glTF" 둘 다) | 넣을 곳 `~/Downloads/nestfall/<이름>/`. 대상: Blight Bug, Bile Siren, Pteran - Humanoid Beetle, Fireborne Blight Queen, AR-H470, RL0N-25, Grenade Launcher GL-06, FREE [Military Soldier] RIGGED, PBR material biomasse, Living Flesh Blob.
+- [x] **Step 6: 검사 통과, 저장소 크기 확인(`du -sh Colony/Assets/Game/Art Colony/Assets/Game/Audio`, 200MB 이하), 커밋 "재료 받기와 출처 목록" 후 push.**
 
 ---
 

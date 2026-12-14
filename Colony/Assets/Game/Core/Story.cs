@@ -96,13 +96,8 @@ namespace Colony.Core
             "폭약이 터지고, 잠든 몸 위로 흙과 바위가 덮였다.\n땅속 깊은 곳에서 숨소리가 조금씩 느려졌다.\n\n— 베른 광구 작전 종료",
         };
 
-        // 엔딩 끝의 제작진 목록. 4단계에서 외부 모델·소리를 쓰면 작품 이름·작가·사용 조건을 더한다.
-        public const string Credits =
-            "제작진\n\n" +
-            "만든 사람   Jay\n" +
-            "개발 도움   Claude\n\n" +
-            "글꼴   Noto Sans KR (SIL Open Font License 1.1)\n" +
-            "엔진   Unity";
+        // 엔딩 끝의 제작진 장(외부 재료의 출처 표기 포함). Credits가 만든다.
+        public static string Credits => Colony.Core.Credits.Text();
 
         public static RecordEntry Get(int id)
         {
