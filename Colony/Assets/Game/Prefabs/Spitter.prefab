@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 6708797309406419755}
   - component: {fileID: 3080428902040150596}
   - component: {fileID: 8330512341273095373}
+  - component: {fileID: 303391278156085468}
   - component: {fileID: 4031681152853384477}
   - component: {fileID: 9198363615429495940}
   - component: {fileID: 583074247902925978}
@@ -144,6 +145,20 @@ MonoBehaviour:
   sightMask:
     serializedVersion: 2
     m_Bits: 1
+--- !u!114 &303391278156085468
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 783778861098927209}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47ce515714e4141468929ad2440bc47b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Colony.Game::Colony.Game.CreatureVoice
+  call: 11
+  callEvery: {x: 6, y: 14}
 --- !u!114 &4031681152853384477
 MonoBehaviour:
   m_ObjectHideFlags: 0

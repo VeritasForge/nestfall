@@ -16,6 +16,7 @@ namespace Colony.Game
         float _openness;   // 0 닫힘 ~ 1 열림
 
         public bool IsOpen { get; private set; }
+        public event System.Action<bool> Moved;   // 열리기 시작하면 true, 닫히기 시작하면 false
 
         void Awake()
         {
@@ -25,9 +26,18 @@ namespace Colony.Game
             Apply();
         }
 
-        public void Open() => IsOpen = true;
+        public void Open() => Move(true);
 
-        public void Close() => IsOpen = false;
+        public void Close() => Move(false);
+
+        // 바뀔 때만 알리고 소리를 낸다(이미 열린 문을 또 열면 조용하다).
+        void Move(bool open)
+        {
+            if (IsOpen == open) return;
+            IsOpen = open;
+            Moved?.Invoke(open);
+            SoundBoard.Play(open ? SoundCue.DoorOpen : SoundCue.DoorClose, transform.position + Vector3.up * 2f);
+        }
 
         void Update()
         {

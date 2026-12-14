@@ -25,6 +25,7 @@ namespace Colony.Game
             _taken = true;
             _player.Give(_weapon);
             Taken?.Invoke(_weapon);
+            SoundBoard.Play(SoundCue.Pickup, transform.position);
             Destroy(gameObject);
         }
     }

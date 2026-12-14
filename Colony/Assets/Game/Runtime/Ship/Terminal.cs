@@ -14,6 +14,7 @@ namespace Colony.Game
 
         public void Use()
         {
+            SoundBoard.Play2D(SoundCue.UiClick);
             Used?.Invoke();
         }
     }

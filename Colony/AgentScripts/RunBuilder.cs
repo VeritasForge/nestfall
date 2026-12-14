@@ -81,6 +81,7 @@ public static class RunBuilder
             AssetDatabase.LoadAssetAtPath<GameObject>(AmmoPickupPrefabPath).GetComponent<AmmoPickup>();
         so.FindProperty("atmosphere").objectReferenceValue = AtmosphereAsset();
         BuildEffects();
+        BuildSoundBoard();
         so.FindProperty("volume").objectReferenceValue = AtmosphereVolume();
         so.ApplyModifiedPropertiesWithoutUndo();
 
@@ -152,6 +153,16 @@ public static class RunBuilder
             if (prefab == null) throw new System.InvalidOperationException($"효과 프리팹이 없다({kinds[i]}): ArenaBuilder.BuildEffects를 먼저 돌린다");
             prefabs.GetArrayElementAtIndex(i).objectReferenceValue = prefab.GetComponent<ParticleSystem>();
         }
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    // 효과음을 내는 곳(장면에 하나). 소리 설정은 AudioBuilder가 채운 Audio/SoundBank.asset.
+    static void BuildSoundBoard()
+    {
+        var bank = AssetDatabase.LoadAssetAtPath<SoundBank>("Assets/Game/Audio/SoundBank.asset");
+        if (bank == null) throw new System.InvalidOperationException("소리 설정이 없다: AudioBuilder.BuildBank를 먼저 돌린다");
+        var so = new SerializedObject(new GameObject("Sound").AddComponent<SoundBoard>());
+        so.FindProperty("bank").objectReferenceValue = bank;
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 }

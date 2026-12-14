@@ -17,7 +17,9 @@ namespace Colony.Game
         void OnTriggerStay(Collider other)
         {
             if (_weapon == null || other.GetComponentInParent<PlayerWeapon>() != _weapon) return;
-            if (_weapon.AddPickupAmmo() > 0) Destroy(gameObject);
+            if (_weapon.AddPickupAmmo() <= 0) return;
+            SoundBoard.Play(SoundCue.Pickup, transform.position);
+            Destroy(gameObject);
         }
     }
 }

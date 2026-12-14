@@ -21,6 +21,7 @@ namespace Colony.Game
 
         public DashCharges Dash { get; private set; }
         public bool IsDashing => _dashTimeLeft > 0f;
+        public event System.Action Dashed;
         public bool IsGrounded => _controller != null && _controller.isGrounded;
         public float MoveSpeed => _tuning == null ? 0f : _tuning.moveSpeed * (_stats != null ? _stats.MoveSpeedMultiplier : 1f);
 
@@ -77,6 +78,7 @@ namespace Colony.Game
                 : transform.forward;
             _dashVelocity = direction * (_tuning.dashDistance / _tuning.dashDuration);
             _dashTimeLeft = _tuning.dashDuration;
+            Dashed?.Invoke();
             _verticalVelocity = 0f;
             return true;
         }

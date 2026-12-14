@@ -16,6 +16,8 @@ namespace Colony.Game
         public AtmosphereKind Kind { get; private set; }
         public int NestShown { get; private set; }
 
+        float _nextHiss;
+
         public void Apply(AtmosphereKind kind, AtmosphereProfile profile)
         {
             Kind = kind;
@@ -47,6 +49,16 @@ namespace Colony.Game
             }
             foreach (var cloud in steam)
                 if (cloud != null) cloud.gameObject.SetActive(kind == AtmosphereKind.Emergency);
+            _nextHiss = Time.time + Random.Range(1f, 4f);
+        }
+
+        // 증기가 오르는 구역에서는 3~7초마다 환기구 하나가 쉭 소리를 낸다.
+        void Update()
+        {
+            if (Kind != AtmosphereKind.Emergency || steam.Length == 0 || Time.time < _nextHiss) return;
+            _nextHiss = Time.time + Random.Range(3f, 7f);
+            var cloud = steam[Random.Range(0, steam.Length)];
+            if (cloud != null && cloud.gameObject.activeInHierarchy) SoundBoard.Play(SoundCue.Steam, cloud.transform.position);
         }
     }
 }

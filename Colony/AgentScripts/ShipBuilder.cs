@@ -69,6 +69,13 @@ public static class ShipBuilder
         so.FindProperty("records").objectReferenceValue = recordsScreen;
         so.ApplyModifiedPropertiesWithoutUndo();
 
+        // 효과음을 내는 곳(단말기, 발소리). 소리 설정은 AudioBuilder가 채운 Audio/SoundBank.asset.
+        var bank = AssetDatabase.LoadAssetAtPath<SoundBank>("Assets/Game/Audio/SoundBank.asset");
+        if (bank == null) throw new System.InvalidOperationException("소리 설정이 없다: AudioBuilder.BuildBank를 먼저 돌린다");
+        var sound = new SerializedObject(new GameObject("Sound").AddComponent<SoundBoard>());
+        sound.FindProperty("bank").objectReferenceValue = bank;
+        sound.ApplyModifiedPropertiesWithoutUndo();
+
         EditorSceneManager.SaveScene(scene, ScenePath);
         EditorBuildSettings.scenes = new[]
         {

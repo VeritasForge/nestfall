@@ -90,6 +90,8 @@ public static class ArenaBuilder
         camera.fieldOfView = 80f;
         camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;   // 빛 번짐·가장자리 어둡게(판 장면의 Volume)
         view.AddComponent<AudioListener>();
+        body.AddComponent<SoundHooks>();   // 사격·재장전·빈 탄창·근접·대시·피격 소리
+        body.AddComponent<Footsteps>();    // 같은 오브젝트의 CharacterController로 걷는지 본다
         view.AddComponent<ViewKick>();
         BuildGun(view.transform);
 
@@ -259,6 +261,10 @@ public static class ArenaBuilder
         boss.FindProperty("body").objectReferenceValue = shape;
         boss.ApplyModifiedPropertiesWithoutUndo();
         FinishEnemy(root, material, parts, 4.9f);
+        var voice = new SerializedObject(root.GetComponent<CreatureVoice>());
+        voice.FindProperty("call").intValue = (int)SoundCue.BossRoar;
+        voice.FindProperty("callEvery").vector2Value = new Vector2(8f, 14f);
+        voice.ApplyModifiedPropertiesWithoutUndo();
         SaveEnemyPrefab(root, BossPrefabPath);
         return "Boss prefab: " + BossPrefabPath + (created ? " (tuning created)" : " (tuning kept)");
     }
@@ -333,6 +339,7 @@ public static class ArenaBuilder
     static void FinishEnemy(GameObject root, Material skin, Renderer[] body, float barHeight)
     {
         int enemyLayer = root.layer;
+        root.AddComponent<CreatureVoice>();   // 신음·비명·울음(보스는 BuildBossPrefab이 포효로 바꾼다)
         var feel = LoadOrCreate<FeelTuning>(FeelTuningPath);
         var hitFlash = new SerializedObject(root.AddComponent<HitFlash>());
         hitFlash.FindProperty("feel").objectReferenceValue = feel;

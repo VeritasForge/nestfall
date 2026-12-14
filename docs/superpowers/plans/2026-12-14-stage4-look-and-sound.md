@@ -198,7 +198,7 @@ AgentScripts/
 - `SoundBoard`(장면에 하나): `static void Play(SoundCue cue, Vector3 at)`, `static void Play2D(SoundCue cue)`(없으면 아무 일도 안 함), `event Action<SoundCue> Played`, AudioSource 풀 24개, 묶음 `Sfx`
 - `Door.Moved`(`event Action<bool>` 열림 true), `SupplyScreen.Opened`·`Chose`(`event Action`)
 
-- [ ] **Step 1: 실패하는 검사**
+- [x] **Step 1: 실패하는 검사**
 
 ```csharp
 [UnityTest] public IEnumerator Each_event_plays_its_cue()    // 사격(무기별), 문 열림, 보급품 열림·고름, 적 처치, 줍기, 플레이어 피격 → 해당 SoundCue가 Played
@@ -207,8 +207,8 @@ AgentScripts/
 [UnityTest] public IEnumerator Footsteps_follow_running_not_standing()   // 달리면 0.38초마다, 서 있거나 공중이면 없음
 ```
 
-- [ ] **Step 2~4: 실패 확인, 구현(Mixer는 `unity:audio-setup-mixers` 스킬로 Master/Sfx/Music, 3D 소리 거리 감쇠 2~30m), 통과·재생 확인(소리 사건 목록을 로그로)·콘솔 오류 0.**
-- [ ] **Step 5: 커밋 "효과음" 후 push.**
+- [x] **Step 2~4: 실패 확인, 구현(Mixer는 `unity:audio-setup-mixers` 스킬로 Master/Sfx/Music, 3D 소리 거리 감쇠 2~30m), 통과·재생 확인(소리 사건 목록을 로그로)·콘솔 오류 0.**
+- [x] **Step 5: 커밋 "효과음" 후 push.**
 
 ---
 

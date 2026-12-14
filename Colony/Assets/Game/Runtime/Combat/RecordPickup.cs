@@ -24,6 +24,7 @@ namespace Colony.Game
             if (_taken || _player == null || other.GetComponentInParent<Player>() != _player) return;
             _taken = true;
             Taken?.Invoke(RecordId);
+            SoundBoard.Play(SoundCue.Pickup, transform.position);
             Destroy(gameObject);
         }
     }

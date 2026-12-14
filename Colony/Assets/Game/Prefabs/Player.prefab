@@ -262,6 +262,8 @@ GameObject:
   - component: {fileID: 4105676472607045937}
   - component: {fileID: 677752152629341608}
   - component: {fileID: 3633877234430962447}
+  - component: {fileID: 1265427710845509076}
+  - component: {fileID: 2509801992960675450}
   m_Layer: 8
   m_Name: Player
   m_TagString: Untagged
@@ -384,6 +386,31 @@ MonoBehaviour:
   cameraPivot: {fileID: 2156297189216935679}
   gunView: {fileID: 2988871992358699633}
   sensitivityKey: Colony.MouseSensitivity
+--- !u!114 &1265427710845509076
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4371094393032327254}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 636c4b7f1e84344559c20de69e81de39, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Colony.Game::Colony.Game.SoundHooks
+--- !u!114 &2509801992960675450
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4371094393032327254}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b6f0384dde9c4db6803f0b4ab77c0d6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Colony.Game::Colony.Game.Footsteps
+  controller: {fileID: 0}
 --- !u!1 &6488504592620506557
 GameObject:
   m_ObjectHideFlags: 0

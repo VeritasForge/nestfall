@@ -23,6 +23,7 @@ namespace Colony.Game
         {
             Detonated?.Invoke(center, radius);
             Effects.Play(EffectKind.Explosion, center, Vector3.up, radius / EffectReferenceRadius);
+            SoundBoard.Play(SoundCue.Explosion, center);
             int count = Physics.OverlapSphereNonAlloc(center, radius, Overlaps, ~0, QueryTriggerInteraction.Ignore);
             Seen.Clear();
             int hits = 0;

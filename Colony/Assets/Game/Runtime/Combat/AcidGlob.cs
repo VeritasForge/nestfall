@@ -26,6 +26,7 @@ namespace Colony.Game
             _lifeLeft = LifeSeconds;
             _flying = true;
             if (velocity.sqrMagnitude > 0f) Effects.Play(EffectKind.Spit, from, velocity.normalized);
+            SoundBoard.Play(SoundCue.Spit, from);
         }
 
         void Update()

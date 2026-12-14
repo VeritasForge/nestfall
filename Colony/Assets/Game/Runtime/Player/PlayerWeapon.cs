@@ -29,6 +29,7 @@ namespace Colony.Game
         readonly List<Vector3> _pendingBlasts = new List<Vector3>();
         bool _blasting;
         bool _fireHeld;
+        bool _dryFired;   // 이번에 누른 동안 빈 소리를 냈는지
         float _reloadLeft;
         float _switchLeft;
 
@@ -44,6 +45,9 @@ namespace Colony.Game
         public event Action<Vector3> Impact;   // 맞은 지점
         public event Action<Damageable, bool> HitTarget;   // 살아 있는 대상을 맞혔을 때. bool은 이번 공격으로 죽었는지
         public event Action<WeaponSlot> Equipped;
+        public event Action ReloadStarted;
+        public event Action DryFired;      // 탄창도 예비도 비었는데 쏘려 함(누를 때마다 한 번)
+        public event Action MeleeSwung;
 
         WeaponTuning Tuning => Current?.Tuning;
         float DamageMultiplier => _stats != null ? _stats.DamageMultiplier : 1f;
@@ -123,6 +127,7 @@ namespace Colony.Game
 
         public void SetFireHeld(bool held)
         {
+            if (!held) _dryFired = false;
             _fireHeld = held;
         }
 
@@ -131,6 +136,7 @@ namespace Colony.Game
         {
             if (Tuning == null || IsReloading) return;
             if (Ammo.Loaded >= Ammo.MagazineSize || Ammo.Reserve <= 0) return;
+            ReloadStarted?.Invoke();
             if (ReloadSeconds <= 0f) Ammo.Reload();
             else _reloadLeft = ReloadSeconds;
         }
@@ -140,6 +146,7 @@ namespace Colony.Game
         public void RequestMelee()
         {
             if (_player == null || !_meleeGap.TryStart()) return;
+            MeleeSwung?.Invoke();
 
             Transform aim = _aimCamera.transform;
             float radius = _player.meleeRange * (_stats != null ? _stats.MeleeRangeMultiplier : 1f) * 0.5f;
@@ -202,6 +209,11 @@ namespace Colony.Game
 
             if (Ammo.Loaded == 0)
             {
+                if (Ammo.Reserve <= 0 && !_dryFired)
+                {
+                    _dryFired = true;
+                    DryFired?.Invoke();
+                }
                 RequestReload();
                 return;
             }

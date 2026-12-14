@@ -76,6 +76,9 @@ namespace Colony.Game
             if (IsOpen) Time.timeScale = 1f;
         }
 
+        public event Action Opened;   // 닫혀 있다가 열릴 때
+        public event Action Chose;    // 카드를 골랐을 때
+
         public void Show(IReadOnlyList<UpgradeDef> options, Action<UpgradeDef> onChosen) => Show(options, onChosen, null, 0);
 
         // onReroll은 다시 뽑기가 남았을 때(rerollsLeft > 0)만 보인다. 열린 채 다시 부르면 카드를 바꾸고 입력 지연을 새로 건다.
@@ -100,6 +103,7 @@ namespace Colony.Game
                 card.Description.text = upgrade.Description;
             }
             _canvas.SetActive(true);
+            bool wasOpen = IsOpen;
             IsOpen = true;
             _openedAt = Time.realtimeSinceStartup;
             Time.timeScale = 0f;
@@ -108,6 +112,9 @@ namespace Colony.Game
             _rerollLabel.text = string.Format(RerollFormat, rerollsLeft);
             _rerollButton.SetActive(RerollVisible);
             _rerollKey.Enable();
+            if (wasOpen) return;   // 다시 뽑기로 카드만 바뀜
+            Opened?.Invoke();
+            SoundBoard.Play2D(SoundCue.SupplyOpen);
         }
 
         // R 키·버튼: 입력 지연이 지났고 다시 뽑기가 남았으면 한 번 알린다. 다시 보일 때까지 숨는다.
@@ -117,6 +124,7 @@ namespace Colony.Game
             var report = _onReroll;
             _onReroll = null;
             _rerollButton.SetActive(false);
+            SoundBoard.Play2D(SoundCue.UiClick);
             report.Invoke();
         }
 
@@ -134,6 +142,8 @@ namespace Colony.Game
             if (!IsOpen || index < 0 || index >= OptionCount) return;
             var report = _onChosen;
             Close();
+            Chose?.Invoke();
+            SoundBoard.Play2D(SoundCue.CardPick);
             report?.Invoke(_options[index]);
         }
 
