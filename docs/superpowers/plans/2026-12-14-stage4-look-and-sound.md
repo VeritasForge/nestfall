@@ -325,10 +325,10 @@ AgentScripts/
 
 ### Task 13: 한 바퀴 확인, 측정, Jay의 플레이
 
-- [ ] **Step 1:** `checks/loop.cs`(소리 사건 수·음악 바뀜도 출력하게 늘림), `checks/ship.cs`, `checks/records.cs`, `checks/boss.cs` 모두 통과, 콘솔 오류 0.
-- [ ] **Step 2:** `bench.sh` 59 이상, `bench.sh -bench-boss` 59 이상(발열을 피해 빌드 뒤 5분 쉬고 잰다).
-- [ ] **Step 3:** Jay의 플레이: 분위기(깊이별), 적의 생김새와 동작, 소리 크기와 무게감, 음악. 의견을 수치 자산(분위기, SoundBank 볼륨)으로 바로 반영하고 기록.
-- [ ] **Step 4:** 커밋 "한 바퀴 확인과 측정" 후 push.
+- [x] **Step 1:** `checks/loop.cs`(소리 사건 수·음악 바뀜도 출력하게 늘림), `checks/ship.cs`, `checks/records.cs`, `checks/boss.cs` 모두 통과, 콘솔 오류 0.
+- [x] **Step 2:** `bench.sh` 59 이상, `bench.sh -bench-boss` 59 이상(발열을 피해 빌드 뒤 5분 쉬고 잰다).
+- [x] **Step 3:** Jay의 플레이: 분위기(깊이별), 적의 생김새와 동작, 소리 크기와 무게감, 음악. 의견을 수치 자산(분위기, SoundBank 볼륨)으로 바로 반영하고 기록.
+- [x] **Step 4:** 커밋 "한 바퀴 확인과 측정" 후 push.
 
 ---
 
