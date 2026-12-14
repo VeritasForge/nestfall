@@ -63,6 +63,8 @@ namespace Colony.Game
             if (_view != null) _view.Init(feel, aimCamera, Motor);
             _muzzle = GetComponentInChildren<MuzzleFlash>(true);
             if (_muzzle != null) _muzzle.Init(feel);
+            var views = gunView != null ? gunView.GetComponent<WeaponViews>() : null;
+            if (views != null) views.Bind(Weapon);   // 손에 든 총 모델이 지금 무기를 따라 바뀐다
             Weapon.Fired += OnFired;
             Body.Damaged += OnDamaged;
             Explosion.Detonated += OnExplosion;

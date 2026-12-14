@@ -171,4 +171,81 @@ public static class AssetImport
         importer.mipmapEnabled = true;
         importer.SaveAndReimport();
     }
+
+    // 손에 든 총의 재질(URP Lit): 색, 법선, 금속성·매끄러움을 한 장에 묶은 맵(URP는 R=금속성, A=매끄러움),
+    // 있으면 가림(AO). 금속성·거칠기 원본은 Imports/guns/(git 제외)에 있고, 묶은 맵만 Art/Models/Weapons/에 저장한다.
+    // 유탄 발사기(glb)는 glTFast가 가져온 자체 재질을 쓴다.
+    const string WeaponsFolder = "Assets/Game/Art/Models/Weapons";
+
+    public static string MakeWeaponMaterials()
+    {
+        var made = new List<string>();
+        made.Add(WeaponMaterial("M4A1", "M4A1/M4A1_Base_Color.png", "M4A1/M4A1_Normal.png", null,
+            "Imports/guns/M4A1/M4A1_Metallic.png", "Imports/guns/M4A1/M4A1_Roughness.png", "M4A1/M4A1_MetallicSmoothness.png"));
+        made.Add(WeaponMaterial("DoubleBarrel", "DoubleBarrel/DoubleBarrelShotgun_Diffuse.png", "DoubleBarrel/DoubleBarrelShotgun_Normal.png",
+            "DoubleBarrel/DoubleBarrelShotgun_Ambient_Occlusion.png",
+            "Imports/guns/DoubleBarrel/DoubleBarrelShotgun_Metalness.png", "Imports/guns/DoubleBarrel/DoubleBarrelShotgun_Roughness.png",
+            "DoubleBarrel/DoubleBarrelShotgun_MetallicSmoothness.png"));
+        AssetDatabase.SaveAssets();
+        return "무기 재질: " + string.Join(", ", made);
+    }
+
+    static string WeaponMaterial(string name, string color, string normal, string occlusion, string metallicSource, string roughnessSource, string mask)
+    {
+        string maskPath = $"{WeaponsFolder}/{mask}";
+        if (AssetDatabase.LoadAssetAtPath<Texture2D>(maskPath) == null)
+        {
+            var metallic = new Texture2D(2, 2);
+            metallic.LoadImage(File.ReadAllBytes(metallicSource));
+            var roughness = new Texture2D(2, 2);
+            roughness.LoadImage(File.ReadAllBytes(roughnessSource));
+            var packed = new Texture2D(metallic.width, metallic.height, TextureFormat.RGBA32, false);
+            var m = metallic.GetPixels();
+            var r = roughness.width == metallic.width ? roughness.GetPixels() : m;
+            var outPixels = new Color[m.Length];
+            for (int i = 0; i < m.Length; i++) outPixels[i] = new Color(m[i].r, 0f, 0f, 1f - r[i].r);
+            packed.SetPixels(outPixels);
+            File.WriteAllBytes(maskPath, packed.EncodeToPNG());
+            Object.DestroyImmediate(metallic);
+            Object.DestroyImmediate(roughness);
+            Object.DestroyImmediate(packed);
+            AssetDatabase.ImportAsset(maskPath);
+        }
+        SetTexture($"{WeaponsFolder}/{color}", TextureImporterType.Default, true);
+        SetTexture($"{WeaponsFolder}/{normal}", TextureImporterType.NormalMap, false);
+        SetTexture(maskPath, TextureImporterType.Default, false);
+        if (occlusion != null) SetTexture($"{WeaponsFolder}/{occlusion}", TextureImporterType.Default, false);
+
+        string path = $"{WeaponsFolder}/{name}.mat";
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material == null)
+        {
+            material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            AssetDatabase.CreateAsset(material, path);
+        }
+        material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{WeaponsFolder}/{color}"));
+        material.SetColor("_BaseColor", Color.white);
+        material.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{WeaponsFolder}/{normal}"));
+        material.SetTexture("_MetallicGlossMap", AssetDatabase.LoadAssetAtPath<Texture2D>(maskPath));
+        material.SetFloat("_Metallic", 1f);
+        material.SetFloat("_Smoothness", 1f);            // 맵의 매끄러움에 곱한다
+        material.SetFloat("_SmoothnessTextureChannel", 0f);   // 금속성 맵의 A
+        material.SetTexture("_OcclusionMap", occlusion == null ? null : AssetDatabase.LoadAssetAtPath<Texture2D>($"{WeaponsFolder}/{occlusion}"));
+        // URP의 재질 검사를 돌려 키워드(_NORMALMAP, _METALLICSPECGLOSSMAP, _OCCLUSIONMAP)를 그 결과로 맞춘다.
+        var gui = System.Type.GetType("UnityEditor.BaseShaderGUI, Unity.RenderPipelines.Universal.Editor");
+        gui.GetMethod("SetMaterialKeywords").Invoke(null, new object[] { material, null, null });
+        EditorUtility.SetDirty(material);
+        return name;
+    }
+
+    static void SetTexture(string path, TextureImporterType type, bool sRGB)
+    {
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        if (importer == null) throw new System.InvalidOperationException("텍스처가 없다: " + path);
+        if (importer.textureType == type && importer.sRGBTexture == sRGB && importer.maxTextureSize == 2048) return;
+        importer.textureType = type;
+        importer.sRGBTexture = sRGB;
+        importer.maxTextureSize = 2048;
+        importer.SaveAndReimport();
+    }
 }

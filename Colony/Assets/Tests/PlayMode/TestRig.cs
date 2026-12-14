@@ -7,7 +7,8 @@ namespace Colony.Game.Tests
     // 검사에서 플레이어와 길 찾기 바닥을 코드로 만드는 도구.
     public static class TestRig
     {
-        public static Player MakePlayer(Transform parent, Vector3 position, string sensitivityKey = "", bool withMuzzle = false)
+        public static Player MakePlayer(Transform parent, Vector3 position, string sensitivityKey = "", bool withMuzzle = false,
+            bool withViews = false)
         {
             var body = new GameObject("Player");
             body.SetActive(false);   // 수치를 넣기 전에 Awake가 돌지 않게 한다
@@ -25,6 +26,7 @@ namespace Colony.Game.Tests
             view.transform.SetParent(pivot.transform, false);
             view.AddComponent<Camera>();
             view.AddComponent<ViewKick>();
+            GameObject gunHolder = null;
             if (withMuzzle)
             {
                 var gun = new GameObject("Gun").transform;
@@ -34,9 +36,15 @@ namespace Colony.Game.Tests
                 muzzle.transform.SetParent(gun, false);
                 muzzle.transform.localPosition = new Vector3(0f, 0.02f, 0.37f);
                 SetField(muzzle.AddComponent<MuzzleFlash>(), "gun", gun);
+                if (withViews)
+                {
+                    gun.gameObject.AddComponent<WeaponViews>();
+                    gunHolder = gun.gameObject;
+                }
             }
 
             var player = body.AddComponent<Player>();
+            if (gunHolder != null) SetField(player, "gunView", gunHolder);
             var tuning = ScriptableObject.CreateInstance<PlayerTuning>();
             tuning.mouseSensitivity = 0.3f;   // 검사는 게임의 기본값과 상관없이 이 값을 기준으로 한다
             SetField(player, "tuning", tuning);

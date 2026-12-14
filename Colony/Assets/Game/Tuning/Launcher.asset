@@ -16,6 +16,7 @@ MonoBehaviour:
   kind: 2
   damage: 25
   muzzleScale: 1.4
+  viewModel: {fileID: 3708835584179364562, guid: 76219c17039c84aa28f1f0f87f207482, type: 3}
   shotsPerSecond: 1
   range: 100
   pelletCount: 1

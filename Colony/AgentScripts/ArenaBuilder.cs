@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Colony.Game;
 using TMPro;
 using Unity.AI.Navigation;
@@ -22,7 +23,6 @@ public static class ArenaBuilder
     const string GrenadePrefabPath = "Assets/Game/Prefabs/Grenade.prefab";
     const string GrenadeMaterialPath = "Assets/Game/Materials/Grenade.mat";
     const string FeelTuningPath = "Assets/Game/Tuning/Feel.asset";
-    const string GunMaterialPath = "Assets/Game/Materials/Gun.mat";
     const string HitFlashMaterialPath = "Assets/Game/Materials/HitFlash.mat";
     const string ChargerTuningPath = "Assets/Game/Tuning/Charger.asset";
     const string ChargerPrefabPath = "Assets/Game/Prefabs/Charger.prefab";
@@ -87,6 +87,16 @@ public static class ArenaBuilder
         camera.fieldOfView = 80f;
         camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;   // 빛 번짐·가장자리 어둡게(판 장면의 Volume)
         view.AddComponent<AudioListener>();
+        // 손에 든 총을 비추는 약한 빛(헬멧 등): 어두운 방에서도 총이 검은 그림자가 되지 않게. 닿는 거리 1.2m라 주로 총만 비추고
+        // 벽에 바짝 붙으면 벽을 조금 밝힌다. 깜빡이지 않는다(3단계의 총구 빛 문제와 다름).
+        var viewLight = new GameObject("View Light").AddComponent<Light>();
+        viewLight.transform.SetParent(view.transform, false);
+        viewLight.transform.localPosition = new Vector3(0.05f, 0.12f, 0.05f);
+        viewLight.type = LightType.Point;
+        viewLight.range = 1.2f;
+        viewLight.intensity = 1.6f;
+        viewLight.color = new Color(1f, 0.95f, 0.88f);
+        viewLight.shadows = LightShadows.None;
         body.AddComponent<SoundHooks>();   // 사격·재장전·빈 탄창·근접·대시·피격 소리
         body.AddComponent<Footsteps>();    // 같은 오브젝트의 CharacterController로 걷는지 본다
         view.AddComponent<ViewKick>();
@@ -114,20 +124,17 @@ public static class ArenaBuilder
         return "Player prefab: " + PlayerPrefabPath;
     }
 
-    // 화면 오른쪽 아래에 보이는 회색 상자 총. 쏠 때 총구에서 불꽃 효과(Effects의 Muzzle)가 난다.
+    // 화면 오른쪽 아래의 총 자리. 손에 든 총 모델(WeaponViews)이 지금 무기를 따라 바뀌고, 총구 불꽃은 그 모델의 총구로 옮겨 붙는다.
     // 크기와 거리를 함께 절반으로 줄여(화면에는 같게 보인다) 총 끝이 플레이어 몸 반지름(0.4m) 안에 들어오게 했다.
     // 그래서 벽에 붙어도 총이 벽 속으로 파고들어 보이지 않는다.
     static void BuildGun(Transform view)
     {
-        var gunMaterial = ColoredMaterial(GunMaterialPath, new Color(0.22f, 0.23f, 0.25f));
 
         var gun = new GameObject("Gun").transform;
         gun.SetParent(view, false);
         gun.localPosition = new Vector3(0.11f, -0.1f, 0.19f);
         gun.localScale = Vector3.one * 0.5f;
-        GunPart(gun, "Body", new Vector3(0f, 0f, 0f), new Vector3(0.07f, 0.09f, 0.32f), 0f, gunMaterial);
-        GunPart(gun, "Barrel", new Vector3(0f, 0.02f, 0.25f), new Vector3(0.035f, 0.035f, 0.2f), 0f, gunMaterial);
-        GunPart(gun, "Grip", new Vector3(0f, -0.09f, -0.08f), new Vector3(0.05f, 0.12f, 0.06f), 15f, gunMaterial);
+        gun.gameObject.AddComponent<WeaponViews>();
 
         var muzzle = new GameObject("Muzzle");
         muzzle.transform.SetParent(gun, false);
@@ -140,23 +147,6 @@ public static class ArenaBuilder
         var so = new SerializedObject(flash);
         so.FindProperty("gun").objectReferenceValue = gun;
         so.ApplyModifiedPropertiesWithoutUndo();
-    }
-
-    static GameObject GunPart(Transform parent, string name, Vector3 position, Vector3 scale, float pitch,
-        Material material, PrimitiveType shape = PrimitiveType.Cube)
-    {
-        var part = GameObject.CreatePrimitive(shape);
-        part.name = name;
-        Object.DestroyImmediate(part.GetComponent<Collider>());
-        part.transform.SetParent(parent, false);
-        part.transform.localPosition = position;
-        part.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
-        part.transform.localScale = scale;
-        var renderer = part.GetComponent<Renderer>();
-        renderer.sharedMaterial = material;
-        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        renderer.receiveShadows = false;
-        return part;
     }
 
     // 달려드는 적의 프리팹: 높이 1m의 붉은 캡슐.
@@ -963,5 +953,57 @@ public static class ArenaBuilder
         foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         return model;
+    }
+
+    // ── 손에 든 총 모델(4단계): 무기마다 보기 프리팹(Prefabs/Views)을 만들어 무기 수치의 viewModel에 잇는다 ──
+    // 총 자리(Gun, 카메라 앞 0.5배)의 공간에서 총구가 앞(+Z)을 보고 총구 끝이 (0, 0.02, 0.38)에 오게 놓는다
+    // (총 끝이 플레이어 몸 반지름 0.4m 안에 들어와 벽에 붙어도 파고들지 않게 — 1단계와 같은 방식).
+    static readonly Vector3 MuzzleTip = new Vector3(0f, 0.02f, 0.38f);
+
+    public static string BuildWeaponViews()
+    {
+        EnsureFolder("Assets/Game/Prefabs/Views");
+        var made = new List<string>();
+        // (무기 수치, 모델, 재질(없으면 모델의 것), 총구 방향이 -Z인가, 모델 공간의 총구 끝, 총 자리 공간의 길이)
+        made.Add(WeaponView(RifleTuningPath, "RifleView", "Assets/Game/Art/Models/Weapons/M4A1/M4A1.fbx",
+            "Assets/Game/Art/Models/Weapons/M4A1.mat", true, new Vector3(0f, 0.02f, -0.536f), 0.75f, 0.859f));
+        made.Add(WeaponView(ShotgunTuningPath, "ShotgunView", "Assets/Game/Art/Models/Weapons/DoubleBarrel/DoubleBarrelShotgun_00.fbx",
+            "Assets/Game/Art/Models/Weapons/DoubleBarrel.mat", false, new Vector3(0f, 0.04f, 0.859f), 0.8f, 1.233f));
+        made.Add(WeaponView(LauncherTuningPath, "LauncherView", "Assets/Game/Art/Models/Weapons/GrenadeLauncher/grenade_launcher.glb",
+            null, false, new Vector3(0f, 0f, 0.71f), 0.7f, 1.257f));
+        AssetDatabase.SaveAssets();
+        return "손에 든 총: " + string.Join(", ", made);
+    }
+
+    static string WeaponView(string tuningPath, string name, string modelPath, string materialPath, bool barrelAtMinusZ,
+        Vector3 modelTip, float length, float modelLength)
+    {
+        var root = new GameObject(name);
+        var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(modelPath), root.transform);
+        model.name = "Model";
+        float scale = length / modelLength;
+        var rotation = barrelAtMinusZ ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
+        model.transform.localRotation = rotation;
+        model.transform.localScale = Vector3.one * scale;
+        model.transform.localPosition = MuzzleTip - rotation * (modelTip * scale);
+        var material = materialPath == null ? null : AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+        foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
+        {
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (material == null) continue;
+            var materials = renderer.sharedMaterials;
+            for (int i = 0; i < materials.Length; i++) materials[i] = material;
+            renderer.sharedMaterials = materials;
+        }
+        var muzzle = new GameObject("Muzzle").transform;
+        muzzle.SetParent(root.transform, false);
+        muzzle.localPosition = MuzzleTip;
+        root.SetActive(false);   // 보기 모델은 WeaponViews가 켠다
+        var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"Assets/Game/Prefabs/Views/{name}.prefab");
+        Object.DestroyImmediate(root);
+        var tuning = AssetDatabase.LoadAssetAtPath<WeaponTuning>(tuningPath);
+        tuning.viewModel = prefab;
+        EditorUtility.SetDirty(tuning);
+        return name;
     }
 }
