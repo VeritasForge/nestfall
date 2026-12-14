@@ -179,6 +179,36 @@ namespace Colony.Game.Tests
             Assert.LessOrEqual(_root.GetComponentsInChildren<AudioSource>().Length, SoundBoard.Voices);
         }
 
+        [Test]
+        public void Bank_changes_are_seen_right_away()
+        {
+            var bank = ScriptableObject.CreateInstance<SoundBank>();
+            var first = new SoundEntry { cue = SoundCue.RifleShot, volume = 0.5f };
+            bank.entries = new[] { first };
+            Assert.AreSame(first, bank.Get(SoundCue.RifleShot));
+            var second = new SoundEntry { cue = SoundCue.RifleShot, volume = 0.2f };
+            bank.entries = new[] { second };                                  // 다시 조립(같은 길이의 새 배열)
+            Assert.AreSame(second, bank.Get(SoundCue.RifleShot));
+            Object.DestroyImmediate(bank);
+        }
+
+#if UNITY_EDITOR
+        // 게임의 소리 설정: 짧아야 할 소리(대시·발소리·클릭 등)는 1초 이하, 어떤 소리도 2.5초를 넘지 않는다(목소리 24개를 오래 붙잡지 않게).
+        [Test]
+        public void Bank_clips_are_short()
+        {
+            var bank = UnityEditor.AssetDatabase.LoadAssetAtPath<SoundBank>("Assets/Game/Audio/SoundBank.asset");
+            Assert.IsNotNull(bank);
+            var quick = new[] { SoundCue.Dash, SoundCue.Footstep, SoundCue.UiClick, SoundCue.DryFire, SoundCue.Reload, SoundCue.Melee, SoundCue.Pickup, SoundCue.CardPick };
+            foreach (var entry in bank.entries)
+                foreach (var clip in entry.clips)
+                {
+                    Assert.LessOrEqual(clip.length, 2.5f, $"{entry.cue}: {clip.name}");
+                    if (System.Array.IndexOf(quick, entry.cue) >= 0) Assert.LessOrEqual(clip.length, 1f, $"{entry.cue}: {clip.name}");
+                }
+        }
+#endif
+
         [UnityTest]
         public IEnumerator Shotgun_pellets_make_one_shot_sound()
         {

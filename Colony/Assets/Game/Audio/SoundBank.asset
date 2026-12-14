@@ -68,8 +68,8 @@ MonoBehaviour:
     maxPerFrame: 1
   - cue: 7
     clips:
-    - {fileID: 8300000, guid: 6ae22e2856a7f4936800a32fc993a50b, type: 3}
-    - {fileID: 8300000, guid: 6e1016eef280c446cafa64aec7aad52c, type: 3}
+    - {fileID: 8300000, guid: 641fab4c7fb9a49c79480159e5efd118, type: 3}
+    - {fileID: 8300000, guid: f3b9d948fc72b4623ae93c44b7e30148, type: 3}
     volume: 0.45
     pitch: 1.2
     pitchJitter: 0.06

@@ -26,7 +26,7 @@ namespace Colony.Game
         {
             if (_feel == null || _feel.muzzleFlashSeconds <= 0f) return;
             _left = _feel.muzzleFlashSeconds;
-            Effects.Play(EffectKind.Muzzle, transform.position, transform.forward, scale);
+            Effects.Play(EffectKind.Muzzle, transform.position, transform.forward, scale, transform);   // 총구를 따라감
             SetLit(true);
             SetGunKick(1f);
         }

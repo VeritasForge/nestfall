@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Colony.Game
@@ -22,17 +21,12 @@ namespace Colony.Game
     {
         public SoundEntry[] entries = new SoundEntry[0];
 
-        Dictionary<SoundCue, SoundEntry> _byCue;
-
+        // 22개를 차례로 본다. 저장해 두지 않는다 — 재생 사이에 도메인을 다시 읽지 않으므로, 다시 조립한 설정이 바로 보이게.
         public SoundEntry Get(SoundCue cue)
         {
-            if (_byCue == null || _byCue.Count != entries.Length)
-            {
-                _byCue = new Dictionary<SoundCue, SoundEntry>();
-                foreach (var entry in entries)
-                    if (entry != null) _byCue[entry.cue] = entry;
-            }
-            return _byCue.TryGetValue(cue, out var found) ? found : null;
+            foreach (var entry in entries)
+                if (entry != null && entry.cue == cue) return entry;
+            return null;
         }
     }
 }

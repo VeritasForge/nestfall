@@ -63,7 +63,35 @@ namespace Colony.Game.Tests
             Assert.AreEqual(before + 1, Effects.PlayedCount(EffectKind.Muzzle));
             Assert.Less(Vector3.Distance(atShot, Effects.LastPosition(EffectKind.Muzzle)), 0.01f);
             Assert.AreEqual(1.6f, Effects.LastScale(EffectKind.Muzzle), 0.001f);
+            var flash = muzzle.GetComponentInChildren<ParticleSystem>();
+            Assert.IsNotNull(flash);                                                     // 총구에 붙어 따라간다
+            Assert.AreEqual(ParticleSystemSimulationSpace.Local, flash.main.simulationSpace);
             Assert.AreEqual(1, _effects.InstanceCount(EffectKind.Muzzle));
+        }
+
+        [UnityTest]
+        public IEnumerator Muzzle_flash_moves_with_the_gun()
+        {
+            var gun = new GameObject("Gun").transform;
+            gun.SetParent(_root.transform);
+            gun.position = new Vector3(0f, 1f, 0f);
+            Effects.Play(EffectKind.Muzzle, gun.position, Vector3.forward, 1f, gun);
+            yield return null;
+            gun.position += new Vector3(3f, 0f, 0f);                          // 쏘면서 옆으로 움직임
+            yield return null;
+            var flash = gun.GetComponentInChildren<ParticleSystem>();
+            var alive = new ParticleSystem.Particle[16];
+            int count = flash.GetParticles(alive);
+            Assert.Greater(count, 0);
+            var main = flash.main;
+            Assert.AreEqual(0, _effects.GetComponentsInChildren<ParticleSystem>().Length);   // 풀 아래에 남겨지지 않음
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 world = main.simulationSpace == ParticleSystemSimulationSpace.Custom
+                    ? main.customSimulationSpace.TransformPoint(alive[i].position)
+                    : main.simulationSpace == ParticleSystemSimulationSpace.Local ? flash.transform.TransformPoint(alive[i].position) : alive[i].position;
+                Assert.Greater(world.x, 1.5f);                                // 총을 따라왔다: 옛 자리(0)보다 새 자리(3)에 가깝다(퍼지는 각도만큼 옆으로 흩어짐)
+            }
         }
 
         [UnityTest]

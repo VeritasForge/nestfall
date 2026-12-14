@@ -19,7 +19,7 @@
 | 둥지 재질 | PBR material biomasse | vjuhandkx | https://sketchfab.com/3d-models/pbr-material-biomasse-a3503d87b5b04649855b4e4d47761a2b | CC BY 4.0 |
 | 둥지 소품 | Living Flesh Blob | Tim0 | https://sketchfab.com/3d-models/living-flesh-blob-free-organic-horror-asset-6357bbc094d54cf5ba150ef2951b3750 | CC BY 4.0 |
 | 폭발음 | 2 High Quality Explosions | Michel Baradari | https://opengameart.org/content/2-high-quality-explosions | CC BY 3.0 |
-| 총소리 | Chaingun, pistol, rifle, shotgun shots | Michel Baradari | https://opengameart.org/content/chaingun-pistol-rifle-shotgun-shots | CC BY 3.0 |
+| 총소리(바꾼 점: 유탄 발사 소리는 권총 소리의 높낮이를 낮춰 씀) | Chaingun, pistol, rifle, shotgun shots | Michel Baradari | https://opengameart.org/content/chaingun-pistol-rifle-shotgun-shots | CC BY 3.0 |
 | 수송선 음악 | Ossuary 6 - Air | Kevin MacLeod (incompetech.com) | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500048 | CC BY 4.0 |
 | 전투 음악 | Industrial Cinematic | Kevin MacLeod (incompetech.com) | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600047 | CC BY 4.0 |
 | 엔딩 음악 | Lasting Hope | Kevin MacLeod (incompetech.com) | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100178 | CC BY 4.0 |

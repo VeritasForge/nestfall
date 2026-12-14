@@ -14,23 +14,50 @@ namespace Colony.Core.Tests
         }
 
         [Test]
-        public void Every_attribution_credit_is_in_the_ending()
+        public void Every_attribution_credit_is_in_the_ending_with_its_link()
         {
-            string text = Credits.Text();
+            var pages = Credits.Pages();
+            string text = string.Join("\n", pages);
             foreach (var credit in Credits.All)
             {
                 if (!Credits.RequiresAttribution(credit)) continue;
                 StringAssert.Contains(credit.Title, text);
                 StringAssert.Contains(credit.Author, text);
                 StringAssert.Contains(credit.License, text);
+                StringAssert.Contains(credit.Url, text);                       // 원래 페이지
+                if (!string.IsNullOrEmpty(credit.Changes)) StringAssert.Contains(credit.Changes, text);   // 바꾼 점
             }
-            Assert.AreEqual(text, Story.Credits);
+            StringAssert.Contains("https://creativecommons.org/licenses/by/4.0/", text);   // 사용 조건 원문
+            StringAssert.Contains("https://creativecommons.org/licenses/by/3.0/", text);
+            CollectionAssert.AreEqual(pages, Story.CreditPages);
+        }
+
+        [Test]
+        public void MacLeod_tracks_use_the_wording_he_asks_for()
+        {
+            string text = string.Join("\n", Credits.Pages());
+            int tracks = 0;
+            foreach (var credit in Credits.All)
+            {
+                if (credit.Author != "Kevin MacLeod (incompetech.com)") continue;
+                tracks++;
+                StringAssert.Contains($"\"{credit.Title}\" Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0 License\nhttp://creativecommons.org/licenses/by/4.0/", text);
+            }
+            Assert.AreEqual(3, tracks);
+        }
+
+        [Test]
+        public void Credit_pages_fit_the_screen()
+        {
+            var pages = Credits.Pages();
+            Assert.AreEqual(2, pages.Count);
+            foreach (var page in pages) Assert.LessOrEqual(page.Split('\n').Length, 30, page);   // 가장 작은 글자 크기(20)에서도 한 화면
         }
 
         [Test]
         public void Credits_text_keeps_the_people()
         {
-            string text = Credits.Text();
+            string text = string.Join("\n", Credits.Pages());
             StringAssert.Contains("만든 사람   Jay", text);
             StringAssert.Contains("개발 도움   Claude", text);
             StringAssert.Contains("글꼴   Noto Sans KR (SIL Open Font License 1.1)", text);

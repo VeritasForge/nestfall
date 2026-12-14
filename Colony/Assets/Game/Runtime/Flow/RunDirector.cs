@@ -403,6 +403,7 @@ namespace Colony.Game
             player.Invulnerable = true;                   // 남은 적탄이 엔딩을 막지 않게
             Finish(won: true);
             RunCompleted?.Invoke();
+            MusicPlayer.Play(MusicTrack.None);            // 쓰러뜨린 뒤의 정적(음악도 1초에 걸쳐 멎는다)
             StartCoroutine(ShowEndingAfterSilence());
         }
 
@@ -411,7 +412,9 @@ namespace Colony.Game
             yield return new WaitForSeconds(EndingSilenceSeconds);
             if (ending == null) yield break;
             MusicPlayer.Play(MusicTrack.Ending);
-            var pages = new List<string>(Story.EndingPages) { Story.Credits, TimeText.RunRecord(Elapsed, ZoneSeconds) };
+            var pages = new List<string>(Story.EndingPages);
+            pages.AddRange(Story.CreditPages);
+            pages.Add(TimeText.RunRecord(Elapsed, ZoneSeconds));
             ending.Show(pages, () =>
             {
                 if (loop != null) loop.Restart();

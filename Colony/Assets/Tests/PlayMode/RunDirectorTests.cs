@@ -756,7 +756,7 @@ namespace Colony.Game.Tests
             Assert.IsFalse(_ending.IsOpen);                          // 쓰러뜨린 뒤 2초 정적
             yield return new WaitForSeconds(1.2f);
             Assert.IsTrue(_ending.IsOpen);
-            Assert.AreEqual(Story.EndingPages.Count + 2, _ending.PageCount);   // 엔딩 글 + 제작진 + 판 기록
+            Assert.AreEqual(Story.EndingPages.Count + Story.CreditPages.Count + 1, _ending.PageCount);   // 엔딩 글 + 제작진 두 장 + 판 기록
             Assert.AreEqual(Story.EndingPages[0], _ending.PageText);
             for (int page = 0; page < _ending.PageCount; page++)
             {
@@ -778,7 +778,7 @@ namespace Colony.Game.Tests
                 yield return null;
                 Assert.AreEqual(MusicTrack.Combat, MusicPlayer.Current);
                 yield return PlayWholeRun();
-                Assert.AreEqual(MusicTrack.Combat, MusicPlayer.Current);            // 쓰러뜨린 뒤 2초 정적 동안은 그대로
+                Assert.AreEqual(MusicTrack.None, MusicPlayer.Current);              // 쓰러뜨린 뒤 2초 정적: 음악도 멎는다
                 yield return new WaitForSeconds(2.2f);
                 Assert.IsTrue(_ending.IsOpen);
                 Assert.AreEqual(MusicTrack.Ending, MusicPlayer.Current);

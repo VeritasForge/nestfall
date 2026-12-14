@@ -11,10 +11,10 @@ namespace Colony.Core
         public string Url;
         public string License;   // "CC0", "CC BY 3.0", "CC BY 4.0" 중 하나(공개 저장소에 올릴 수 있는 조건만)
         public string Use;
+        public string Changes = "";   // CC BY 재료를 바꿔 썼으면 무엇을 바꿨는지(조건이 요구)
     }
 
     // 게임에 쓴 외부 재료의 목록(사용 조건은 원래 페이지에서 확인함, 2026-12-14). 엔딩의 제작진 장과 Art/CREDITS.md가 이 목록을 따른다.
-    // CC BY 재료는 제작진 장에 제목·작가·조건을 모두 적는다(CC BY의 요구). CC0 재료는 작가 이름만 한 줄로 고마움을 적는다.
     public static class Credits
     {
         const string HighPolyDensity = "HighPolyDensity";
@@ -34,7 +34,7 @@ namespace Colony.Core
             Entry("PBR material biomasse", "vjuhandkx", "https://sketchfab.com/3d-models/pbr-material-biomasse-a3503d87b5b04649855b4e4d47761a2b", "CC BY 4.0", "둥지 재질"),
             Entry("Living Flesh Blob", "Tim0", "https://sketchfab.com/3d-models/living-flesh-blob-free-organic-horror-asset-6357bbc094d54cf5ba150ef2951b3750", "CC BY 4.0", "둥지 소품"),
             Entry("2 High Quality Explosions", Baradari, "https://opengameart.org/content/2-high-quality-explosions", "CC BY 3.0", "폭발음"),
-            Entry("Chaingun, pistol, rifle, shotgun shots", Baradari, "https://opengameart.org/content/chaingun-pistol-rifle-shotgun-shots", "CC BY 3.0", "총소리"),
+            Entry("Chaingun, pistol, rifle, shotgun shots", Baradari, "https://opengameart.org/content/chaingun-pistol-rifle-shotgun-shots", "CC BY 3.0", "총소리", "유탄 발사 소리는 권총 소리의 높낮이를 낮춰 씀"),
             Entry("Ossuary 6 - Air", MacLeod, "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500048", "CC BY 4.0", "수송선 음악"),
             Entry("Industrial Cinematic", MacLeod, "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600047", "CC BY 4.0", "전투 음악"),
             Entry("Lasting Hope", MacLeod, "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100178", "CC BY 4.0", "엔딩 음악"),
@@ -48,25 +48,45 @@ namespace Colony.Core
 
         public static bool RequiresAttribution(CreditEntry credit) => credit.License.StartsWith("CC BY");
 
-        // 엔딩의 제작진 장.
-        public static string Text()
+        const int AttributionsPerPage = 10;   // 한 장에 출처 표기 10개(가장 작은 글자에서도 한 화면)
+        const string LicenseLinks = "사용 조건   CC BY 4.0 https://creativecommons.org/licenses/by/4.0/\n            CC BY 3.0 https://creativecommons.org/licenses/by/3.0/";
+
+        // 엔딩의 제작진 장(두 장). CC BY 재료는 제목·작가·조건·원래 페이지(바꿨으면 바꾼 점)를 적고, 장마다 조건 원문 링크를 붙인다.
+        // Kevin MacLeod의 곡은 그가 요구하는 문구 그대로. CC0 재료는 작가 이름만 한 줄로 고마움을 적는다.
+        public static IReadOnlyList<string> Pages()
         {
-            var text = new StringBuilder();
-            text.Append("제작진\n\n만든 사람   Jay\n개발 도움   Claude\n\n");
+            var attributed = new List<CreditEntry>();
             foreach (var credit in All)
-                if (RequiresAttribution(credit))
-                    text.Append('"').Append(credit.Title).Append("\" — ").Append(credit.Author).Append(" (").Append(credit.License).Append(")\n");
+                if (RequiresAttribution(credit)) attributed.Add(credit);
+
+            var first = new StringBuilder("제작진\n\n만든 사람   Jay\n개발 도움   Claude\n\n");
+            for (int i = 0; i < attributed.Count && i < AttributionsPerPage; i++) Attribution(first, attributed[i]);
+            first.Append('\n').Append(LicenseLinks);
+
+            var second = new StringBuilder("제작진\n\n");
+            for (int i = AttributionsPerPage; i < attributed.Count; i++) Attribution(second, attributed[i]);
             var thanks = new List<string>();
             foreach (var credit in All)
                 if (!RequiresAttribution(credit) && !thanks.Contains(credit.Author)) thanks.Add(credit.Author);
-            text.Append("CC0 재료   ").Append(string.Join(", ", thanks)).Append("\n\n");
-            text.Append("글꼴   Noto Sans KR (SIL Open Font License 1.1)\n엔진   Unity");
-            return text.ToString();
+            second.Append("\nCC0 재료   ").Append(string.Join(", ", thanks)).Append("\n\n");
+            second.Append("글꼴   Noto Sans KR (SIL Open Font License 1.1)\n엔진   Unity\n\n").Append(LicenseLinks);
+            return new[] { first.ToString(), second.ToString() };
         }
 
-        static CreditEntry Entry(string title, string author, string url, string license, string use)
+        static void Attribution(StringBuilder text, CreditEntry credit)
         {
-            return new CreditEntry { Title = title, Author = author, Url = url, License = license, Use = use };
+            if (credit.Author == MacLeod)
+                text.Append('"').Append(credit.Title).Append("\" ").Append(MacLeod)
+                    .Append("\nLicensed under Creative Commons: By Attribution 4.0 License\nhttp://creativecommons.org/licenses/by/4.0/\n");
+            else
+                text.Append('"').Append(credit.Title).Append("\" — ").Append(credit.Author).Append(" (").Append(credit.License).Append(")\n");
+            text.Append("  ").Append(credit.Url).Append('\n');
+            if (!string.IsNullOrEmpty(credit.Changes)) text.Append("  바꾼 점: ").Append(credit.Changes).Append('\n');
+        }
+
+        static CreditEntry Entry(string title, string author, string url, string license, string use, string changes = "")
+        {
+            return new CreditEntry { Title = title, Author = author, Url = url, License = license, Use = use, Changes = changes };
         }
     }
 }
