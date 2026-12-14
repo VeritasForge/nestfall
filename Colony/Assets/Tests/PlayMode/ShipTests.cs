@@ -250,5 +250,13 @@ namespace Colony.Game.Tests
                 if (System.IO.Directory.Exists(folder)) System.IO.Directory.Delete(folder, true);
             }
         }
+
+        [UnityTest]
+        public IEnumerator Waking_after_dying_at_the_nest_core()
+        {
+            _ship.Begin(Progress.FromData(new ProgressData { sorties = 5 }), new RunResult { Depth = 10, AtNestCore = true });
+            yield return null;
+            StringAssert.Contains("둥지 중심에서 전사", _message.BodyText);
+        }
     }
 }

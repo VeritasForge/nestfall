@@ -9,8 +9,8 @@ using UnityEngine.TestTools;
 namespace Colony.Game.Tests
 {
     // 한 판의 흐름: 구역에 들어가면 입구가 잠기고 전투가 시작되며, 정리하면 출구가 열리고 통로 끝에 다음 구역이 붙는다.
-    // 정리하면 보급품 카드 3장이 뜨고, 고르면 출구가 열린다(마지막 구역은 카드 없이 결과).
-    // 다음 구역에 들어가면 뒤 문이 잠기고 앞 구역은 사라진다. 마지막 구역을 정리하면 결과가 뜨고, 클릭하면 새 판.
+    // 정리하면 보급품 카드 3장이 뜨고, 고르면 출구가 열린다(마지막 구역 뒤에도 카드, 그다음은 둥지 중심).
+    // 다음 구역에 들어가면 뒤 문이 잠기고 앞 구역은 사라진다. 둥지 중심의 보스를 쓰러뜨리면 결과가 뜨고, 클릭하면 새 판.
     // 검사에서는 구역 모양 3종으로 3구역짜리 짧은 판을 돈다(웨이브마다 떼 생물 깊이만큼).
     public class RunDirectorTests
     {
@@ -26,6 +26,7 @@ namespace Colony.Game.Tests
         EncounterTuning _tuning;
         EnemyRoster _roster;
         EnemyTuning _swarmer;
+        BossTuning _bossTuning;
         int _restarts;
 
         [SetUp]
@@ -72,6 +73,13 @@ namespace Colony.Game.Tests
             var cacheTemplate = WeaponCacheTests.MakeCache(_root.transform, new Vector3(900f, 0f, -900f));
             cacheTemplate.gameObject.SetActive(false);
             var recordTemplate = MakeRecordTemplate(_root.transform);
+            _bossTuning = ScriptableObject.CreateInstance<BossTuning>();
+            _bossTuning.maxHealth = 50;
+            _bossTuning.moveSpeed = 0f;
+            _bossTuning.slamRange = 0f;                      // 검사의 보스는 공격하지 않는다
+            _bossTuning.volleyRange = 0f;
+            _bossTuning.sampleValue = 50;
+            var nestCore = MakeNestCore(_root.transform, _bossTuning);
 
             var holder = new GameObject("Run");
             holder.SetActive(false);
@@ -85,6 +93,7 @@ namespace Colony.Game.Tests
             TestRig.SetField(_director, "cachePrefab", cacheTemplate);
             TestRig.SetField(_director, "recordPrefab", recordTemplate);
             TestRig.SetField(_director, "shapes", shapes);
+            TestRig.SetField(_director, "nestCore", nestCore);
             TestRig.SetField(_director, "encounterTuning", _tuning);
             TestRig.SetField(_director, "roster", _roster);
             TestRig.SetField(_director, "zonesPerRun", Zones);
@@ -101,6 +110,7 @@ namespace Colony.Game.Tests
             Object.Destroy(_roster);
             Object.Destroy(_swarmer);
             Object.Destroy(_shotgun);
+            Object.Destroy(_bossTuning);
             RunHandoff.LastResult = null;
         }
 
@@ -133,7 +143,7 @@ namespace Colony.Game.Tests
             if (chooseSupply && _supplies.IsOpen) _supplies.Choose(0);
         }
 
-        IEnumerator PlayWholeRun()
+        IEnumerator PlayZones()
         {
             yield return Enter(_director.CurrentZone);
             yield return ClearCurrentZone();
@@ -142,6 +152,48 @@ namespace Colony.Game.Tests
                 yield return Enter(_director.NextZone);
                 yield return ClearCurrentZone();
             }
+        }
+
+        // 구역을 모두 정리하고 둥지 중심에 들어가 보스를 쓰러뜨린다.
+        IEnumerator PlayWholeRun()
+        {
+            yield return PlayZones();
+            yield return Enter(_director.NextZone);
+            yield return KillBoss();
+        }
+
+        IEnumerator KillBoss()
+        {
+            var fight = _director.CurrentZone.GetComponent<BossFight>();
+            float end = Time.realtimeSinceStartup + 5f;
+            while (fight.Boss == null && Time.realtimeSinceStartup < end) yield return null;
+            fight.Boss.GetComponent<Damageable>().ApplyDamage(100000);
+            while (!_director.IsComplete && Time.realtimeSinceStartup < end) yield return null;
+        }
+
+        // 검사용 둥지 중심: 검사 구역에 보스전(체력이 적고 공격하지 않는 보스, 출현 지점이 둥지 구멍)을 붙인 것.
+        static ZoneLayout MakeNestCore(Transform parent, BossTuning tuning)
+        {
+            var core = TestRig.MakeZone(parent);
+            core.name = "Nest Core";
+            var bossTemplate = new GameObject("Boss Template");
+            bossTemplate.SetActive(false);
+            bossTemplate.transform.SetParent(parent);
+            bossTemplate.transform.position = new Vector3(-900f, 0f, -900f);
+            var capsule = bossTemplate.AddComponent<CapsuleCollider>();
+            capsule.center = new Vector3(0f, 2f, 0f);
+            capsule.height = 4f;
+            capsule.radius = 1.2f;
+            var boss = bossTemplate.AddComponent<EnemyBoss>();
+            var spawn = new GameObject("Boss Spawn").transform;
+            spawn.SetParent(core.transform, false);
+            spawn.localPosition = new Vector3(0f, 0f, 20f);
+            var fight = core.gameObject.AddComponent<BossFight>();
+            TestRig.SetField(fight, "bossPrefab", boss);
+            TestRig.SetField(fight, "tuning", tuning);
+            TestRig.SetField(fight, "bossSpawn", spawn);
+            TestRig.SetField(fight, "nestHoles", core.SpawnPoints);
+            return core;
         }
 
         // 3구역짜리 판에서 산탄총 상자가 2번째 구역에 놓이는 시드.
@@ -230,7 +282,7 @@ namespace Colony.Game.Tests
         }
 
         [UnityTest]
-        public IEnumerator Last_zone_completes_the_run_and_shows_the_time()
+        public IEnumerator Killing_the_boss_completes_the_run_and_shows_the_time()
         {
             int completed = 0;
             _director.RunCompleted += () => completed++;
@@ -240,8 +292,8 @@ namespace Colony.Game.Tests
 
             Assert.IsTrue(_director.IsComplete);
             Assert.AreEqual(1, completed);
-            Assert.AreEqual(Zones, _director.Depth);
-            Assert.IsNull(_director.NextZone);                       // 마지막 구역 뒤에는 붙지 않는다
+            Assert.AreEqual(Zones + 1, _director.Depth);             // 둥지 중심
+            Assert.IsNull(_director.NextZone);                       // 둥지 중심 뒤에는 붙지 않는다
             Assert.IsFalse(_director.CurrentZone.ExitDoor.IsOpen);
             Assert.IsFalse(_player.ControlEnabled);
             Assert.AreEqual("구역 3 / 3", _hud.ZoneText);
@@ -250,7 +302,7 @@ namespace Colony.Game.Tests
             float elapsed = _director.Elapsed;
             Assert.Greater(elapsed, 0.5f);
             Assert.AreEqual($"구역 3개 정리 — 걸린 시간 0:{(int)elapsed:00}", _hud.RunCompleteText);
-            Assert.AreEqual(3, _director.ZoneSeconds.Count);                 // 앞 구역을 정리한 때부터 이번 구역을 정리한 때까지
+            Assert.AreEqual(Zones + 1, _director.ZoneSeconds.Count);         // 앞 구역을 정리한 때부터 이번 구역을 정리한 때까지(둥지 중심 포함)
             float sum = 0f;
             foreach (float seconds in _director.ZoneSeconds) { Assert.Greater(seconds, 0f); sum += seconds; }
             Assert.AreEqual(elapsed, sum, 0.01f);
@@ -450,15 +502,20 @@ namespace Colony.Game.Tests
         }
 
         [UnityTest]
-        public IEnumerator Clearing_the_last_zone_records_a_won_run()
+        public IEnumerator Clearing_the_last_zone_is_not_yet_a_win()
         {
             _director.Begin(1);
             yield return null;
-            yield return PlayWholeRun();
-            Assert.IsNotNull(_director.Result);
-            Assert.IsTrue(_director.Result.Won);
-            Assert.AreEqual(Zones, _director.Result.Depth);
-            Assert.Greater(_director.Result.Seconds, 0f);
+            yield return Enter(_director.CurrentZone);
+            yield return ClearCurrentZone();
+            for (int depth = 2; depth <= Zones; depth++)
+            {
+                yield return Enter(_director.NextZone);
+                yield return ClearCurrentZone(chooseSupply: depth < Zones);
+            }
+            Assert.IsNull(_director.Result);
+            Assert.IsFalse(_director.IsComplete);
+            Assert.IsTrue(_supplies.IsOpen);                         // 마지막 구역 뒤에도 카드를 고른다
         }
 
         [UnityTest]
@@ -627,6 +684,80 @@ namespace Colony.Game.Tests
             _director.Begin(SeedWithRecordAtFirstZone(), all);
             yield return null;
             Assert.AreEqual(0, _director.CurrentZone.GetComponentsInChildren<RecordPickup>().Length);
+        }
+
+        // ── 3단계: 둥지 중심과 보스전 ──
+
+        [UnityTest]
+        public IEnumerator After_the_last_zone_a_card_then_the_nest_core()
+        {
+            _director.Begin(1);
+            yield return null;
+            yield return Enter(_director.CurrentZone);
+            yield return ClearCurrentZone();
+            for (int depth = 2; depth <= Zones; depth++)
+            {
+                yield return Enter(_director.NextZone);
+                yield return ClearCurrentZone(chooseSupply: depth < Zones);
+            }
+            Assert.IsTrue(_supplies.IsOpen);
+            Assert.IsNotNull(_director.NextZone);
+            Assert.IsNotNull(_director.NextZone.GetComponent<BossFight>());
+            Assert.IsFalse(_director.CurrentZone.ExitDoor.IsOpen);
+            _supplies.Choose(0);
+            Assert.IsTrue(_director.CurrentZone.ExitDoor.IsOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator Entering_the_nest_core_starts_the_boss_fight()
+        {
+            _director.Begin(1);
+            yield return null;
+            yield return PlayZones();
+            var core = _director.NextZone;
+            Assert.IsFalse(_director.InBossFight);
+            yield return Enter(core);
+            Assert.AreSame(core, _director.CurrentZone);
+            Assert.AreEqual(Zones + 1, _director.Depth);
+            Assert.IsFalse(core.EntryDoor.IsOpen);
+            Assert.IsTrue(_director.InBossFight);
+            Assert.IsNotNull(core.GetComponent<BossFight>().Boss);
+            Assert.IsTrue(_hud.BossVisible);
+            Assert.AreEqual("둥지 여왕", _hud.BossName);
+            Assert.AreEqual(1f, _hud.BossFill, 0.01f);
+            Assert.IsFalse(_hud.ZoneVisible);
+        }
+
+        [UnityTest]
+        public IEnumerator Killing_the_boss_wins_the_run()
+        {
+            _director.Begin(1);
+            yield return null;
+            yield return PlayZones();
+            yield return Enter(_director.NextZone);
+            int before = _director.Samples;
+            yield return KillBoss();
+            Assert.IsNotNull(_director.Result);
+            Assert.IsTrue(_director.Result.Won);
+            Assert.IsTrue(_director.Result.AtNestCore);
+            Assert.AreEqual(Zones + 1, _director.Result.Depth);
+            Assert.AreEqual(before + 50 + 5, _director.Samples);    // 보스 50 + 둥지 중심 정리 5
+        }
+
+        [UnityTest]
+        public IEnumerator Boss_and_player_dying_together_finish_once()
+        {
+            int finished = 0;
+            _director.RunFinished += _ => finished++;
+            _director.Begin(1);
+            yield return null;
+            yield return PlayZones();
+            yield return Enter(_director.NextZone);
+            var fight = _director.CurrentZone.GetComponent<BossFight>();
+            fight.Boss.GetComponent<Damageable>().ApplyDamage(100000);
+            _player.Body.ApplyDamage(100000);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(1, finished);
         }
     }
 }

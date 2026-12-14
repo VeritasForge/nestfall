@@ -1,7 +1,7 @@
 // 한 판 장면(Run.unity)을 조립한다: 플레이어, 화면 표시, 보급품 카드 화면, 게임 흐름(GameLoop), 한 판의 흐름(RunDirector).
 // 구역은 장면에 두지 않고 RunDirector가 판을 시작할 때 프리팹에서 만든다.
 // 실행: unity command script run --file AgentScripts/RunBuilder.cs --entry RunBuilder.BuildRunScene --project-path <프로젝트>
-// 먼저 ArenaBuilder(부품)와 ZoneBuilder(구역)를 실행해 두어야 한다.
+// 먼저 ArenaBuilder(부품)와 ZoneBuilder(구역 12종과 둥지 중심)를 실행해 두어야 한다.
 using Colony.Game;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -18,6 +18,7 @@ public static class RunBuilder
     const string LauncherTuningPath = "Assets/Game/Tuning/Launcher.asset";
     const string WeaponCachePrefabPath = "Assets/Game/Prefabs/WeaponCache.prefab";
     const string RecordPickupPrefabPath = "Assets/Game/Prefabs/RecordPickup.prefab";
+    const string NestCorePrefabPath = "Assets/Game/Zones/NestCore.prefab";
     static readonly string[] ZonePrefabs =
     {
         "Assets/Game/Zones/Zone01.prefab", "Assets/Game/Zones/Zone02.prefab", "Assets/Game/Zones/Zone03.prefab",
@@ -61,6 +62,8 @@ public static class RunBuilder
         for (int i = 0; i < ZonePrefabs.Length; i++)
             shapes.GetArrayElementAtIndex(i).objectReferenceValue =
                 AssetDatabase.LoadAssetAtPath<GameObject>(ZonePrefabs[i]).GetComponent<ZoneLayout>();
+        so.FindProperty("nestCore").objectReferenceValue =
+            AssetDatabase.LoadAssetAtPath<GameObject>(NestCorePrefabPath).GetComponent<ZoneLayout>();
         so.FindProperty("encounterTuning").objectReferenceValue = AssetDatabase.LoadAssetAtPath<EncounterTuning>(EncounterTuningPath);
         so.FindProperty("roster").objectReferenceValue = AssetDatabase.LoadAssetAtPath<EnemyRoster>(RosterPath);
         so.FindProperty("ammoPickup").objectReferenceValue =

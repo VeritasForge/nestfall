@@ -270,6 +270,45 @@ public static class ZoneBuilder
     }
 
     // 지금 있는 구역 모양을 모두 만든다.
+    // 둥지 중심(보스전): 34×34의 둥근 방(네 모서리를 10m 비스듬한 덩어리로 막음, 둥지 입구와 같은 방식), 점액을 피할 기둥 넷,
+    // 동·서 벽과 북쪽 벽의 둥지 구멍 넷(불러낸 떼 생물이 나오는 곳 = 출현 지점). 무기 자리는 없고 출구는 열리지 않는다.
+    // 보스는 (0, 0, 20)에 나온다. 마지막 구역 다음에 붙으므로 RunDirector의 shapes가 아니라 nestCore에 연결한다.
+    // 먼저 ArenaBuilder.BuildBossPrefab을 실행해 두어야 한다.
+    public static string BuildNestCore()
+    {
+        var bossPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Boss.prefab").GetComponent<EnemyBoss>();
+        var bossTuning = AssetDatabase.LoadAssetAtPath<BossTuning>("Assets/Game/Tuning/Boss.asset");
+        return BuildZone("NestCore", "둥지 중심", 34f, 34f, room =>
+        {
+            foreach (float x in new[] { -17f, 17f })
+                foreach (float z in new[] { 0f, 34f })
+                    Part(room, $"Corner {x:0} {z:0}", PrimitiveType.Cube, new Vector3(x, 2f, z), new Vector3(10f, 4f, 10f),
+                        new Vector3(0f, 45f, 0f));
+            Part(room, "Pillar SW", PrimitiveType.Cylinder, new Vector3(-7f, 2f, 12f), new Vector3(2.5f, 2f, 2.5f), Vector3.zero);
+            Part(room, "Pillar SE", PrimitiveType.Cylinder, new Vector3(7f, 2f, 12f), new Vector3(2.5f, 2f, 2.5f), Vector3.zero);
+            Part(room, "Pillar NW", PrimitiveType.Cylinder, new Vector3(-10f, 2f, 25f), new Vector3(2.5f, 2f, 2.5f), Vector3.zero);
+            Part(room, "Pillar NE", PrimitiveType.Cylinder, new Vector3(10f, 2f, 25f), new Vector3(2.5f, 2f, 2.5f), Vector3.zero);
+            Part(room, "Nest Hole W", PrimitiveType.Sphere, new Vector3(-17.4f, 1.3f, 22f), new Vector3(1.6f, 2.6f, 2.6f), Vector3.zero);
+            Part(room, "Nest Hole E", PrimitiveType.Sphere, new Vector3(17.4f, 1.3f, 22f), new Vector3(1.6f, 2.6f, 2.6f), Vector3.zero);
+            Part(room, "Nest Hole NW", PrimitiveType.Sphere, new Vector3(-8f, 1.3f, 34.4f), new Vector3(2.6f, 2.6f, 1.6f), Vector3.zero);
+            Part(room, "Nest Hole NE", PrimitiveType.Sphere, new Vector3(8f, 1.3f, 34.4f), new Vector3(2.6f, 2.6f, 1.6f), Vector3.zero);
+        },
+        spawns: new[] { new Vector3(-15f, 0f, 22f), new Vector3(15f, 0f, 22f), new Vector3(-8f, 0f, 32f), new Vector3(8f, 0f, 32f) },
+        weaponSpots: new Vector3[0],
+        beforeSave: (root, layout) =>
+        {
+            var fight = root.AddComponent<BossFight>();
+            var so = new SerializedObject(fight);
+            so.FindProperty("bossPrefab").objectReferenceValue = bossPrefab;
+            so.FindProperty("tuning").objectReferenceValue = bossTuning;
+            so.FindProperty("bossSpawn").objectReferenceValue = Point(root.transform, "Boss Spawn", new Vector3(0f, 0f, 20f));
+            var holes = so.FindProperty("nestHoles");
+            holes.arraySize = layout.SpawnPoints.Length;
+            for (int i = 0; i < layout.SpawnPoints.Length; i++) holes.GetArrayElementAtIndex(i).objectReferenceValue = layout.SpawnPoints[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+        });
+    }
+
     public static string BuildAllZones()
     {
         return string.Join("\n", BuildZone01(), BuildZone02(), BuildZone03(), BuildZone04(), BuildZone05(), BuildZone06(),
@@ -278,8 +317,9 @@ public static class ZoneBuilder
 
     // 공통 틀을 만들고, interior로 안쪽 모양을 더한 뒤, 지도를 굽고 프리팹으로 저장한다.
     // flatFloor가 false면 평평한 바닥을 깔지 않는다(꺼진 바닥이나 아래층이 있는 모양은 interior가 바닥을 만든다).
+    // beforeSave는 프리팹으로 저장하기 직전에 부른다(둥지 중심이 보스전을 붙인다).
     static string BuildZone(string file, string title, float width, float depth, Action<Transform> interior,
-        Vector3[] spawns, Vector3[] weaponSpots, bool flatFloor = true)
+        Vector3[] spawns, Vector3[] weaponSpots, bool flatFloor = true, Action<GameObject, ZoneLayout> beforeSave = null)
     {
         var root = new GameObject(file + " " + title);
         var shape = new GameObject("Shape").transform;
@@ -341,6 +381,7 @@ public static class ZoneBuilder
         so.FindProperty("encounter").objectReferenceValue = encounter;
         so.FindProperty("corridorCap").objectReferenceValue = cap.gameObject;
         so.ApplyModifiedPropertiesWithoutUndo();
+        beforeSave?.Invoke(root, layout);
 
         string prefabPath = ZonesFolder + "/" + file + ".prefab";
         PrefabUtility.SaveAsPrefabAsset(root, prefabPath);

@@ -6,10 +6,11 @@ using UnityEngine.InputSystem;
 
 namespace Colony.Game
 {
-    // 한 판의 흐름: 계획(RunPlan)의 순서대로 구역을 하나씩 잇는다.
+    // 한 판의 흐름: 계획(RunPlan)의 순서대로 구역을 하나씩 잇고, 마지막 구역 다음에 둥지 중심(보스전)을 잇는다.
     //   구역 안쪽으로 들어오면 입구를 잠그고 전투 → 정리하면 통로 끝에 다음 구역을 붙이고 보급품 카드 3장
     //   → 하나 고르면 강화를 적용하고 출구를 엶 → 다음 구역에 들어오면 뒤 문을 잠그고 앞 구역을 없앰
-    //   → 마지막 구역을 정리하면 카드 없이 결과를 보이고, 클릭하면 새 판.
+    //   → 마지막 구역을 정리해도 카드를 고르고, 통로 끝에 둥지 중심이 붙는다 → 들어가면 보스전(화면 위에 보스 막대)
+    //   → 보스와 불러낸 것을 모두 쓰러뜨리면 승리. 결과를 보이고, 클릭하면 새 판.
     // 판마다 정해진 구역(산탄총 2~4, 유탄 발사기 5~7)에 쓰러진 대원과 무기 상자를 놓는다(이미 가진 무기면 놓지 않는다).
     // 무기 상자가 없는 두 구역에는 아직 못 찾은 기록 조각을 번호 순서대로 놓는다(얕은 구역에 앞 번호). 주운 기록은 판이 끝날 때 저장된다.
     // 화면에는 지금 구역과 다음 구역만 있다. 구역은 이 오브젝트 아래에 만들어 판과 함께 사라진다.
@@ -23,6 +24,7 @@ namespace Colony.Game
         const float NewRunClickDelaySeconds = 1f;        // 결과가 뜨자마자 누른 클릭(쏘던 손가락)은 무시한다
         const int MaxRecordsPerRun = 2;
         const string RecordFoundFormat = "기록 발견: {0}";
+        const string BossName = "둥지 여왕";
 
         [SerializeField] Player player;
         [SerializeField] Hud hud;
@@ -33,6 +35,7 @@ namespace Colony.Game
         [SerializeField] WeaponCache cachePrefab;
         [SerializeField] RecordPickup recordPrefab;
         [SerializeField] ZoneLayout[] shapes;            // 구역 모양 프리팹들
+        [SerializeField] ZoneLayout nestCore;            // 마지막 구역 다음의 둥지 중심(BossFight가 붙은 구역)
         [SerializeField] EncounterTuning encounterTuning;
         [SerializeField] EnemyRoster roster;
         [SerializeField] AmmoPickup ammoPickup;
@@ -55,7 +58,7 @@ namespace Colony.Game
         Action _afterSupply;
 
         public RunPlan Plan { get; private set; }
-        public int Depth { get; private set; }           // 1부터
+        public int Depth { get; private set; }           // 1부터. 둥지 중심은 구역 수 + 1
         public ZoneLayout CurrentZone { get; private set; }
         public ZoneLayout NextZone { get; private set; } // 지금 구역을 정리한 뒤 통로 끝에 붙은 구역
         public float Elapsed { get; private set; }       // 판을 시작한 뒤 흐른 시간(멈춘 시간 제외)
@@ -69,6 +72,7 @@ namespace Colony.Game
         public int Samples { get; private set; }         // 이번 판에 모은 시료
         public RunResult Result { get; private set; }    // 판이 끝나면(전사, 승리) 채워진다
         public event Action<RunResult> RunFinished;      // 한 번만
+        public bool InBossFight { get; private set; }
 
         int ZoneCount => Plan.ZoneOrder.Count;
 
@@ -148,7 +152,7 @@ namespace Colony.Game
             if (loop != null) loop.Restart();
         }
 
-        ZoneLayout ShapeAt(int depth) => shapes[Plan.ZoneOrder[depth - 1]];
+        ZoneLayout ShapeAt(int depth) => depth > ZoneCount ? nestCore : shapes[Plan.ZoneOrder[depth - 1]];
 
         // 구역은 꺼진 상태의 견본일 수도 있으므로 만든 뒤 켠다. 길 찾기 지도는 켜지는 순간의 위치에 놓이므로
         // 만든 다음에 옮기지 않고 처음부터 제자리에 만든다.
@@ -251,22 +255,37 @@ namespace Colony.Game
             zone.EntryDoor.Close();
             zone.Encounter.ZoneCleared += OnZoneCleared;
             if (hud != null) hud.SetEncounter(zone.Encounter);
-            ShowZone(cleared: Depth - 1);
-            zone.Encounter.Begin(player.Body, player.Weapon, player.Stats, Depth);
+            if (Depth > ZoneCount)
+            {
+                BeginBossFight(zone);
+            }
+            else
+            {
+                ShowZone(cleared: Depth - 1);
+                zone.Encounter.Begin(player.Body, player.Weapon, player.Stats, Depth);
+            }
             ZoneStarted?.Invoke(Depth);
+        }
+
+        void BeginBossFight(ZoneLayout zone)
+        {
+            InBossFight = true;
+            var fight = zone.GetComponent<BossFight>();
+            fight.Begin(zone.Encounter, player.Body, player.Weapon, player.Stats);
+            if (hud != null) hud.ShowBoss(BossName, fight.Boss.GetComponent<Damageable>().Health);
         }
 
         void OnZoneCleared()
         {
             _zoneSeconds.Add(Elapsed - _lastClearAt);
             _lastClearAt = Elapsed;
-            ShowZone(cleared: Depth);
+            if (Depth <= ZoneCount) ShowZone(cleared: Depth);
             AddSamples(encounterTuning.zoneClearSamples);
             HealOnClear();
             ZoneCleared?.Invoke(Depth);
-            if (Depth >= ZoneCount)
+            if (Depth > ZoneCount)
             {
-                CompleteRun();
+                CompleteRun();                           // 둥지 중심을 정리했다(보스 처치)
                 return;
             }
             AttachNextZone();
@@ -319,6 +338,7 @@ namespace Colony.Game
                 Won = won,
                 Seconds = Elapsed,
                 Depth = Depth,
+                AtNestCore = Depth > ZoneCount,
             };
             Progress.RecordRun(Result);
             try

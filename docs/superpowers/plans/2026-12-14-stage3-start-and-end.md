@@ -425,7 +425,7 @@ AgentScripts/
   - `RunDirector`: 직렬화 `ZoneLayout nestCore`, `bool InBossFight`, 깊이 10 = 둥지 중심
   - `Hud.ShowBoss(string name, Health health)`, `BossVisible`, `BossName`, `BossFill`(0~1)
 
-- [ ] **Step 1: 실패하는 검사.** Task 2의 `Clearing_the_last_zone_records_a_won_run`은 이제 승리가 아니므로 `Clearing_the_last_zone_is_not_yet_a_win`(Result 없음, 카드가 뜸)으로 바꾼다.
+- [x] **Step 1: 실패하는 검사.** Task 2의 `Clearing_the_last_zone_records_a_won_run`은 이제 승리가 아니므로 `Clearing_the_last_zone_is_not_yet_a_win`(Result 없음, 카드가 뜸)으로 바꾼다.
 
 ```csharp
 // RunDirectorTests (검사용 둥지 중심: MakeZone + BossFight, 체력 50의 약한 보스)
@@ -440,10 +440,10 @@ AgentScripts/
 [UnityTest] public IEnumerator Boss_bar_follows_health()                           // 체력 절반 → BossFill 0.5, 구역 표시·웨이브 판 숨김
 ```
 
-- [ ] **Step 2: 실행해서 실패 확인.**
-- [ ] **Step 3: 구현.** 둥지 중심(`ZoneBuilder.BuildNestCore`): 공통 틀 34×34m, 네 모서리를 10m 비스듬한 덩어리로 막아 둥글게(Zone12와 같은 방식), 동·서·북 벽과 남쪽 모서리 근처에 둥지 구멍 4개(벽에 붙은 어두운 반원 덩어리 + 출현 지점), 보스 자리 (0, 0, 20), 무기 자리 없음, 출구 문은 닫힌 채. 보스전은 `encounter.BeginWaves(target, weapon, stats, 빈 웨이브, 9)` 뒤 보스를 만들어 `Adopt`한다. `RunDirector`: 마지막 구역을 정리하면 카드를 고르게 하고 `AttachNextZone`이 깊이 10에 `nestCore`를 붙인다. 들어가면 `BossFight.Begin`, `hud.SetEncounter(nestCore.Encounter)` 뒤 `hud.ShowBoss("둥지 여왕", boss 체력)`. 둥지 중심 정리(보스와 불러낸 것 모두 죽음) → `CompleteRun`(승리). 판 기록의 구역별 시간에 둥지 중심 시간이 열 번째로 들어간다.
-- [ ] **Step 4: 재생 확인(`checks/run.cs`를 둥지 중심까지 늘림: 보스 체력을 단계마다 깎아 단계와 불러내기를 기록하고 처치), 캡처(보스전), 콘솔 오류 0.**
-- [ ] **Step 5: 커밋 "둥지 중심과 보스전" 후 push.**
+- [x] **Step 2: 실행해서 실패 확인.**
+- [x] **Step 3: 구현.** 둥지 중심(`ZoneBuilder.BuildNestCore`): 공통 틀 34×34m, 네 모서리를 10m 비스듬한 덩어리로 막아 둥글게(Zone12와 같은 방식), 동·서·북 벽과 남쪽 모서리 근처에 둥지 구멍 4개(벽에 붙은 어두운 반원 덩어리 + 출현 지점), 보스 자리 (0, 0, 20), 무기 자리 없음, 출구 문은 닫힌 채. 보스전은 `encounter.BeginWaves(target, weapon, stats, 빈 웨이브, 9)` 뒤 보스를 만들어 `Adopt`한다. `RunDirector`: 마지막 구역을 정리하면 카드를 고르게 하고 `AttachNextZone`이 깊이 10에 `nestCore`를 붙인다. 들어가면 `BossFight.Begin`, `hud.SetEncounter(nestCore.Encounter)` 뒤 `hud.ShowBoss("둥지 여왕", boss 체력)`. 둥지 중심 정리(보스와 불러낸 것 모두 죽음) → `CompleteRun`(승리). 판 기록의 구역별 시간에 둥지 중심 시간이 열 번째로 들어간다.
+- [x] **Step 4: 재생 확인(`checks/run.cs`를 둥지 중심까지 늘림: 보스 체력을 단계마다 깎아 단계와 불러내기를 기록하고 처치), 캡처(보스전), 콘솔 오류 0.**
+- [x] **Step 5: 커밋 "둥지 중심과 보스전" 후 push.**
 
 ---
 

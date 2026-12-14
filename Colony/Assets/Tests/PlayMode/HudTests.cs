@@ -256,5 +256,21 @@ namespace Colony.Game.Tests
             Assert.IsTrue(_hud.SamplesVisible);
             Assert.AreEqual("시료 37", _hud.SamplesText);
         }
+
+        [UnityTest]
+        public IEnumerator Boss_bar_follows_health()
+        {
+            yield return null;
+            _hud.SetZone(3, 9, 2);
+            Assert.IsFalse(_hud.BossVisible);
+            var health = new Colony.Core.Health(200);
+            _hud.ShowBoss("둥지 여왕", health);
+            Assert.IsTrue(_hud.BossVisible);
+            Assert.AreEqual("둥지 여왕", _hud.BossName);
+            Assert.IsFalse(_hud.ZoneVisible);                      // 구역 표시 자리에 보스 막대
+            health.Damage(100);
+            yield return null;
+            Assert.AreEqual(0.5f, _hud.BossFill, 0.01f);
+        }
     }
 }

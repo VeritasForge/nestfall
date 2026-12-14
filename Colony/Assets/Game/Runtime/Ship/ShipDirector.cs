@@ -14,6 +14,7 @@ namespace Colony.Game
         const string WakeTitleFormat = "대원 {0}호 투입 준비";
         const string StandBy = "출동 대기";
         const string DiedFormat = "구역 {0}에서 전사";
+        const string DiedAtNestCore = "둥지 중심에서 전사";
         const string Won = "둥지 중심을 무너뜨렸다";
         const string SamplesFormat = "얻은 시료 +{0} (가진 시료 {1})";
         const string RecordsFormat = "찾은 기록 {0}개";
@@ -82,7 +83,7 @@ namespace Colony.Game
         {
             var lines = new List<string>
             {
-                last.Won ? Won : string.Format(DiedFormat, last.Depth),
+                last.Won ? Won : last.AtNestCore ? DiedAtNestCore : string.Format(DiedFormat, last.Depth),
                 string.Format(SamplesFormat, last.Samples, Progress.Samples),
             };
             int records = last.Records?.Count ?? 0;

@@ -33,6 +33,7 @@ namespace Colony.Game
         static readonly Color TextColor = new Color(1f, 1f, 1f, 0.95f);
         static readonly Color DimTextColor = new Color(1f, 1f, 1f, 0.7f);
         static readonly Color HealthColor = new Color(1f, 0.42f, 0.29f);
+        static readonly Color BossColor = new Color(0.62f, 0.35f, 0.85f);   // 보스 막대는 보라
         static readonly Color PlateColor = new Color(0f, 0f, 0f, 0.45f);
         static readonly Color BarBackColor = new Color(0f, 0f, 0f, 0.55f);
         static readonly Color KillMarkerColor = new Color(1f, 0.3f, 0.25f);
@@ -71,6 +72,10 @@ namespace Colony.Game
         TMP_Text _wave;
         TMP_Text _samples;
         GameObject _samplesPlate;
+        GameObject _bossPlate;
+        TMP_Text _bossName;
+        RectTransform _bossFill;
+        Health _bossHealth;
         TMP_Text _healthValue;
         TMP_Text _weaponName;
         TMP_Text _weaponSlots;
@@ -132,6 +137,9 @@ namespace Colony.Game
         public string SamplesText => _samples.text;
         public int RadarMarkerCount => _markerPoints.Count;
         public int RecordMarkerCount => _recordPoints.Count;
+        public bool BossVisible => _bossPlate.activeSelf;
+        public string BossName => _bossName.text;
+        public float BossFill => _bossFill.anchorMax.x;
         public Vector2 RecordMarker(int index) => _recordPoints[index];   // 레이더 반경을 1로 잰 위치
         public Vector2 RadarMarker(int index) => _markerPoints[index];   // 레이더 반경을 1로 잰 위치
         public int RadarDotCount => _radarPoints.Count;
@@ -169,6 +177,7 @@ namespace Colony.Game
         {
             if (_player == null) return;
             Refresh();
+            UpdateBossBar();
             UpdateRadar();
             FadeEffects(Time.deltaTime);
         }
@@ -266,6 +275,25 @@ namespace Colony.Game
             ZonePipsLit = Mathf.Clamp(cleared, 0, total);
             for (int i = 0; i < _zonePips.Length; i++)
                 _zonePips[i].color = i < ZonePipsLit ? TextColor : i == depth - 1 ? CurrentZoneColor : AheadZoneColor;
+        }
+
+        // 보스전: 위 가운데의 구역 표시와 웨이브 판 자리에 보스 이름과 체력 막대를 보인다.
+        public void ShowBoss(string name, Health health)
+        {
+            Build();
+            _bossHealth = health;
+            _bossName.text = name;
+            _bossPlate.SetActive(true);
+            _zonePlate.SetActive(false);
+            _wavePlate.SetActive(false);
+            UpdateBossBar();
+        }
+
+        void UpdateBossBar()
+        {
+            if (_bossHealth == null) return;
+            float fill = _bossHealth.Max > 0 ? Mathf.Clamp01((float)_bossHealth.Current / _bossHealth.Max) : 0f;
+            _bossFill.anchorMax = new Vector2(fill, 1f);
         }
 
         // 오른쪽 위: 이번 판에 모은 시료. 판이 처음 알려 줄 때부터 보인다.
@@ -470,6 +498,19 @@ namespace Colony.Game
             _zonePipRow = Rect("ZonePips", zonePlate.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(0f, 14f), new Vector2(340f, 10f));
             _zonePlate.SetActive(false);
+
+            var bossPlate = Box("BossPlate", root, topCenter, topCenter, new Vector2(0f, -20f), new Vector2(760f, 92f), PlateColor);
+            _bossPlate = bossPlate.gameObject;
+            _bossName = Label("BossName", bossPlate.transform, topCenter, topCenter, new Vector2(0f, -4f), new Vector2(740f, 46f),
+                34f, TextAlignmentOptions.Center, TextColor);
+            var bossBar = Box("BossBar", bossPlate.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 16f),
+                new Vector2(700f, 20f), BarBackColor);
+            _bossFill = Box("Fill", bossBar.transform, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, BossColor).rectTransform;
+            _bossFill.anchorMin = Vector2.zero;
+            _bossFill.anchorMax = Vector2.one;
+            _bossFill.offsetMin = Vector2.zero;
+            _bossFill.offsetMax = Vector2.zero;
+            _bossPlate.SetActive(false);
 
             var wavePlate = Box("WavePlate", root, topCenter, topCenter, new Vector2(0f, -124f), new Vector2(240f, 56f), PlateColor);
             _wavePlate = wavePlate.gameObject;
