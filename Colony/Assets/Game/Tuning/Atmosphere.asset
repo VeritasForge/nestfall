@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2c373857628348e080cb63ad588c11a, type: 3}
+  m_Name: Atmosphere
+  m_EditorClassIdentifier: Colony.Game::Colony.Game.AtmosphereTuning
+  emergency:
+    emergencyColor: {r: 1, g: 0.12, b: 0.05, a: 1}
+    emergencyIntensity: 10
+    flickerAmount: 0.35
+    workLightIntensity: 60
+    nestCoverage: 0
+    nestGlowColor: {r: 0.15, g: 0.9, b: 0.8, a: 1}
+    fogColor: {r: 0.18, g: 0.07, b: 0.05, a: 1}
+    fogDensity: 0.025
+    ambientColor: {r: 0.45, g: 0.33, b: 0.32, a: 1}
+    bloomIntensity: 0.6
+    vignetteIntensity: 0.3
+  spreading:
+    emergencyColor: {r: 1, g: 0.15, b: 0.08, a: 1}
+    emergencyIntensity: 7
+    flickerAmount: 0.5
+    workLightIntensity: 30
+    nestCoverage: 0.4
+    nestGlowColor: {r: 0.1, g: 0.9, b: 0.8, a: 1}
+    fogColor: {r: 0.1, g: 0.08, b: 0.1, a: 1}
+    fogDensity: 0.03
+    ambientColor: {r: 0.38, g: 0.38, b: 0.45, a: 1}
+    bloomIntensity: 0.9
+    vignetteIntensity: 0.35
+  nest:
+    emergencyColor: {r: 1, g: 0.15, b: 0.1, a: 1}
+    emergencyIntensity: 3
+    flickerAmount: 0.7
+    workLightIntensity: 0
+    nestCoverage: 0.85
+    nestGlowColor: {r: 0.45, g: 0.25, b: 0.95, a: 1}
+    fogColor: {r: 0.05, g: 0.08, b: 0.12, a: 1}
+    fogDensity: 0.035
+    ambientColor: {r: 0.4, g: 0.45, b: 0.6, a: 1}
+    bloomIntensity: 1.2
+    vignetteIntensity: 0.4
+  core:
+    emergencyColor: {r: 1, g: 0.12, b: 0.05, a: 1}
+    emergencyIntensity: 0
+    flickerAmount: 0
+    workLightIntensity: 0
+    nestCoverage: 1
+    nestGlowColor: {r: 0.7, g: 0.25, b: 1, a: 1}
+    fogColor: {r: 0.08, g: 0.03, b: 0.12, a: 1}
+    fogDensity: 0.04
+    ambientColor: {r: 0.42, g: 0.32, b: 0.58, a: 1}
+    bloomIntensity: 1.4
+    vignetteIntensity: 0.45

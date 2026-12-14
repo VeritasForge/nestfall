@@ -114,6 +114,7 @@ namespace Colony.Game.Tests
             SetField(layout, "playerStart", Child("Player Start", new Vector3(0f, 0.1f, 1.5f)));
             SetField(layout, "encounter", encounter);
             SetField(layout, "corridorCap", cap);
+            root.AddComponent<ZoneDressing>();   // 겉모습 손잡이(비어 있음): 판 진행이 분위기를 적용한다
             return layout;
         }
 

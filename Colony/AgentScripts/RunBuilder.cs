@@ -6,6 +6,8 @@ using Colony.Game;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 public static class RunBuilder
 {
@@ -36,6 +38,9 @@ public static class RunBuilder
         if (sun != null) Object.DestroyImmediate(sun);                    // 구역은 천장이 있는 실내다(조명은 구역이 가진다)
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
         RenderSettings.ambientLight = new Color(0.32f, 0.32f, 0.34f);    // 깊이별 분위기가 들어올 때까지의 고른 밝기
+        RenderSettings.skybox = null;                                     // 천장 있는 실내: 하늘이 없고 금속에 하늘이 비치지 않게
+        RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+        RenderSettings.customReflectionTexture = null;
 
         var player = ((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath)))
             .GetComponent<Player>();
@@ -74,10 +79,61 @@ public static class RunBuilder
         so.FindProperty("roster").objectReferenceValue = AssetDatabase.LoadAssetAtPath<EnemyRoster>(RosterPath);
         so.FindProperty("ammoPickup").objectReferenceValue =
             AssetDatabase.LoadAssetAtPath<GameObject>(AmmoPickupPrefabPath).GetComponent<AmmoPickup>();
+        so.FindProperty("atmosphere").objectReferenceValue = AtmosphereAsset();
+        so.FindProperty("volume").objectReferenceValue = AtmosphereVolume();
         so.ApplyModifiedPropertiesWithoutUndo();
 
         EditorSceneManager.SaveScene(scene, ScenePath);   // 빌드 장면 목록은 ShipBuilder가 정한다([Ship, Run])
         AssetDatabase.SaveAssets();
         return "Run scene: " + ScenePath + " (구역 모양 " + ZonePrefabs.Length + ")";
+    }
+
+    const string AtmospherePath = "Assets/Game/Tuning/Atmosphere.asset";
+    const string VolumeProfilePath = "Assets/Game/Art/RunVolume.asset";
+
+    // 깊이별 분위기 수치(없으면 코드의 시작값으로 만든다. 있으면 그대로 둔다 — 고친 값을 지우지 않게).
+    static AtmosphereTuning AtmosphereAsset()
+    {
+        var tuning = AssetDatabase.LoadAssetAtPath<AtmosphereTuning>(AtmospherePath);
+        if (tuning != null) return tuning;
+        tuning = ScriptableObject.CreateInstance<AtmosphereTuning>();
+        AssetDatabase.CreateAsset(tuning, AtmospherePath);
+        return tuning;
+    }
+
+    // 화면 효과: 빛 번짐(빛나는 둥지·비상등), 가장자리 어둡게, 영화 같은 색 눌림(ACES), 노출 +0.5. 번짐·가장자리 세기는 판 진행이 깊이마다 바꾼다.
+    static Volume AtmosphereVolume()
+    {
+        var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(VolumeProfilePath);
+        if (profile == null)
+        {
+            profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, VolumeProfilePath);
+        }
+        var bloom = Ensure<Bloom>(profile);
+        bloom.threshold.Override(1f);
+        bloom.intensity.Override(0.6f);
+        bloom.scatter.Override(0.65f);
+        var vignette = Ensure<Vignette>(profile);
+        vignette.intensity.Override(0.3f);
+        vignette.smoothness.Override(0.45f);
+        var tonemapping = Ensure<Tonemapping>(profile);
+        tonemapping.mode.Override(TonemappingMode.ACES);
+        var color = Ensure<ColorAdjustments>(profile);
+        color.postExposure.Override(0.5f);                 // ACES가 어두운 곳을 누르므로 반 단계 밝게
+        EditorUtility.SetDirty(profile);
+        var volume = new GameObject("Atmosphere Volume").AddComponent<Volume>();
+        volume.isGlobal = true;
+        volume.sharedProfile = profile;
+        return volume;
+    }
+
+    static T Ensure<T>(VolumeProfile profile) where T : VolumeComponent
+    {
+        if (profile.TryGet(out T existing)) return existing;
+        var component = profile.Add<T>(true);
+        component.name = typeof(T).Name;
+        AssetDatabase.AddObjectToAsset(component, profile);
+        return component;
     }
 }

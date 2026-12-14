@@ -147,7 +147,7 @@ AgentScripts/
 - `ZoneDressing`(구역 프리팹에 붙음): 직렬화 `Light[] emergencyLights`, `Light[] workLights`, `GameObject[] nestGrowth`(덮이는 순서), `ParticleSystem[] steam`; `Apply(AtmosphereProfile)`, `int NestShown`
 - `RunDirector`: 직렬화 `AtmosphereTuning atmosphere`, `Volume volume`; 구역을 만들 때 `ZoneDressing.Apply`, 들어갈 때 안개·주변광·Volume을 그 구역의 것으로
 
-- [ ] **Step 1: 실패하는 검사**
+- [x] **Step 1: 실패하는 검사**
 
 ```csharp
 [Test] public void Depth_picks_the_atmosphere()            // 9구역: 1·4 → Emergency, 5·6 → Spreading, 7·9 → Nest, 10 → Core
@@ -156,10 +156,10 @@ AgentScripts/
 [UnityTest] public IEnumerator Run_applies_the_atmosphere_by_depth()   // 3구역 검사 판: 구역 1 Emergency, 다음 구역 Spreading, 둥지 중심 Core, 들어가면 RenderSettings.fogColor가 그 분위기
 ```
 
-- [ ] **Step 2: 실행해서 실패 확인.**
-- [ ] **Step 3: 구현.** 소품 규칙(DressingBuilder): 둘레 벽을 따라 6~8m마다 벽 조명 한 쌍(비상등 빨강 + 작업등 흰색, 실시간, 그림자 없음, 범위 8m), 천장 모서리를 따라 배관(Poly Haven), 벽 아래 환기구·상자·배럴(MegaKit, 출현 지점·문·무기 자리에서 2m 떨어진 곳만, 충돌체 없음 — 길 찾기와 싸움에 영향 없게), 바닥 틈 증기(DressingBuilder가 만드는 단순한 ParticleSystem, Task 4에서 연기 텍스처로 바꿈). 둥지 덮개: 벽·모서리·천장에 붙는 납작한 덩어리 8~16개를 문에서 먼 순서로 만들어 두고 비율만큼 켠다. 조명은 구역마다 12개 이하(Forward+).
-- [ ] **Step 4: 조립 다시 실행, 재생 확인(`checks/run.cs`로 깊이 1·5·8·둥지 중심 캡처 4장), 측정(`bench.sh` 59 이상), 콘솔 오류 0.**
-- [ ] **Step 5: 커밋 "깊이별 분위기와 소품·조명" 후 push.**
+- [x] **Step 2: 실행해서 실패 확인.**
+- [x] **Step 3: 구현.** 소품 규칙(DressingBuilder): 둘레 벽을 따라 6~8m마다 벽 조명 한 쌍(비상등 빨강 + 작업등 흰색, 실시간, 그림자 없음, 범위 8m), 천장 모서리를 따라 배관(Poly Haven), 벽 아래 환기구·상자·배럴(MegaKit, 출현 지점·문·무기 자리에서 2m 떨어진 곳만, 충돌체 없음 — 길 찾기와 싸움에 영향 없게), 바닥 틈 증기(DressingBuilder가 만드는 단순한 ParticleSystem, Task 4에서 연기 텍스처로 바꿈). 둥지 덮개: 벽·모서리·천장에 붙는 납작한 덩어리 8~16개를 문에서 먼 순서로 만들어 두고 비율만큼 켠다. 조명은 구역마다 12개 이하(Forward+).
+- [x] **Step 4: 조립 다시 실행, 재생 확인(`checks/run.cs`로 깊이 1·5·8·둥지 중심 캡처 4장), 측정(`bench.sh` 59 이상), 콘솔 오류 0.**
+- [x] **Step 5: 커밋 "깊이별 분위기와 소품·조명" 후 push.**
 
 ---
 

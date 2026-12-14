@@ -3,6 +3,8 @@ using System.Collections;
 using System.Collections.Generic;
 using Colony.Core;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Colony.Game
 {
@@ -37,6 +39,8 @@ namespace Colony.Game
         [SerializeField] RecordPickup recordPrefab;
         [SerializeField] ZoneLayout[] shapes;            // 구역 모양 프리팹들
         [SerializeField] ZoneLayout nestCore;            // 마지막 구역 다음의 둥지 중심(BossFight가 붙은 구역)
+        [SerializeField] AtmosphereTuning atmosphere;    // 깊이별 분위기(없으면 바꾸지 않는다)
+        [SerializeField] Volume volume;                  // 빛 번짐·가장자리 어둡게(분위기가 바꾼다)
         [SerializeField] EncounterTuning encounterTuning;
         [SerializeField] EnemyRoster roster;
         [SerializeField] AmmoPickup ammoPickup;
@@ -113,6 +117,7 @@ namespace Colony.Game
             CurrentZone = Spawn(1, Vector3.zero);
             CurrentZone.EntryDoor.Close();               // 첫 구역의 입구 밖은 허공이다
             PlacePlayer(CurrentZone.PlayerStart);
+            ApplyAtmosphere(Atmosphere.For(1, ZoneCount));   // 시작 자리도 첫 구역 안이다
             Prepare(CurrentZone);
             ShowZone(cleared: 0);
             if (loadout.AdvanceSupply) OfferSupplies(null);   // 첫 구역에 들어가기 전에 한 장
@@ -141,6 +146,7 @@ namespace Colony.Game
         {
             var zone = Instantiate(ShapeAt(depth), position, Quaternion.identity, transform);
             zone.gameObject.SetActive(true);
+            DressFor(zone, depth);
             PlaceCache(zone, depth);
             PlaceRecord(zone, depth);
             return zone;
@@ -183,6 +189,32 @@ namespace Colony.Game
             _recordMarkers.Remove(record);
             _foundThisRun.Add(id);
             if (hud != null) hud.ShowNotice(string.Format(RecordFoundFormat, Story.Get(id).Title));
+        }
+
+        // 구역을 만들 때 그 깊이의 분위기로 꾸민다(조명, 둥지 덮개, 증기).
+        void DressFor(ZoneLayout zone, int depth)
+        {
+            if (atmosphere == null) return;
+            var dressing = zone.GetComponent<ZoneDressing>();
+            if (dressing == null) return;
+            var kind = Atmosphere.For(depth, ZoneCount);
+            dressing.Apply(kind, atmosphere.Profile(kind));
+        }
+
+        // 구역에 들어서면 화면 전체의 분위기(안개, 주변광, 빛 번짐, 가장자리 어둡게)를 그 구역의 것으로.
+        void ApplyAtmosphere(AtmosphereKind kind)
+        {
+            if (atmosphere == null) return;
+            var profile = atmosphere.Profile(kind);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = profile.fogColor;
+            RenderSettings.fogDensity = profile.fogDensity;
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = profile.ambientColor;   // sRGB 색: 셰이더에는 선형으로 바뀌어 훨씬 어둡게 들어간다(0.1 → 0.01)
+            if (volume == null || volume.profile == null) return;
+            if (volume.profile.TryGet(out Bloom bloom)) bloom.intensity.Override(profile.bloomIntensity);
+            if (volume.profile.TryGet(out Vignette vignette)) vignette.intensity.Override(profile.vignetteIntensity);
         }
 
         bool Owns(WeaponTuning weapon)
@@ -236,6 +268,7 @@ namespace Colony.Game
             zone.EntryDoor.Close();
             zone.Encounter.ZoneCleared += OnZoneCleared;
             if (hud != null) hud.SetEncounter(zone.Encounter);
+            ApplyAtmosphere(Atmosphere.For(Depth, ZoneCount));
             if (Depth > ZoneCount)
             {
                 BeginBossFight(zone);

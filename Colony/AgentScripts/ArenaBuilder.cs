@@ -4,6 +4,7 @@ using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.AI;
 using UnityEngine.TextCore.LowLevel;
 
@@ -89,6 +90,7 @@ public static class ArenaBuilder
         var camera = view.AddComponent<Camera>();
         camera.nearClipPlane = 0.05f;
         camera.fieldOfView = 80f;
+        camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;   // 빛 번짐·가장자리 어둡게(판 장면의 Volume)
         view.AddComponent<AudioListener>();
         view.AddComponent<ViewKick>();
         BuildGun(view.transform);

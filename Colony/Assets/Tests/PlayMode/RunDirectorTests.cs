@@ -785,5 +785,38 @@ namespace Colony.Game.Tests
             Assert.IsNotNull(_director.Result);
             Assert.IsTrue(_director.Result.Won);
         }
+
+        // ── 4단계: 깊이별 분위기 ──
+
+        [UnityTest]
+        public IEnumerator Run_applies_the_atmosphere_by_depth()
+        {
+            var atmosphere = ScriptableObject.CreateInstance<AtmosphereTuning>();
+            TestRig.SetField(_director, "atmosphere", atmosphere);
+            try
+            {
+                RenderSettings.fogColor = Color.white;
+                _director.Begin(1);
+                yield return null;
+                Assert.AreEqual(AtmosphereKind.Emergency, _director.CurrentZone.GetComponent<ZoneDressing>().Kind);
+                Assert.AreEqual(atmosphere.Profile(AtmosphereKind.Emergency).fogColor, RenderSettings.fogColor);   // 들어서기 전(시작 자리)부터
+                yield return Enter(_director.CurrentZone);
+                Assert.AreEqual(atmosphere.Profile(AtmosphereKind.Emergency).fogColor, RenderSettings.fogColor);
+                yield return ClearCurrentZone();
+                Assert.AreEqual(AtmosphereKind.Spreading, _director.NextZone.GetComponent<ZoneDressing>().Kind);
+                yield return Enter(_director.NextZone);
+                Assert.AreEqual(atmosphere.Profile(AtmosphereKind.Spreading).fogColor, RenderSettings.fogColor);
+                Assert.AreEqual(atmosphere.Profile(AtmosphereKind.Spreading).ambientColor, RenderSettings.ambientLight);
+                yield return ClearCurrentZone();
+                yield return Enter(_director.NextZone);
+                yield return ClearCurrentZone();
+                Assert.AreEqual(AtmosphereKind.Core, _director.NextZone.GetComponent<ZoneDressing>().Kind);
+            }
+            finally
+            {
+                Object.Destroy(atmosphere);
+                RenderSettings.fog = false;
+            }
+        }
     }
 }
