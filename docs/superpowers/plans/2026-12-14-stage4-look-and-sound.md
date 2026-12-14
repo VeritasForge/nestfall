@@ -121,17 +121,17 @@ AgentScripts/
 **Interfaces:**
 - Produces: `BoxUv.Make(Vector3 size, float tileMeters) -> Mesh`(각 면의 UV = 면의 가로·세로 / tileMeters, 법선·탄젠트 포함), `DressingBuilder.Material(string name) -> Material`(이름: `Hull`, `Floor`, `Grate`, `Hazard`, `Rust`, `Concrete`, `Door`, URP Lit, 금속·매끄러움 맵 포함)
 
-- [ ] **Step 1: 실패하는 검사**
+- [x] **Step 1: 실패하는 검사**
 
 ```csharp
 [Test] public void Uvs_repeat_by_real_size()    // size (4, 2, 1), tile 2 → +Z면 UV 범위 (0..2, 0..1), +X면 (0..0.5, 0..1)
 [Test] public void Mesh_keeps_the_unit_cube_shape()   // 꼭짓점 24개, 경계 상자 1×1×1(크기는 transform이 맡음), 법선 6방향
 ```
 
-- [ ] **Step 2: 실행해서 실패 확인.**
-- [ ] **Step 3: 구현.** 메시는 크기별로 한 번 만들어 구역 프리팹 옆의 메시 자산 하나(`Zones/Meshes.asset`, AddObjectToAsset)에 모은다. 재질 배치 규칙: 바닥 `Floor`(구덩이·다리 바닥 `Grate`), 둘레 벽 `Hull`, 기둥·상자 `Concrete` 또는 `Rust`, 문 `Door`(경고 줄무늬 `Hazard` 띠), 천장 `Hull`. 천장은 각 방의 가장 높은 바닥 + 4m 위(두 층 저장고 등은 위층 + 4m), 길 찾기에 들어가지 않게 굽기 뒤에 더한다. 태양광은 끄고 주변광을 어둡게(Task 3에서 분위기가 덮어씀).
-- [ ] **Step 4: 조립 다시 실행(ZoneBuilder 전부, BuildNestCore, ShipBuilder, RunBuilder), `checks/zones.cs`로 기본 재질 0·길 찾기 삼각형 수가 전과 같은지 확인, 캡처 3장(구역 둘, 수송선), 콘솔 오류 0.**
-- [ ] **Step 5: 커밋 "상자 재질과 천장" 후 push.**
+- [x] **Step 2: 실행해서 실패 확인.**
+- [x] **Step 3: 구현.** 메시는 크기별로 한 번 만들어 구역 프리팹 옆의 메시 자산 하나(`Zones/Meshes.asset`, AddObjectToAsset)에 모은다. 재질 배치 규칙: 바닥 `Floor`(구덩이·다리 바닥 `Grate`), 둘레 벽 `Hull`, 기둥·상자 `Concrete` 또는 `Rust`, 문 `Door`(경고 줄무늬 `Hazard` 띠), 천장 `Hull`. 천장은 각 방의 가장 높은 바닥 + 4m 위(두 층 저장고 등은 위층 + 4m), 길 찾기에 들어가지 않게 굽기 뒤에 더한다. 태양광은 끄고 주변광을 어둡게(Task 3에서 분위기가 덮어씀).
+- [x] **Step 4: 조립 다시 실행(ZoneBuilder 전부, BuildNestCore, ShipBuilder, RunBuilder), `checks/zones.cs`로 기본 재질 0·길 찾기 삼각형 수가 전과 같은지 확인, 캡처 3장(구역 둘, 수송선), 콘솔 오류 0.**
+- [x] **Step 5: 커밋 "상자 재질과 천장" 후 push.**
 
 ---
 

@@ -32,6 +32,10 @@ public static class RunBuilder
         var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
         var sceneCamera = GameObject.Find("Main Camera");
         if (sceneCamera != null) Object.DestroyImmediate(sceneCamera);   // 플레이어의 눈이 카메라다
+        var sun = GameObject.Find("Directional Light");
+        if (sun != null) Object.DestroyImmediate(sun);                    // 구역은 천장이 있는 실내다(조명은 구역이 가진다)
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+        RenderSettings.ambientLight = new Color(0.32f, 0.32f, 0.34f);    // 깊이별 분위기가 들어올 때까지의 고른 밝기
 
         var player = ((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath)))
             .GetComponent<Player>();

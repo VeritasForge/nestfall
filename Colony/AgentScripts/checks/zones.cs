@@ -65,4 +65,17 @@ for (int number = 1; number <= 12; number++)
     Object.DestroyImmediate(instance);
 }
 lines.Add(failed == 0 ? "모두 통과" : $"문제 있는 구역 {failed}개");
+// 겉모습: 프로젝트 재질(Assets/Game/)이 아닌 기본 재질을 쓰는 렌더러와, 늘어난 기본 상자 메시를 센다(둘 다 0이어야 회색 상자가 없다).
+int defaults = 0, rawCubes = 0;
+foreach (var zoneName in new[] { "Zone01", "Zone02", "Zone03", "Zone04", "Zone05", "Zone06", "Zone07", "Zone08", "Zone09", "Zone10", "Zone11", "Zone12", "NestCore" })
+{
+    var zone = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Game/Zones/{zoneName}.prefab");
+    foreach (var renderer in zone.GetComponentsInChildren<MeshRenderer>(true))
+    {
+        if (renderer.sharedMaterial == null || !AssetDatabase.GetAssetPath(renderer.sharedMaterial).StartsWith("Assets/Game/")) defaults++;
+        var filter = renderer.GetComponent<MeshFilter>();
+        if (filter != null && filter.sharedMesh != null && filter.sharedMesh.name == "Cube") rawCubes++;
+    }
+}
+lines.Add($"겉모습: 기본 재질 {defaults}, 기본 상자 메시 {rawCubes}");
 return string.Join("\n", lines);
