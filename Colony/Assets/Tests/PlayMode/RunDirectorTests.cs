@@ -10,7 +10,7 @@ namespace Colony.Game.Tests
 {
     // 한 판의 흐름: 구역에 들어가면 입구가 잠기고 전투가 시작되며, 정리하면 출구가 열리고 통로 끝에 다음 구역이 붙는다.
     // 정리하면 보급품 카드 3장이 뜨고, 고르면 출구가 열린다(마지막 구역 뒤에도 카드, 그다음은 둥지 중심).
-    // 다음 구역에 들어가면 뒤 문이 잠기고 앞 구역은 사라진다. 둥지 중심의 보스를 쓰러뜨리면 결과가 뜨고, 클릭하면 새 판.
+    // 다음 구역에 들어가면 뒤 문이 잠기고 앞 구역은 사라진다. 둥지 중심의 보스를 쓰러뜨리면 엔딩, 끝까지 넘기면 수송선.
     // 검사에서는 구역 모양 3종으로 3구역짜리 짧은 판을 돈다(웨이브마다 떼 생물 깊이만큼).
     public class RunDirectorTests
     {
@@ -21,6 +21,7 @@ namespace Colony.Game.Tests
         Hud _hud;
         GameLoop _loop;
         SupplyScreen _supplies;
+        EndingScreen _ending;
         WeaponTuning _shotgun;
         RunDirector _director;
         EncounterTuning _tuning;
@@ -68,6 +69,8 @@ namespace Colony.Game.Tests
             _loop.Begin(_player, _hud);
             _supplies = new GameObject("Supplies").AddComponent<SupplyScreen>();
             _supplies.transform.SetParent(_root.transform);
+            _ending = new GameObject("Ending").AddComponent<EndingScreen>();
+            _ending.transform.SetParent(_root.transform);
             _shotgun = ScriptableObject.CreateInstance<WeaponTuning>();
             _shotgun.displayName = "산탄총";
             var cacheTemplate = WeaponCacheTests.MakeCache(_root.transform, new Vector3(900f, 0f, -900f));
@@ -89,6 +92,7 @@ namespace Colony.Game.Tests
             TestRig.SetField(_director, "hud", _hud);
             TestRig.SetField(_director, "loop", _loop);
             TestRig.SetField(_director, "supplies", _supplies);
+            TestRig.SetField(_director, "ending", _ending);
             TestRig.SetField(_director, "shotgun", _shotgun);
             TestRig.SetField(_director, "cachePrefab", cacheTemplate);
             TestRig.SetField(_director, "recordPrefab", recordTemplate);
@@ -282,7 +286,7 @@ namespace Colony.Game.Tests
         }
 
         [UnityTest]
-        public IEnumerator Killing_the_boss_completes_the_run_and_shows_the_time()
+        public IEnumerator Killing_the_boss_completes_the_run_and_keeps_the_time()
         {
             int completed = 0;
             _director.RunCompleted += () => completed++;
@@ -298,35 +302,14 @@ namespace Colony.Game.Tests
             Assert.IsFalse(_player.ControlEnabled);
             Assert.AreEqual("구역 3 / 3", _hud.ZoneText);
             Assert.AreEqual(3, _hud.ZonePipsLit);
-            Assert.IsTrue(_hud.RunCompleteVisible);
             float elapsed = _director.Elapsed;
             Assert.Greater(elapsed, 0.5f);
-            Assert.AreEqual($"구역 3개 정리 — 걸린 시간 0:{(int)elapsed:00}", _hud.RunCompleteText);
             Assert.AreEqual(Zones + 1, _director.ZoneSeconds.Count);         // 앞 구역을 정리한 때부터 이번 구역을 정리한 때까지(둥지 중심 포함)
             float sum = 0f;
             foreach (float seconds in _director.ZoneSeconds) { Assert.Greater(seconds, 0f); sum += seconds; }
             Assert.AreEqual(elapsed, sum, 0.01f);
-            StringAssert.StartsWith("구역별  0:", _hud.RunCompleteZonesText);
             yield return new WaitForSeconds(0.3f);
             Assert.AreEqual(elapsed, _director.Elapsed);            // 끝난 뒤에는 시간이 멈춘다
-        }
-
-        [UnityTest]
-        public IEnumerator Click_after_the_results_starts_a_new_run()
-        {
-            _director.Begin(1);
-            yield return null;
-            _director.StartNewRun();
-            Assert.AreEqual(0, _restarts);                           // 판 도중에는 아무 일도 없다
-            yield return PlayWholeRun();
-            Assert.IsTrue(_director.IsComplete);
-            _director.StartNewRun();
-            Assert.AreEqual(0, _restarts);                           // 결과가 뜨자마자 누른 클릭(쏘던 손가락)은 무시
-            yield return new WaitForSeconds(1.1f);
-            _director.StartNewRun();
-            Assert.AreEqual(1, _restarts);
-            _director.StartNewRun();
-            Assert.AreEqual(1, _restarts);
         }
 
         [UnityTest]
@@ -452,8 +435,8 @@ namespace Colony.Game.Tests
             _player.Body.ApplyDamage(100000);                         // 마지막 점액 생물이 죽기 전에 뱉은 점액
             Assert.AreEqual(health, _player.Body.Health.Current);
             yield return new WaitForSeconds(2.2f);
-            Assert.AreEqual(0, _restarts);                           // 결과 화면이 그대로 남는다
-            Assert.IsTrue(_hud.RunCompleteVisible);
+            Assert.AreEqual(0, _restarts);                           // 엔딩이 이어진다(수송선으로 바로 가지 않는다)
+            Assert.IsTrue(_director.IsComplete);
             Assert.IsFalse(_hud.DeathMessageVisible);
         }
 
@@ -758,6 +741,31 @@ namespace Colony.Game.Tests
             _player.Body.ApplyDamage(100000);
             yield return new WaitForSeconds(0.3f);
             Assert.AreEqual(1, finished);
+        }
+
+        // ── 3단계: 엔딩 ──
+
+        [UnityTest]
+        public IEnumerator Winning_shows_the_ending_then_goes_to_the_ship()
+        {
+            _director.Begin(1);
+            yield return null;
+            yield return PlayWholeRun();
+            Assert.IsTrue(_director.Progress.EndingSeen);
+            yield return new WaitForSeconds(1f);
+            Assert.IsFalse(_ending.IsOpen);                          // 쓰러뜨린 뒤 2초 정적
+            yield return new WaitForSeconds(1.2f);
+            Assert.IsTrue(_ending.IsOpen);
+            Assert.AreEqual(Story.EndingPages.Count + 2, _ending.PageCount);   // 엔딩 글 + 제작진 + 판 기록
+            Assert.AreEqual(Story.EndingPages[0], _ending.PageText);
+            for (int page = 0; page < _ending.PageCount; page++)
+            {
+                yield return new WaitForSecondsRealtime(1.1f);
+                if (page == _ending.PageCount - 1) StringAssert.Contains("둥지 중심", _ending.PageText);   // 마지막 장은 판 기록
+                _ending.Advance();
+            }
+            Assert.IsFalse(_ending.IsOpen);
+            Assert.AreEqual(1, _restarts);                           // 수송선으로
         }
     }
 }

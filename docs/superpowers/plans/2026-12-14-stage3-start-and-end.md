@@ -464,7 +464,7 @@ AgentScripts/
 
 **지워도 되는 것(같은 Task에서 지운다):** 결과 화면(`Hud.ShowRunComplete`, `RunCompleteVisible`, `RunCompleteText`, `RunCompleteZonesText`, 결과 패널), `RunDirector.StartNewRun`과 결과 화면 클릭(`_click`), 그 검사(`Click_after_the_results_starts_a_new_run`, Hud의 결과 화면 검사). 같은 일을 엔딩의 마지막 장이 한다. 남은 이름은 `grep -rn "RunComplete\|StartNewRun" Colony/Assets Colony/AgentScripts`로 0인지 본다.
 
-- [ ] **Step 1: 실패하는 검사**
+- [x] **Step 1: 실패하는 검사**
 
 ```csharp
 [Test] public void Clock_formats_minutes_and_seconds()                       // 0 → "0:00", 65.9 → "1:05", 725 → "12:05"
@@ -474,10 +474,10 @@ AgentScripts/
 [UnityTest] public IEnumerator No_damage_after_winning()                         // 승리 뒤 피해 무시(2단계의 규칙 유지)
 ```
 
-- [ ] **Step 2: 실행해서 실패 확인.**
-- [ ] **Step 3: 구현.** 화면: 검은 바탕(1초 동안 어두워짐), 가운데 글 한 장, 아래 "클릭하면 넘어갑니다". 마지막 두 장은 제작진 목록과 `TimeText.RunRecord`. `RunDirector.CompleteRun`은 `Finish(true)` 뒤 2초 기다렸다가 `EndingScreen.Show(Story.EndingPages + 제작진 + 기록, loop.Restart)`.
-- [ ] **Step 4: 재생 확인(`checks/run.cs` 끝까지 → 엔딩 장 넘기기 → 수송선 깨어남 글), 캡처(엔딩 첫 장, 기록 장), 콘솔 오류 0.**
-- [ ] **Step 5: 커밋 "엔딩" 후 push.**
+- [x] **Step 2: 실행해서 실패 확인.**
+- [x] **Step 3: 구현.** 화면: 검은 바탕(1초 동안 어두워짐), 가운데 글 한 장, 아래 "클릭하면 넘어갑니다". 마지막 두 장은 제작진 목록과 `TimeText.RunRecord`. `RunDirector.CompleteRun`은 `Finish(true)` 뒤 2초 기다렸다가 `EndingScreen.Show(Story.EndingPages + 제작진 + 기록, loop.Restart)`.
+- [x] **Step 4: 재생 확인(`checks/run.cs` 끝까지 → 엔딩 장 넘기기 → 수송선 깨어남 글), 캡처(엔딩 첫 장, 기록 장), 콘솔 오류 0.**
+- [x] **Step 5: 커밋 "엔딩" 후 push.**
 
 ---
 

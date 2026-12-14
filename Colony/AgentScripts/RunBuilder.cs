@@ -1,4 +1,4 @@
-// 한 판 장면(Run.unity)을 조립한다: 플레이어, 화면 표시, 보급품 카드 화면, 게임 흐름(GameLoop), 한 판의 흐름(RunDirector).
+// 한 판 장면(Run.unity)을 조립한다: 플레이어, 화면 표시, 보급품 카드 화면, 엔딩 화면, 게임 흐름(GameLoop), 한 판의 흐름(RunDirector).
 // 구역은 장면에 두지 않고 RunDirector가 판을 시작할 때 프리팹에서 만든다.
 // 실행: unity command script run --file AgentScripts/RunBuilder.cs --entry RunBuilder.BuildRunScene --project-path <프로젝트>
 // 먼저 ArenaBuilder(부품)와 ZoneBuilder(구역 12종과 둥지 중심)를 실행해 두어야 한다.
@@ -44,6 +44,7 @@ public static class RunBuilder
         loopSo.ApplyModifiedPropertiesWithoutUndo();
 
         var supplies = new GameObject("Supplies").AddComponent<SupplyScreen>();
+        var ending = new GameObject("Ending").AddComponent<EndingScreen>();
 
         var director = new GameObject("Run").AddComponent<RunDirector>();
         var so = new SerializedObject(director);
@@ -51,6 +52,7 @@ public static class RunBuilder
         so.FindProperty("hud").objectReferenceValue = hud;
         so.FindProperty("loop").objectReferenceValue = loop;
         so.FindProperty("supplies").objectReferenceValue = supplies;
+        so.FindProperty("ending").objectReferenceValue = ending;
         so.FindProperty("shotgun").objectReferenceValue = AssetDatabase.LoadAssetAtPath<WeaponTuning>(ShotgunTuningPath);
         so.FindProperty("launcher").objectReferenceValue = AssetDatabase.LoadAssetAtPath<WeaponTuning>(LauncherTuningPath);
         so.FindProperty("cachePrefab").objectReferenceValue =

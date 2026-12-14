@@ -1,8 +1,8 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using Colony.Core;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Colony.Game
 {
@@ -10,7 +10,7 @@ namespace Colony.Game
     //   구역 안쪽으로 들어오면 입구를 잠그고 전투 → 정리하면 통로 끝에 다음 구역을 붙이고 보급품 카드 3장
     //   → 하나 고르면 강화를 적용하고 출구를 엶 → 다음 구역에 들어오면 뒤 문을 잠그고 앞 구역을 없앰
     //   → 마지막 구역을 정리해도 카드를 고르고, 통로 끝에 둥지 중심이 붙는다 → 들어가면 보스전(화면 위에 보스 막대)
-    //   → 보스와 불러낸 것을 모두 쓰러뜨리면 승리. 결과를 보이고, 클릭하면 새 판.
+    //   → 보스와 불러낸 것을 모두 쓰러뜨리면 승리. 2초 정적 뒤 엔딩(마지막 진실, 제작진, 판 기록), 끝까지 넘기면 수송선.
     // 판마다 정해진 구역(산탄총 2~4, 유탄 발사기 5~7)에 쓰러진 대원과 무기 상자를 놓는다(이미 가진 무기면 놓지 않는다).
     // 무기 상자가 없는 두 구역에는 아직 못 찾은 기록 조각을 번호 순서대로 놓는다(얕은 구역에 앞 번호). 주운 기록은 판이 끝날 때 저장된다.
     // 화면에는 지금 구역과 다음 구역만 있다. 구역은 이 오브젝트 아래에 만들어 판과 함께 사라진다.
@@ -21,7 +21,7 @@ namespace Colony.Game
     public sealed class RunDirector : MonoBehaviour
     {
         const float RemovePreviousAfterSeconds = 0.5f;   // 뒤 문(0.4초)이 다 닫힌 뒤 앞 구역을 없앤다
-        const float NewRunClickDelaySeconds = 1f;        // 결과가 뜨자마자 누른 클릭(쏘던 손가락)은 무시한다
+        const float EndingSilenceSeconds = 2f;           // 보스가 쓰러진 뒤 엔딩까지의 정적
         const int MaxRecordsPerRun = 2;
         const string RecordFoundFormat = "기록 발견: {0}";
         const string BossName = "둥지 여왕";
@@ -30,6 +30,7 @@ namespace Colony.Game
         [SerializeField] Hud hud;
         [SerializeField] GameLoop loop;
         [SerializeField] SupplyScreen supplies;
+        [SerializeField] EndingScreen ending;
         [SerializeField] WeaponTuning shotgun;
         [SerializeField] WeaponTuning launcher;
         [SerializeField] WeaponCache cachePrefab;
@@ -42,13 +43,11 @@ namespace Colony.Game
         [SerializeField] int zonesPerRun = 9;
         [SerializeField] bool autoStart = true;          // 검사에서는 끄고 Begin을 직접 부른다
 
-        InputAction _click;
         UpgradeDeck _deck;
         readonly List<Transform> _markers = new List<Transform>();
         readonly List<float> _zoneSeconds = new List<float>();
         float _lastClearAt;   // 레이더의 노란 점(아직 줍지 않은 무기 상자)
         bool _running;
-        float _completedAt;
         int _rerollsLeft;
         IReadOnlyList<UpgradeDef> _offered;
         IReadOnlyList<int> _recordIds = Array.Empty<int>();      // 이번 판에 놓을 기록(번호 오름차순)
@@ -76,21 +75,11 @@ namespace Colony.Game
 
         int ZoneCount => Plan.ZoneOrder.Count;
 
-        void Awake()
-        {
-            _click = new InputAction("New Run", InputActionType.Button, "<Mouse>/leftButton");
-        }
-
         void Start()
         {
             if (!autoStart) return;
             Store = SaveStore.Default;
             Begin(Environment.TickCount, Store.Load());
-        }
-
-        void OnDestroy()
-        {
-            _click?.Dispose();
         }
 
         public void Begin(int seed) => Begin(seed, new Progress());
@@ -142,14 +131,6 @@ namespace Colony.Game
         void Update()
         {
             if (_running && !IsComplete) Elapsed += Time.deltaTime;
-            if (IsComplete && _click.WasPressedThisFrame()) StartNewRun();
-        }
-
-        // 결과 화면에서 새 판을 시작한다(클릭). 판 도중이거나 결과가 뜬 지 1초가 안 됐으면 무시한다.
-        public void StartNewRun()
-        {
-            if (!IsComplete || Time.time < _completedAt + NewRunClickDelaySeconds) return;
-            if (loop != null) loop.Restart();
         }
 
         ZoneLayout ShapeAt(int depth) => depth > ZoneCount ? nestCore : shapes[Plan.ZoneOrder[depth - 1]];
@@ -379,16 +360,26 @@ namespace Colony.Game
             CurrentZone.OpenCorridor();
         }
 
+        // 승리: 조작을 끄고 피해를 받지 않게 한 뒤 결과를 저장하고, 잠깐의 정적 뒤 엔딩을 보인다. 엔딩을 다 넘기면 수송선으로.
         void CompleteRun()
         {
             IsComplete = true;
-            _completedAt = Time.time;
             player.SetControlEnabled(false);
-            player.Invulnerable = true;                   // 남은 적탄이 결과 화면을 지우지 않게
+            player.Invulnerable = true;                   // 남은 적탄이 엔딩을 막지 않게
             Finish(won: true);
-            _click.Enable();
-            if (hud != null) hud.ShowRunComplete(ZoneCount, Elapsed, ZoneSeconds);
             RunCompleted?.Invoke();
+            StartCoroutine(ShowEndingAfterSilence());
+        }
+
+        IEnumerator ShowEndingAfterSilence()
+        {
+            yield return new WaitForSeconds(EndingSilenceSeconds);
+            if (ending == null) yield break;
+            var pages = new List<string>(Story.EndingPages) { Story.Credits, TimeText.RunRecord(Elapsed, ZoneSeconds) };
+            ending.Show(pages, () =>
+            {
+                if (loop != null) loop.Restart();
+            });
         }
 
         void ShowZone(int cleared)

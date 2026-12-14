@@ -223,19 +223,6 @@ namespace Colony.Game.Tests
         }
 
         [UnityTest]
-        public IEnumerator Run_complete_shows_the_zone_count_and_time()
-        {
-            yield return null;
-            Assert.IsFalse(_hud.RunCompleteVisible);
-            _hud.ShowRunComplete(9, 754.6f, new[] { 62f, 75.9f, 601f });
-            yield return null;
-            Assert.IsTrue(_hud.RunCompleteVisible);
-            Assert.AreEqual("구역 9개 정리 — 걸린 시간 12:34", _hud.RunCompleteText);
-            Assert.AreEqual("구역별  1:02 · 1:15 · 10:01", _hud.RunCompleteZonesText);
-            Assert.IsFalse(_hud.AimVisible);
-        }
-
-        [UnityTest]
         public IEnumerator Notice_shows_text_briefly()
         {
             yield return null;

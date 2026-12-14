@@ -1,6 +1,6 @@
 // 한 판 전체: 구역마다 플레이어를 시작 감지 상자로 옮겨 전투를 시작하고, 적을 모두 처치하며 9구역을 잇고, 둥지 중심의 보스를 쓰러뜨린다.
 // 구역마다 모양, 화면 표시(구역 n / 9, 칸), 문 상태, 앞 구역 출구와 붙은 틈, 앞 구역이 사라졌는지를 기록하고,
-// 보급품 카드가 뜨면 첫 카드를 고른다. 끝나면 결과 문구와 고른 강화 수를 확인한다. stopAtDepth를 3으로 바꾼 사본을 돌리면 세 번째 구역의 첫 웨이브에서 멈춰 캡처할 수 있다.
+// 보급품 카드가 뜨면 첫 카드를 고른다. 끝나면 엔딩이 뜨는지와 고른 강화 수를 확인한다. stopAtDepth를 3으로 바꾼 사본을 돌리면 세 번째 구역의 첫 웨이브에서 멈춰 캡처할 수 있다.
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
@@ -78,5 +78,7 @@ await Wait.Until(() => run.IsComplete, timeoutMs: 5000);
 log.Append($"  처치: 쓰러뜨림={fight.IsDefeated} 남은 적 {core.Encounter.Alive} 승리={run.Result?.Won} 시료 {run.Samples}\n");
 int upgrades = 0;
 foreach (var pair in p.Stats.Owned) upgrades += pair.Value;
-log.Append($"완료={run.IsComplete} 결과 보임={hud.RunCompleteVisible} '{hud.RunCompleteText}' 조작 꺼짐={!p.ControlEnabled} 고른 강화 {upgrades}개 무기 {p.Weapon.Slots.Count}칸");
+var ending = Object.FindAnyObjectByType<EndingScreen>();
+await Wait.Until(() => ending.IsOpen, timeoutMs: 5000);
+log.Append($"완료={run.IsComplete} 엔딩 {ending.PageCount}장 첫 장 '{ending.PageText.Split('\n')[0]}' 조작 꺼짐={!p.ControlEnabled} 고른 강화 {upgrades}개 무기 {p.Weapon.Slots.Count}칸");
 return log.ToString();

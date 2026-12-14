@@ -11,7 +11,7 @@ namespace Colony.Core
         public string Body;
     }
 
-    // 게임 속 글: 출동 안내(처음 켤 때), 기록 조각 12개, 엔딩 글.
+    // 게임 속 글: 출동 안내(처음 켤 때), 기록 조각 12개, 엔딩 글, 제작진 목록.
     // 다른 작품의 이름, 회사, 부대, 괴물을 쓰지 않는다. 글은 Jay가 읽어 보고 고친다.
     public static class Story
     {
@@ -95,6 +95,14 @@ namespace Colony.Core
             "대원은 궤도로 마지막 보고를 보냈다.\n\"7번 갱도를 무너뜨린다. 시료는 더 보내지 않는다.\"\n" +
             "폭약이 터지고, 잠든 몸 위로 흙과 바위가 덮였다.\n땅속 깊은 곳에서 숨소리가 조금씩 느려졌다.\n\n— 베른 광구 작전 종료",
         };
+
+        // 엔딩 끝의 제작진 목록. 4단계에서 외부 모델·소리를 쓰면 작품 이름·작가·사용 조건을 더한다.
+        public const string Credits =
+            "제작진\n\n" +
+            "만든 사람   Jay\n" +
+            "개발 도움   Claude\n\n" +
+            "글꼴   Noto Sans KR (SIL Open Font License 1.1)\n" +
+            "엔진   Unity";
 
         public static RecordEntry Get(int id)
         {
