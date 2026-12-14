@@ -19,6 +19,7 @@ namespace Colony.Game
         const string Heading = "보급품 도착";
         const string Hint = "카드를 클릭하거나 1 · 2 · 3 키로 고르세요";
         const int MaxCards = 3;
+        const float InputDelaySeconds = 0.4f;
         const float CardSpacing = 48f;
         static readonly Vector2 ReferenceResolution = new Vector2(1920f, 1080f);
         static readonly Vector2 CardSize = new Vector2(440f, 320f);
@@ -41,6 +42,7 @@ namespace Colony.Game
         readonly InputAction[] _keys = new InputAction[MaxCards];
         IReadOnlyList<UpgradeDef> _options = Array.Empty<UpgradeDef>();
         Action<UpgradeDef> _onChosen;
+        float _openedAt;
 
         public bool IsOpen { get; private set; }
         public int OptionCount => Mathf.Min(_options.Count, MaxCards);
@@ -53,7 +55,7 @@ namespace Colony.Game
             {
                 int index = i;
                 _keys[i] = new InputAction("Card " + (i + 1), InputActionType.Button, "<Keyboard>/" + (i + 1));
-                _keys[i].performed += _ => Choose(index);
+                _keys[i].performed += _ => Press(index);
             }
         }
 
@@ -85,8 +87,17 @@ namespace Colony.Game
             }
             _canvas.SetActive(true);
             IsOpen = true;
+            _openedAt = Time.realtimeSinceStartup;
             Time.timeScale = 0f;
             foreach (var key in _keys) key.Enable();
+        }
+
+        // 키나 클릭으로 고른다. 화면이 뜨고 InputDelaySeconds 동안은 무시한다:
+        // 쏘던 클릭이나 무기를 바꾸려던 숫자 키가 카드를 고르지 않게. 시간이 멈춰 있으므로 실제 시간으로 잰다.
+        void Press(int index)
+        {
+            if (Time.realtimeSinceStartup - _openedAt < InputDelaySeconds) return;
+            Choose(index);
         }
 
         // 카드 하나를 고른다. 닫혀 있거나 없는 카드면 무시하고, 고르면 한 번만 알린다.
@@ -175,7 +186,7 @@ namespace Colony.Game
             tint.selectedColor = tint.normalColor;
             tint.fadeDuration = 0f;                             // 시간이 멈춰 있어도 바로 바뀌게
             button.colors = tint;
-            button.onClick.AddListener(() => Choose(index));
+            button.onClick.AddListener(() => Press(index));
             Transform card = background.transform;
 
             var band = Box("Band", card, top, top, Vector2.zero, new Vector2(CardSize.x, 52f), Color.white);

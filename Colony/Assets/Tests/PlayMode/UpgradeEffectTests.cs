@@ -162,7 +162,7 @@ namespace Colony.Game.Tests
             Assert.IsTrue(first.Health.IsDead);
             Assert.AreEqual(100, bystander.Health.Current);           // 강화가 없으면 옆은 멀쩡하다
             Object.Destroy(first.gameObject);
-            yield return null;
+            yield return new WaitForSeconds(0.15f);                   // 연사 간격(0.1초)이 지나고
 
             _player.Stats.Apply(UpgradeId.KillBlast);
             var second = MakeTargetInFront(10);

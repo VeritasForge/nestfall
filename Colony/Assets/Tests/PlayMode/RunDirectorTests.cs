@@ -385,5 +385,21 @@ namespace Colony.Game.Tests
             yield return ClearCurrentZone();
             Assert.AreEqual(0, Caches(_director.NextZone).Length);
         }
+
+        [UnityTest]
+        public IEnumerator Damage_after_the_run_is_complete_does_not_end_it()
+        {
+            _director.Begin(1);
+            yield return null;
+            yield return PlayWholeRun();
+            Assert.IsTrue(_director.IsComplete);
+            int health = _player.Body.Health.Current;
+            _player.Body.ApplyDamage(100000);                         // 마지막 점액 생물이 죽기 전에 뱉은 점액
+            Assert.AreEqual(health, _player.Body.Health.Current);
+            yield return new WaitForSeconds(2.2f);
+            Assert.AreEqual(0, _restarts);                           // 결과 화면이 그대로 남는다
+            Assert.IsTrue(_hud.RunCompleteVisible);
+            Assert.IsFalse(_hud.DeathMessageVisible);
+        }
     }
 }

@@ -100,5 +100,34 @@ namespace Colony.Game.Tests
             Assert.AreEqual(rifleBefore + 8, weapon.Slots[0].Ammo.Reserve);
             Assert.AreEqual(shotgunBefore + 2, weapon.Slots[1].Ammo.Reserve);
         }
+
+        [UnityTest]
+        public IEnumerator Switching_back_does_not_skip_the_fire_gap()
+        {
+            yield return null;
+            var weapon = _player.Weapon;
+            _shotgun.shotsPerSecond = 1f;                              // 발사 간격 1초
+            int fired = 0;
+            weapon.Fired += () => fired++;
+            weapon.Give(_shotgun);
+            yield return new WaitForSeconds(0.3f);                     // 바꾸기 잠김(0.25초)이 지나고
+            weapon.SetFireHeld(true);
+            yield return null;
+            weapon.SetFireHeld(false);
+            Assert.AreEqual(1, fired);
+            weapon.Equip(0);
+            weapon.Equip(1);                                           // 바꿨다가 바로 돌아옴
+            yield return new WaitForSeconds(0.35f);
+            weapon.SetFireHeld(true);
+            yield return new WaitForSeconds(0.2f);
+            weapon.SetFireHeld(false);
+            Assert.AreEqual(1, fired);                                 // 1초가 지나기 전에는 다시 쏘지 못한다
+            yield return new WaitForSeconds(0.6f);
+            weapon.SetFireHeld(true);
+            yield return null;
+            yield return null;
+            weapon.SetFireHeld(false);
+            Assert.AreEqual(2, fired);
+        }
     }
 }

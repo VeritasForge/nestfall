@@ -233,6 +233,7 @@ namespace Colony.Game
             IsComplete = true;
             _completedAt = Time.time;
             player.SetControlEnabled(false);
+            player.Invulnerable = true;                   // 남은 적탄이 결과 화면을 지우지 않게
             _click.Enable();
             if (hud != null) hud.ShowRunComplete(ZoneCount, Elapsed, ZoneSeconds);
             RunCompleted?.Invoke();

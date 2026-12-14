@@ -66,5 +66,11 @@ namespace Colony.Core.Tests
         {
             Assert.AreEqual(BruteAction.Approach, Make().Tick(0.1f, 7f, false));
         }
+
+        [Test]
+        public void Slam_needs_sight_too()
+        {
+            Assert.AreEqual(BruteAction.Approach, Make().Tick(0.1f, 2f, false));   // 벽 너머나 단 위
+        }
     }
 }

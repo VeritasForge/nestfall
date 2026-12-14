@@ -101,5 +101,35 @@ namespace Colony.Game.Tests
             Assert.AreEqual(before + 0.3f * 0.2f, brute.transform.position.z, 0.03f);   // 기본 밀려남 0.3 × 0.2
             Object.Destroy(feel);
         }
+
+        [UnityTest]
+        public IEnumerator Slam_does_not_hit_through_a_wall()
+        {
+            _tuning.moveSpeed = 0f;                                    // 제자리에서(길 찾기 지도에 없는 벽을 뚫고 오지 않게)
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.SetParent(_root.transform);
+            wall.transform.position = new Vector3(0f, 1.5f, 1.2f);
+            wall.transform.localScale = new Vector3(4f, 3f, 0.4f);
+            MovePlayer(new Vector3(0f, 0.1f, 2.3f));                    // 내리찍기 거리(2.8m) 안, 벽 너머
+            Physics.SyncTransforms();
+            Spawn(Vector3.zero);
+            yield return new WaitForSeconds(2f);
+            Assert.AreEqual(100, _player.Body.Health.Current);
+        }
+
+        [UnityTest]
+        public IEnumerator Slam_does_not_hit_a_player_on_a_ledge_above()
+        {
+            _tuning.moveSpeed = 0f;
+            var ledge = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            ledge.transform.SetParent(_root.transform);
+            ledge.transform.position = new Vector3(0f, 1f, 2.5f);
+            ledge.transform.localScale = new Vector3(2f, 2f, 2f);      // 윗면 높이 2m
+            MovePlayer(new Vector3(0f, 2.1f, 2.2f));                    // 가로 거리 2.2m, 2m 위
+            Physics.SyncTransforms();
+            Spawn(Vector3.zero);
+            yield return new WaitForSeconds(2f);
+            Assert.AreEqual(100, _player.Body.Health.Current);
+        }
     }
 }

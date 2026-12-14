@@ -10,7 +10,8 @@ namespace Colony.Core
         public float SlamRange, SlamWindUp, ChargeRange, ChargeWindUp, ChargeDuration, ChargeCooldown, Recover;
     }
 
-    // 큰 생물의 판단. 가까우면 예고 뒤 내리찍고(Slam은 한 번), 중간 거리에서 보이면 예고 뒤 돌진한다.
+    // 큰 생물의 판단. 가까이에서 보이면 예고 뒤 내리찍고(Slam은 한 번), 중간 거리에서 보이면 예고 뒤 돌진한다.
+    // "보인다"는 벽에 가리지 않고 높이 차가 작다는 뜻이다(벽 너머나 높은 단 위의 표적에는 다가가기만 한다).
     // 공격이 끝나면 숨을 고르는 틈이 있다. 돌진은 돌진을 시작한 때부터 간격이 지나야 다시 한다.
     // 예고를 시작하면 끝까지 간다(그사이 피하는 것이 플레이어의 몫이다).
     public sealed class BruteBrain
@@ -62,12 +63,13 @@ namespace Colony.Core
 
         BruteAction Decide(float distance, bool canSee)
         {
+            if (!canSee) return BruteAction.Approach;
             if (distance <= _t.SlamRange)
             {
                 Enter(State.SlamWindUp, _t.SlamWindUp);
                 return BruteAction.SlamWindUp;
             }
-            if (canSee && distance <= _t.ChargeRange && _chargeCooldownLeft <= Epsilon)
+            if (distance <= _t.ChargeRange && _chargeCooldownLeft <= Epsilon)
             {
                 Enter(State.ChargeWindUp, _t.ChargeWindUp);
                 return BruteAction.ChargeWindUp;

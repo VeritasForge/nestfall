@@ -32,6 +32,7 @@ namespace Colony.Game
         public bool ControlEnabled => _controlEnabled;
         public FeelTuning Feel => feel;
         public PlayerStats Stats { get; private set; }
+        public bool Invulnerable { get; set; }   // 켜져 있으면 피해를 받지 않는다(판을 끝낸 뒤)
 
         void Awake()
         {
@@ -52,7 +53,7 @@ namespace Colony.Game
             Weapon.UseStats(Stats);
             Weapon.HitTarget += OnHitTarget;
             Stats.Changed += ApplyBodyStats;
-            Body.IgnoreDamageWhen = () => Stats.DashInvulnerable && Motor.IsDashing;
+            Body.IgnoreDamageWhen = () => Invulnerable || (Stats.DashInvulnerable && Motor.IsDashing);
 
             _view = cameraPivot.GetComponentInChildren<ViewKick>();
             if (_view != null) _view.Init(feel, aimCamera, Motor);

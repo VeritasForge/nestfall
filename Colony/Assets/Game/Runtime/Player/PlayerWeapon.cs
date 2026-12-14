@@ -25,7 +25,6 @@ namespace Colony.Game
         Camera _aimCamera;
         Damageable _self;   // 내 유탄에 내가 다치지 않게
         PlayerStats _stats;
-        Cooldown _fireGap;
         Cooldown _meleeGap;
         readonly Collider[] _meleeHits = new Collider[16];
         readonly List<Vector3> _pelletPoints = new List<Vector3>();
@@ -44,7 +43,7 @@ namespace Colony.Game
         public WeaponAmmo Ammo => Current?.Ammo;
         public bool IsReloading => _reloadLeft > 0f;
         public float ReloadSeconds => Tuning == null ? 0f : Tuning.reloadSeconds * (_stats != null ? _stats.ReloadTimeMultiplier : 1f);
-        public float ShotsPerSecond => Tuning == null ? 0f : Tuning.shotsPerSecond * (_stats != null ? _stats.FireRateMultiplier : 1f);
+        public float ShotsPerSecond => Tuning == null ? 0f : Tuning.shotsPerSecond * FireRateMultiplier;
 
         public event Action Fired;
         public event Action<Vector3> Impact;   // 맞은 지점
@@ -54,6 +53,7 @@ namespace Colony.Game
         WeaponTuning Tuning => Current?.Tuning;
         float DamageMultiplier => _stats != null ? _stats.DamageMultiplier : 1f;
         float MagazineMultiplier => _stats != null ? _stats.MagazineMultiplier : 1f;
+        float FireRateMultiplier => _stats != null ? _stats.FireRateMultiplier : 1f;
 
         public void Init(PlayerTuning player, WeaponTuning startWeapon, Camera aimCamera)
         {
@@ -64,7 +64,7 @@ namespace Colony.Game
             _slots.Clear();
             _slots.Add(new WeaponSlot(startWeapon));
             CurrentIndex = 0;
-            ResetFireGap();
+            ApplyStats();
         }
 
         // 고른 강화를 따른다. 강화가 바뀔 때마다 탄창 크기와 연사 간격을 다시 계산한다.
@@ -78,13 +78,16 @@ namespace Colony.Game
 
         void ApplyStats()
         {
-            foreach (var slot in _slots) slot.Ammo.SetMagazineSize(WeaponSlot.MagazineSize(slot.Tuning, MagazineMultiplier));
-            if (Tuning != null) ResetFireGap();
+            foreach (var slot in _slots)
+            {
+                slot.Ammo.SetMagazineSize(WeaponSlot.MagazineSize(slot.Tuning, MagazineMultiplier));
+                SetFireGap(slot);
+            }
         }
 
-        void ResetFireGap()
+        void SetFireGap(WeaponSlot slot)
         {
-            _fireGap = new Cooldown(1f / Mathf.Max(0.01f, ShotsPerSecond));
+            slot.FireGap.SetDuration(1f / Mathf.Max(0.01f, slot.Tuning.shotsPerSecond * FireRateMultiplier));
         }
 
         int Scaled(int damage) => Mathf.RoundToInt(damage * DamageMultiplier);
@@ -98,7 +101,9 @@ namespace Colony.Game
                 _slots[i].Ammo.AddReserve(weapon.pickupAmount * OwnedWeaponGiveMultiplier);
                 return false;
             }
-            _slots.Add(new WeaponSlot(weapon, MagazineMultiplier));
+            var slot = new WeaponSlot(weapon, MagazineMultiplier);
+            SetFireGap(slot);
+            _slots.Add(slot);
             Equip(_slots.Count - 1);
             return true;
         }
@@ -110,7 +115,6 @@ namespace Colony.Game
             CurrentIndex = index;
             _reloadLeft = 0f;
             _switchLeft = SwitchSeconds;
-            ResetFireGap();
             Equipped?.Invoke(Current);
         }
 
@@ -166,7 +170,12 @@ namespace Colony.Game
         {
             if (Tuning == null) return;
             float dt = Time.deltaTime;
-            _fireGap.Tick(dt);
+            foreach (var slot in _slots)
+            {
+                slot.FireGap.Tick(dt);
+                if (slot != Current) slot.FireGap.DropCredit();   // 들고 있지 않은 무기는 넘친 시간을 쌓지 않는다
+            }
+            var fireGap = Current.FireGap;
             _meleeGap.Tick(dt);
             _meleeGap.DropCredit();   // 근접 타격은 누를 때마다 한 번이라 넘친 시간을 쌓지 않는다
             UpdateImpactMarker(dt);
@@ -174,7 +183,7 @@ namespace Colony.Game
             if (_switchLeft > 0f)
             {
                 _switchLeft -= dt;
-                _fireGap.DropCredit();
+                fireGap.DropCredit();
                 return;
             }
 
@@ -186,14 +195,14 @@ namespace Colony.Game
                     _reloadLeft = 0f;
                     Ammo.Reload();
                 }
-                _fireGap.DropCredit();
+                fireGap.DropCredit();
                 return;
             }
 
             if (!_fireHeld)
             {
                 // 한참 쉬었다가 눌렀을 때 두 발이 연달아 나가지 않게 한다.
-                _fireGap.DropCredit();
+                fireGap.DropCredit();
                 return;
             }
 
@@ -203,7 +212,7 @@ namespace Colony.Game
                 return;
             }
 
-            if (_fireGap.TryStart() && Ammo.TryConsume())
+            if (fireGap.TryStart() && Ammo.TryConsume())
             {
                 Shoot();
                 if (Ammo.Loaded == 0) RequestReload();

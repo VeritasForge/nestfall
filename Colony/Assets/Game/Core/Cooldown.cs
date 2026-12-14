@@ -6,7 +6,7 @@ namespace Colony.Core
     // 한 프레임이 길어 간격을 넘겨 기다린 시간은 다음 간격에서 빼 주어, 화면이 느려져도 평균 속도가 유지된다.
     public sealed class Cooldown
     {
-        readonly float _duration;
+        float _duration;
         float _remaining;   // 0 이하면 준비됨. 음수는 넘겨 기다린 시간(최대 _duration)
 
         public Cooldown(float duration)
@@ -15,6 +15,12 @@ namespace Colony.Core
         }
 
         public bool Ready => _remaining <= 0f;
+
+        // 간격의 길이를 바꾼다(연사 강화). 이미 남은 시간은 그대로 두고, 다음 간격부터 새 길이를 쓴다.
+        public void SetDuration(float duration)
+        {
+            _duration = Math.Max(0f, duration);
+        }
 
         public bool TryStart()
         {

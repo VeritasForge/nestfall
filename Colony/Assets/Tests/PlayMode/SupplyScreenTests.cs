@@ -73,13 +73,30 @@ namespace Colony.Game.Tests
             Release(_keyboard.digit1Key);
             yield return null;
             _screen.Show(Options, card => _chosen.Add(card));
-            yield return null;
+            yield return new WaitForSecondsRealtime(0.5f);            // 뜨자마자 누른 키는 무시하므로 잠시 뒤에
             Assert.AreEqual(0, _chosen.Count);
             Press(_keyboard.digit2Key);
             yield return null;
             Assert.AreEqual(1, _chosen.Count);
             Assert.AreSame(Options[1], _chosen[0]);
             Assert.IsFalse(_screen.IsOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator Input_right_after_opening_is_ignored()
+        {
+            _screen.Show(Options, card => _chosen.Add(card));
+            yield return null;
+            Press(_keyboard.digit2Key);                                // 무기를 바꾸려던 2 키(또는 쏘던 클릭)
+            Release(_keyboard.digit2Key);
+            yield return null;
+            Assert.AreEqual(0, _chosen.Count);
+            Assert.IsTrue(_screen.IsOpen);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Press(_keyboard.digit3Key);
+            yield return null;
+            Assert.AreEqual(1, _chosen.Count);
+            Assert.AreSame(Options[2], _chosen[0]);
         }
     }
 }

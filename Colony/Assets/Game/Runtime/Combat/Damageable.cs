@@ -12,7 +12,7 @@ namespace Colony.Game
 
         public Health Health { get; private set; }
         public float DamageTakenMultiplier { get; set; } = 1f;   // 받는 피해 배율(방탄판). 플레이어 몸에만 쓴다
-        public Func<bool> IgnoreDamageWhen { get; set; }         // 참이면 피해를 받지 않는다(회피 기동: 대시 중)
+        public Func<bool> IgnoreDamageWhen { get; set; }         // 참이면 피해를 받지 않는다(회피 기동의 대시 중, 판을 끝낸 뒤)
         public event Action<int> Damaged;   // 실제로 깎인 양
         public event Action Died;           // 한 번만 발생
 

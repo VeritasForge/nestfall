@@ -40,5 +40,21 @@ namespace Colony.Core.Tests
             c.Tick(0.05f);
             Assert.IsFalse(c.Ready);       // 쉬었다 쏴도 다음 발은 0.1초를 다 기다림
         }
+
+        [Test]
+        public void SetDuration_keeps_the_time_left()
+        {
+            var c = new Cooldown(1f);
+            Assert.IsTrue(c.TryStart());
+            c.Tick(0.3f);
+            c.SetDuration(0.5f);                    // 남은 0.7초는 그대로
+            c.Tick(0.6f);
+            Assert.IsFalse(c.Ready);
+            c.Tick(0.1f);
+            Assert.IsTrue(c.Ready);
+            Assert.IsTrue(c.TryStart());
+            c.Tick(0.5f);
+            Assert.IsTrue(c.Ready);                 // 다음 간격은 새 길이
+        }
     }
 }
