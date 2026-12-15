@@ -24,13 +24,61 @@ namespace Colony.Game
         }
 
         // 게임이 쓰는 저장 위치. 확인 스크립트는 임시 위치로 바꿔 쓴다.
+        // 처음 쓸 때, 앱 이름을 Nestfall로 바꾸기 전의 진행(…/DefaultCompany/Colony/progress.json)이 있고 새 위치에 없으면 복사해 온다.
         public static SaveStore Default
         {
-            get => _default ??= new SaveStore(System.IO.Path.Combine(Application.persistentDataPath, FileName));
+            get => _default ??= CreateDefault();
             set => _default = value;
         }
 
+        // 진행 파일을 두는 폴더. Mac에서는 에디터의 ▶와 만든 앱이 같은 진행을 쓰도록 ~/Library/Application Support/<회사>/<제품>
+        // (DefaultCompany/Nestfall)으로 정한다 — Unity 6의 Mac 앱은 기본 저장 폴더(persistentDataPath)가 번들 식별자 이름이라 에디터와 다르다.
+        public static string DefaultFolder()
+        {
+            bool mac = Application.platform == RuntimePlatform.OSXPlayer || Application.platform == RuntimePlatform.OSXEditor;
+            string home = Environment.GetEnvironmentVariable("HOME");
+            if (mac && !string.IsNullOrEmpty(home))
+                return System.IO.Path.Combine(home, "Library", "Application Support", Application.companyName, Application.productName);
+            return Application.persistentDataPath;
+        }
+
+        static SaveStore CreateDefault()
+        {
+            string folder = DefaultFolder();
+            string path = System.IO.Path.Combine(folder, FileName);
+            string legacy = LegacyPath(folder);
+            if (legacy != path)
+            {
+                try
+                {
+                    if (CopyIfMissing(legacy, path)) Debug.Log("옛 이름(Colony)의 진행을 옮겨 왔다: " + legacy + " → " + path);
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    Debug.LogWarning("옛 이름(Colony)의 진행을 옮기지 못했다: " + e.Message);
+                }
+            }
+            return new SaveStore(path);
+        }
+
         public string Path { get; }
+
+        // 앱 이름이 Colony였을 때의 저장 파일: 지금 저장 폴더(…/DefaultCompany/Nestfall)의 옆 폴더 Colony 안.
+        public static string LegacyPath(string persistentDataPath)
+        {
+            string parent = System.IO.Path.GetDirectoryName(persistentDataPath.TrimEnd('/', '\\')) ?? "";
+            return System.IO.Path.Combine(parent, "Colony", FileName);
+        }
+
+        // to가 없고 from이 있을 때만 복사한다(폴더도 만든다). 복사했으면 true. from은 지우지 않는다(되돌릴 수 있게).
+        public static bool CopyIfMissing(string from, string to)
+        {
+            if (File.Exists(to) || !File.Exists(from)) return false;
+            string folder = System.IO.Path.GetDirectoryName(to);
+            if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+            File.Copy(from, to);
+            return true;
+        }
 
         // 이 프로젝트는 재생할 때 정적 값을 초기화하지 않는다(도메인 다시 불러오기 꺼짐).
         // 확인 스크립트가 바꿔 둔 저장 위치가 다음 재생(Jay의 플레이)으로 넘어가지 않게, 재생을 시작할 때마다 되돌린다.

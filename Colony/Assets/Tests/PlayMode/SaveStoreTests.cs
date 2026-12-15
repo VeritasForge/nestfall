@@ -166,5 +166,61 @@ namespace Colony.Game.Tests
             Assert.IsTrue(File.Exists(first));
             Assert.IsTrue(File.Exists(second));
         }
+
+        // 이름을 Colony → Nestfall로 바꾸면 저장 위치가 바뀐다. 새 위치에 없을 때만 옛 파일을 복사하고, 옛 파일은 남긴다.
+        string OldSave(string text)
+        {
+            string old = Path.Combine(_folder, "Colony", SaveStore.FileName);
+            Directory.CreateDirectory(Path.GetDirectoryName(old));
+            File.WriteAllText(old, text);
+            return old;
+        }
+
+        [Test]
+        public void Old_save_is_copied_to_the_new_place()
+        {
+            string old = OldSave("{\"samples\": 169}");
+            string fresh = Path.Combine(_folder, "Nestfall", SaveStore.FileName);
+            Assert.IsTrue(SaveStore.CopyIfMissing(old, fresh));
+            Assert.AreEqual(File.ReadAllText(old), File.ReadAllText(fresh));
+            Assert.IsTrue(File.Exists(old));
+        }
+
+        [Test]
+        public void Old_save_is_not_copied_over_a_newer_one()
+        {
+            string old = OldSave("{\"samples\": 169}");
+            string fresh = Path.Combine(_folder, "Nestfall", SaveStore.FileName);
+            Directory.CreateDirectory(Path.GetDirectoryName(fresh));
+            File.WriteAllText(fresh, "{\"samples\": 300}");
+            Assert.IsFalse(SaveStore.CopyIfMissing(old, fresh));
+            Assert.AreEqual("{\"samples\": 300}", File.ReadAllText(fresh));
+        }
+
+        [Test]
+        public void Nothing_happens_without_an_old_save()
+        {
+            string fresh = Path.Combine(_folder, "Nestfall", SaveStore.FileName);
+            Assert.IsFalse(SaveStore.CopyIfMissing(Path.Combine(_folder, "Colony", SaveStore.FileName), fresh));
+            Assert.IsFalse(File.Exists(fresh));
+        }
+
+        [Test]
+        public void Legacy_path_is_next_to_the_new_folder()
+        {
+            Assert.AreEqual("/Users/x/Library/Application Support/DefaultCompany/Colony/progress.json",
+                SaveStore.LegacyPath("/Users/x/Library/Application Support/DefaultCompany/Nestfall"));
+        }
+
+        // 에디터의 ▶와 만든 앱이 같은 진행을 쓴다: Mac에서는 둘 다 ~/Library/Application Support/<회사>/<제품>
+        // (Unity 6의 Mac 앱은 기본 저장 폴더가 번들 식별자 이름이라 에디터와 달라서 직접 정한다).
+        [Test]
+        public void Editor_and_app_share_the_save_folder_on_mac()
+        {
+            if (Application.platform != RuntimePlatform.OSXEditor) Assert.Ignore("Mac 에디터에서만 본다");
+            string expected = Path.Combine(Environment.GetEnvironmentVariable("HOME"), "Library", "Application Support",
+                Application.companyName, Application.productName);
+            Assert.AreEqual(expected, SaveStore.DefaultFolder());
+        }
     }
 }
