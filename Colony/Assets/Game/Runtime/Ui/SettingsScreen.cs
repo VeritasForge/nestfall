@@ -59,7 +59,7 @@ namespace Colony.Game
         float _askedAt;
 
         public bool IsOpen { get; private set; }
-        public bool StartOverVisible => _startOverButton != null && _startOverButton.activeSelf;
+        public bool StartOverVisible => IsOpen && _startOverButton != null && _startOverButton.activeSelf;
         public bool ConfirmOpen => _question != null && _question.activeSelf;
         public float SfxValue => _sfx != null ? _sfx.value : 0f;
         public float MusicValue => _music != null ? _music.value : 0f;

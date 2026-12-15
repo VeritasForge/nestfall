@@ -37,6 +37,8 @@ namespace Colony.Game
         public PlayerStats Stats { get; private set; }
         public bool Invulnerable { get; set; }   // 켜져 있으면 피해를 받지 않는다(보스를 쓰러뜨린 뒤)
         public bool Armed => _armed;             // 총을 쓰는지(수송선에서는 꺼짐)
+        public bool MenuOpen => _menuOpen;       // 마우스로 고르는 화면(안내 글, 장비, 보급품, 시작 화면, 멈춤 메뉴)이 열려 있다
+        public bool MenuClosedThisFrame => Time.frameCount == _menuClosedFrame;   // 이번 프레임에 화면이 닫혔다(닫은 Esc를 다시 읽지 않게)
 
         void Awake()
         {
@@ -193,15 +195,11 @@ namespace Colony.Game
             if (_controls.SensitivityUpPressed) _look.AdjustSensitivity(+1);
         }
 
-        // Esc로 마우스를 풀고, 화면을 클릭하면 다시 잠근다. 이번 프레임에 잠갔으면 true.
+        // 풀린 마우스(다른 창으로 갔다 옴)는 화면을 클릭하면 다시 잠근다. 이번 프레임에 잠갔으면 true.
+        // Esc는 멈춤 메뉴(PauseMenu)가 듣는다 — 메뉴가 열리면 마우스가 풀린다.
         bool UpdateCursorLock()
         {
-            if (_menuOpen || Time.frameCount == _menuClosedFrame) return false;   // 화면을 닫은 Esc가 마우스를 다시 풀지 않게
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            {
-                SetCursorLocked(false);
-                return false;
-            }
+            if (_menuOpen || Time.frameCount == _menuClosedFrame) return false;
             if (Cursor.lockState != CursorLockMode.Locked
                 && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
             {

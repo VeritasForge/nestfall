@@ -592,6 +592,37 @@ namespace Colony.Game.Tests
             }
         }
 
+        // 멈춤 메뉴에서 수송선으로: 시간을 되돌린 뒤 철수로 끝내고 수송선으로 간다.
+        [UnityTest]
+        public IEnumerator Abandon_from_pause_restores_time_and_retreats()
+        {
+            var pause = PauseMenuTests.MakePause(_root.transform, _player, null, null, _director, null);
+            _director.Begin(1);
+            yield return null;
+            pause.Open();
+            Assert.AreEqual(0f, Time.timeScale);
+            Assert.IsTrue(pause.AbandonVisible);
+            pause.Choose(PauseMenu.Choice.Abandon);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsTrue(_director.Result.Abandoned);
+            Assert.AreEqual(1, _restarts);
+        }
+
+        [UnityTest]
+        public IEnumerator Quit_in_a_run_saves_first()
+        {
+            var pause = PauseMenuTests.MakePause(_root.transform, _player, null, null, _director, null);
+            int quits = 0;
+            pause.QuitAction = () => quits++;
+            _director.Begin(1);
+            yield return null;
+            pause.Open();
+            pause.Choose(PauseMenu.Choice.Quit);
+            Assert.IsTrue(_director.Result.Abandoned);
+            Assert.AreEqual(1, quits);
+            Assert.AreEqual(0, _restarts);
+        }
+
         [Test]
         public void Last_result_is_reset_when_play_starts()
         {

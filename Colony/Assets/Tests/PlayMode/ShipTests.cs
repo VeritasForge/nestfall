@@ -429,6 +429,47 @@ namespace Colony.Game.Tests
             }
         }
 
+        PauseMenu MakeShipPause() => PauseMenuTests.MakePause(_root.transform, _player, _settings, _message, null, _ship);
+
+        // 출동 안내를 닫은 그 Esc가 멈춤 메뉴를 열지 않는다.
+        [UnityTest]
+        public IEnumerator Esc_that_closes_a_ship_screen_does_not_open_the_pause_menu()
+        {
+            var pause = MakeShipPause();
+            _ship.Begin(Progress.FromData(new ProgressData { sorties = 2 }), null);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.IsTrue(_message.IsOpen);
+            yield return Tap(_keyboard.escapeKey);
+            Assert.IsFalse(_message.IsOpen);
+            Assert.IsFalse(pause.IsOpen);
+        }
+
+        // 멈춘 동안에는 단말기를 쓰지 않는다.
+        [UnityTest]
+        public IEnumerator E_does_nothing_while_paused_on_the_ship()
+        {
+            var pause = MakeShipPause();
+            yield return BeginAndDismiss();
+            Place(new Vector3(2f, 0.05f, 2f), 90f);                 // 장비 단말기 앞
+            yield return null;
+            pause.Open();
+            yield return null;
+            yield return Tap(_keyboard.eKey);
+            Assert.IsFalse(_armory.IsOpen);
+            pause.Close();
+        }
+
+        [UnityTest]
+        public IEnumerator Ship_settings_offer_start_over()
+        {
+            var pause = MakeShipPause();
+            yield return BeginAndDismiss();
+            pause.Open();
+            pause.Choose(PauseMenu.Choice.Settings);
+            Assert.IsTrue(_settings.StartOverVisible);
+            pause.Close();
+        }
+
         [UnityTest]
         public IEnumerator Waking_after_dying_at_the_nest_core()
         {

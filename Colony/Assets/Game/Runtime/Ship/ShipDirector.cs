@@ -146,7 +146,9 @@ namespace Colony.Game
         void Update()
         {
             if (Progress == null) return;
-            if (!ScreenOpen && !interactor.Enabled && Time.frameCount > _closedFrame) interactor.Enabled = true;
+            if (player.MenuOpen) interactor.Enabled = false;          // 멈춤 메뉴가 열린 동안 단말기를 쓰지 않는다
+            else if (!ScreenOpen && !interactor.Enabled && Time.frameCount > _closedFrame && !player.MenuClosedThisFrame)
+                interactor.Enabled = true;
             var terminal = interactor.Enabled ? interactor.Current : null;
             hud.SetPrompt(terminal != null ? terminal.Prompt : null);
         }
