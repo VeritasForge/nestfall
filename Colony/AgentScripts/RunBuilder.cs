@@ -1,4 +1,4 @@
-// 한 판 장면(Run.unity)을 조립한다: 플레이어, 화면 표시, 보급품 카드 화면, 엔딩 화면, 게임 흐름(GameLoop), 한 판의 흐름(RunDirector).
+// 한 판 장면(Run.unity)을 조립한다: 플레이어, 화면 표시, 보급품 카드 화면, 엔딩 화면, 게임 흐름(GameLoop), 한 판의 흐름(RunDirector), 설정·조작법·멈춤 메뉴.
 // 구역은 장면에 두지 않고 RunDirector가 판을 시작할 때 프리팹에서 만든다.
 // 실행: unity command script run --file AgentScripts/RunBuilder.cs --entry RunBuilder.BuildRunScene --project-path <프로젝트>
 // 먼저 ArenaBuilder(부품)와 ZoneBuilder(구역 12종과 둥지 중심)를 실행해 두어야 한다.
@@ -86,9 +86,42 @@ public static class RunBuilder
         so.FindProperty("volume").objectReferenceValue = AtmosphereVolume();
         so.ApplyModifiedPropertiesWithoutUndo();
 
+        PlaceMenus();
         EditorSceneManager.SaveScene(scene, ScenePath);   // 빌드 장면 목록은 ShipBuilder가 정한다([Ship, Run])
         AssetDatabase.SaveAssets();
         return "Run scene: " + ScenePath + " (구역 모양 " + ZonePrefabs.Length + ")";
+    }
+
+    // 이미 있는 판 장면에 설정·조작법·멈춤 메뉴를 (다시) 놓는다(장면의 나머지는 그대로).
+    // 실행: unity command script run --file AgentScripts/RunBuilder.cs --entry RunBuilder.AddMenus --project-path <프로젝트>
+    public static string AddMenus()
+    {
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        PlaceMenus();
+        EditorSceneManager.SaveScene(scene);
+        return "Run menus: Settings, Controls, Pause";
+    }
+
+    // 설정(SettingsScreen)·조작법(MessageScreen "Controls")·멈춤 메뉴(PauseMenu)를 열린 판 장면에 놓고 판 흐름에 잇는다.
+    // 이미 있으면 지우고 새로 놓는다.
+    static void PlaceMenus()
+    {
+        foreach (var name in new[] { "Settings", "Controls", "Pause" })
+        {
+            var old = GameObject.Find(name);
+            if (old != null) Object.DestroyImmediate(old);
+        }
+        var director = Object.FindAnyObjectByType<RunDirector>();
+        var player = Object.FindAnyObjectByType<Player>();
+        var settings = new GameObject("Settings").AddComponent<SettingsScreen>();
+        var controls = new GameObject("Controls").AddComponent<MessageScreen>();
+        var pause = new GameObject("Pause").AddComponent<PauseMenu>();
+        var so = new SerializedObject(pause);
+        so.FindProperty("player").objectReferenceValue = player;
+        so.FindProperty("settings").objectReferenceValue = settings;
+        so.FindProperty("controls").objectReferenceValue = controls;
+        so.FindProperty("run").objectReferenceValue = director;
+        so.ApplyModifiedPropertiesWithoutUndo();
     }
 
     const string AtmospherePath = "Assets/Game/Tuning/Atmosphere.asset";

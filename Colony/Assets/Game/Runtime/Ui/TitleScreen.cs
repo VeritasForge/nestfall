@@ -13,11 +13,11 @@ namespace Colony.Game
         public enum Choice { Start, Settings, Quit }
 
         const float InputDelaySeconds = 0.4f;
-        const string Heading = "NESTFALL";
+        const string Heading = "N E S T F A L L";   // 글자 사이를 띄운 제목(글꼴의 자간 조정 때문에 간격을 공백으로 준다)
         static readonly string[] Labels = { "시작", "설정", "나가기" };
         static readonly Vector2 ButtonSize = new Vector2(420f, 80f);
         static readonly Color BackdropColor = new Color(0f, 0f, 0f, 0.75f);
-        static readonly Color ButtonColor = new Color(0.07f, 0.08f, 0.09f, 0.9f);
+        static readonly Color ButtonColor = new Color(0.25f, 0.27f, 0.3f, 1f);
         static readonly Color HeadingColor = new Color(1f, 0.72f, 0.3f, 1f);
         static readonly Color TextColor = new Color(1f, 1f, 1f, 0.95f);
 
@@ -77,10 +77,9 @@ namespace Colony.Game
             Transform root = _canvas.transform;
             var center = new Vector2(0.5f, 0.5f);
             Fill("Backdrop", root, BackdropColor).raycastTarget = true;
-            var heading = Label("Heading", root, center, center, new Vector2(0f, 220f), new Vector2(1400f, 200f),
-                150f, TextAlignmentOptions.Center, HeadingColor);
+            var heading = Label("Heading", root, center, center, new Vector2(0f, 220f), new Vector2(1700f, 200f),
+                130f, TextAlignmentOptions.Center, HeadingColor);
             heading.text = Heading;
-            heading.characterSpacing = 40f;
             heading.fontStyle = FontStyles.Bold;
             for (int i = 0; i < Labels.Length; i++)
             {

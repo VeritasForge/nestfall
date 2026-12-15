@@ -37,6 +37,7 @@ namespace Colony.Game
         GameObject _canvas;
         GameObject _abandonButton;
         RectTransform _quitButton;
+        RectTransform _panel;
         GameSettings _settings;
         bool _subOpen;
         int _subClosedFrame = -1;
@@ -88,6 +89,7 @@ namespace Colony.Game
             _openedAt = Time.realtimeSinceStartup;
             _abandonButton.SetActive(run != null);
             _quitButton.anchoredPosition = SlotPosition(run != null ? (int)Choice.Quit : (int)Choice.Abandon);   // 포기 칸이 없으면 끄기를 올린다
+            _panel.sizeDelta = new Vector2(PanelSize.x, run != null ? PanelSize.y : PanelSize.y - (ButtonSize.y + 18f));
             _canvas.SetActive(true);
             IsOpen = true;
             if (player != null) player.SetMenuOpen(true);
@@ -172,6 +174,7 @@ namespace Colony.Game
             var top = new Vector2(0.5f, 1f);
             Fill("Backdrop", root, BackdropColor).raycastTarget = true;
             var panel = Box("Panel", root, center, center, Vector2.zero, PanelSize, PanelColor).transform;
+            _panel = (RectTransform)panel;
             Label("Heading", panel, top, top, new Vector2(0f, -30f), new Vector2(500f, 70f),
                 48f, TextAlignmentOptions.Center, TextColor).text = Heading;
             for (int i = 0; i < Labels.Length; i++)

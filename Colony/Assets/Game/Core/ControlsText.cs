@@ -29,7 +29,7 @@ namespace Colony.Core
 
         static string MakeBody()
         {
-            var text = new StringBuilder("<align=left>");
+            var text = new StringBuilder("<align=left><line-height=125%>");
             for (int i = 0; i < Rows.Count; i += 2)
             {
                 if (i > 0) text.Append('\n');

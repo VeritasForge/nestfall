@@ -1,7 +1,9 @@
 // 수송선 장면(Ship.unity)을 조립한다: 12×12m 방(천장 4m), 단말기 셋(서쪽 기록, 동쪽 장비, 북쪽 강하정), 플레이어,
-// 수송선 흐름(ShipDirector)과 화면(ShipHud, MessageScreen, ArmoryScreen, RecordsScreen). 빌드 장면 목록을 [Ship, Run]으로 정한다(게임이 수송선으로 켜진다).
+// 수송선 흐름(ShipDirector)과 화면(ShipHud, MessageScreen, ArmoryScreen, RecordsScreen, 시작 화면, 설정, 멈춤 메뉴).
+// 빌드 장면 목록을 [Ship, Run]으로 정한다(게임이 수송선으로 켜진다).
 // 실행: unity command script run --file AgentScripts/ShipBuilder.cs --entry ShipBuilder.BuildShipScene --project-path <프로젝트>
 // 먼저 ArenaBuilder.BuildPlayer와 RunBuilder.BuildRunScene을 실행해 두어야 한다. 만든 뒤 이 장면이 에디터에 열려 있다.
+// 메뉴만 다시 놓기: --entry ShipBuilder.AddMenus (장면의 나머지는 그대로 둔다).
 using Colony.Game;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -79,6 +81,7 @@ public static class ShipBuilder
         if (music == null) throw new System.InvalidOperationException("음악 프리팹이 없다: AudioBuilder.BuildMusic을 먼저 돌린다");
         PrefabUtility.InstantiatePrefab(music);   // 배경 음악(판에서 돌아오면 그 곡이 이어서 넘어간다)
 
+        PlaceMenus();
         EditorSceneManager.SaveScene(scene, ScenePath);
         EditorBuildSettings.scenes = new[]
         {
@@ -87,6 +90,42 @@ public static class ShipBuilder
         };
         AssetDatabase.SaveAssets();
         return "Ship scene: " + ScenePath + " (빌드 장면 Ship, Run)";
+    }
+
+    // 이미 있는 수송선 장면에 시작 화면·설정·멈춤 메뉴를 (다시) 놓는다.
+    public static string AddMenus()
+    {
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        PlaceMenus();
+        EditorSceneManager.SaveScene(scene);
+        return "Ship menus: Title, Settings, Pause";
+    }
+
+    // 시작 화면(TitleScreen)·설정(SettingsScreen)·멈춤 메뉴(PauseMenu)를 열린 수송선 장면에 놓고 수송선 흐름에 잇는다.
+    // 멈춤 메뉴의 조작법은 수송선의 안내 글 화면(Message)에 띄운다. 이미 있으면 지우고 새로 놓는다.
+    static void PlaceMenus()
+    {
+        foreach (var name in new[] { "Title", "Settings", "Pause" })
+        {
+            var old = GameObject.Find(name);
+            if (old != null) Object.DestroyImmediate(old);
+        }
+        var director = Object.FindAnyObjectByType<ShipDirector>();
+        var player = Object.FindAnyObjectByType<Player>();
+        var message = Object.FindAnyObjectByType<MessageScreen>();
+        var title = new GameObject("Title").AddComponent<TitleScreen>();
+        var settings = new GameObject("Settings").AddComponent<SettingsScreen>();
+        var pause = new GameObject("Pause").AddComponent<PauseMenu>();
+        var so = new SerializedObject(director);
+        so.FindProperty("title").objectReferenceValue = title;
+        so.FindProperty("settings").objectReferenceValue = settings;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        var pauseSo = new SerializedObject(pause);
+        pauseSo.FindProperty("player").objectReferenceValue = player;
+        pauseSo.FindProperty("settings").objectReferenceValue = settings;
+        pauseSo.FindProperty("controls").objectReferenceValue = message;
+        pauseSo.FindProperty("ship").objectReferenceValue = director;
+        pauseSo.ApplyModifiedPropertiesWithoutUndo();
     }
 
     // 벽에 붙은 단말기: 허리 높이의 몸통과 그 위에 선 색 화면. 바라보기 쉽게 눈높이까지 닿는 감지 상자를 둔다(몸은 막지 않음).
