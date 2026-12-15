@@ -108,7 +108,10 @@ namespace Colony.Game.Tests
         [TearDown]
         public void TearDown()
         {
-            Object.Destroy(_root);   // 판이 만든 구역은 RunDirector 아래에 있어 함께 사라진다
+            // 판이 만든 구역은 RunDirector 아래에 있어 함께 사라진다. 바로 지운다: 뒤따르는 SaveStoreTests는 프레임을 넘기지 않아,
+            // 미뤄 지우면 플레이어의 입력이 켜진 채로 다음 입력 검사(InputTestFixture)가 입력 장치를 갈아 끼우고,
+            // 첫 입력 갱신에서 ArgumentNullException(statePtr)이 난다.
+            Object.DestroyImmediate(_root);
             Time.timeScale = 1f;
             Object.Destroy(_tuning);
             Object.Destroy(_roster);
