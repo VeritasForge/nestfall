@@ -15,7 +15,9 @@ namespace Colony.Core
         public int MaxLevel => Costs.Length;
     }
 
-    // 장비 해금 6종. 효과의 크기는 Progress.Loadout에 있다. 비용은 시작값이고 플레이 의견으로 고친다.
+    // 장비 해금 6종. 효과의 크기는 Progress.Loadout에 있다.
+    // 비용은 5단계 첫 조정값(전부 1,000, 방탄복 1단계 + 보조 추진기 200): 처음 두세 번의 도전으로 핵심 해금을 사고
+    // 5~8번째 도전에 엔딩에 닿게. Jay의 판 기록(runs.log)을 보고 다시 고친다.
     public static class UnlockCatalog
     {
         public const int HealthPerArmoredVest = 20;
@@ -23,12 +25,12 @@ namespace Colony.Core
         // 순서는 UnlockId와 같다(저장 파일의 단계 배열이 이 순서를 따른다).
         public static readonly IReadOnlyList<UnlockDef> All = new[]
         {
-            Def(UnlockId.ArmoredVest, "강화 방탄복", "기본 최대 체력 +20", 60, 120, 200),
-            Def(UnlockId.AuxThruster, "보조 추진기", "대시 +1", 250),
-            Def(UnlockId.CarryShotgun, "산탄총 휴대", "판을 산탄총을 들고 시작", 150),
-            Def(UnlockId.CarryLauncher, "유탄 발사기 휴대", "판을 유탄 발사기를 들고 시작", 300),
-            Def(UnlockId.AdvanceSupply, "선발 보급", "첫 구역에 들어가기 전에 보급품 카드 1장", 200),
-            Def(UnlockId.Resupply, "재보급 요청", "판마다 한 번, 보급품 카드를 다시 뽑는다", 150),
+            Def(UnlockId.ArmoredVest, "강화 방탄복", "기본 최대 체력 +20", 50, 100, 150),
+            Def(UnlockId.AuxThruster, "보조 추진기", "대시 +1", 150),
+            Def(UnlockId.CarryShotgun, "산탄총 휴대", "판을 산탄총을 들고 시작", 100),
+            Def(UnlockId.CarryLauncher, "유탄 발사기 휴대", "판을 유탄 발사기를 들고 시작", 200),
+            Def(UnlockId.AdvanceSupply, "선발 보급", "첫 구역에 들어가기 전에 보급품 카드 1장", 150),
+            Def(UnlockId.Resupply, "재보급 요청", "판마다 한 번, 보급품 카드를 다시 뽑는다", 100),
         };
 
         public static UnlockDef Get(UnlockId id)

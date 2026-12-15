@@ -528,19 +528,23 @@ public static class ArenaBuilder
     // 처치하면 얻는 샘플(3단계). 떼 생물은 기본값 1.
     const int SpitterSamples = 2;
     const int BruteSamples = 5;
+    const int ZoneClearSamples = 15;   // 구역을 정리할 때(5단계 첫 조정: 5 → 15. 앞 구역에서 끝나는 판도 해금을 살 수 있게)
 
-    // 이미 있는 적 수치 자산에 샘플 값을 넣는다(3단계 전에 만든 자산용). 새로 만들 때는 위의 빌더가 넣는다.
+    // 이미 있는 적·구역 수치 자산에 샘플 값을 넣는다(3단계 전에 만든 자산용, 5단계 구역 정리 값). 새로 만들 때는 위의 빌더가 넣는다.
     public static string SetSampleValues()
     {
         var spitter = AssetDatabase.LoadAssetAtPath<SpitterTuning>(SpitterTuningPath);
         var brute = AssetDatabase.LoadAssetAtPath<BruteTuning>(BruteTuningPath);
         spitter.sampleValue = SpitterSamples;
         brute.sampleValue = BruteSamples;
+        var encounter = AssetDatabase.LoadAssetAtPath<EncounterTuning>(EncounterTuningPath);
+        encounter.zoneClearSamples = ZoneClearSamples;
         EditorUtility.SetDirty(spitter);
         EditorUtility.SetDirty(brute);
+        EditorUtility.SetDirty(encounter);
         AssetDatabase.SaveAssets();
         var charger = AssetDatabase.LoadAssetAtPath<EnemyTuning>(ChargerTuningPath);
-        return $"샘플: 떼 {charger.sampleValue}, 점액 {spitter.sampleValue}, 큰 것 {brute.sampleValue}";
+        return $"샘플: 떼 {charger.sampleValue}, 점액 {spitter.sampleValue}, 큰 것 {brute.sampleValue}, 구역 {encounter.zoneClearSamples}";
     }
 
     // 구역 전투의 수치와 적 3종 명단. 이미 있으면 값은 건드리지 않고 프리팹 연결만 새로 한다.

@@ -272,7 +272,7 @@ namespace Colony.Game.Tests
                 Assert.IsTrue(_ship.ScreenOpen);
                 _armory.Click(0);
                 Assert.AreEqual(1, new SaveStore(path).Load().Level(UnlockId.ArmoredVest));
-                Assert.AreEqual("샘플 140", _hud.SamplesText);
+                Assert.AreEqual("샘플 150", _hud.SamplesText);
                 yield return new WaitForSecondsRealtime(0.5f);
                 yield return Tap(_keyboard.escapeKey);
                 Assert.IsFalse(_armory.IsOpen);

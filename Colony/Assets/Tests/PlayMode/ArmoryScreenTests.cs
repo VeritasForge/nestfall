@@ -40,14 +40,14 @@ namespace Colony.Game.Tests
             yield return null;
             Assert.IsTrue(_screen.IsOpen);
             Assert.AreEqual(6, _screen.RowCount);
-            Assert.AreEqual("강화 방탄복  0/3  다음 60", _screen.RowText(0));
+            Assert.AreEqual("강화 방탄복  0/3  다음 50", _screen.RowText(0));
             Assert.AreEqual("샘플 200", _screen.SamplesText);
             _screen.Click(0);
             Assert.AreEqual(1, progress.Level(UnlockId.ArmoredVest));
-            Assert.AreEqual(140, progress.Samples);
+            Assert.AreEqual(150, progress.Samples);
             CollectionAssert.AreEqual(new[] { UnlockId.ArmoredVest }, _unlocked);
-            Assert.AreEqual("강화 방탄복  1/3  다음 120", _screen.RowText(0));
-            Assert.AreEqual("샘플 140", _screen.SamplesText);
+            Assert.AreEqual("강화 방탄복  1/3  다음 100", _screen.RowText(0));
+            Assert.AreEqual("샘플 150", _screen.SamplesText);
         }
 
         [UnityTest]

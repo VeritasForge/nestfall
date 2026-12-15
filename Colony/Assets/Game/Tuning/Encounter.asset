@@ -26,3 +26,4 @@ MonoBehaviour:
   minSpawnDistance: 8
   swarmerFirstSpeed: 4
   swarmerSpeedPerDepth: 0.15
+  zoneClearSamples: 15

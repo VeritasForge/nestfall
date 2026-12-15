@@ -13,17 +13,17 @@ namespace Colony.Core.Tests
         {
             var progress = WithSamples(100);
             Assert.IsTrue(progress.TryUnlock(UnlockId.ArmoredVest));
-            Assert.AreEqual(40, progress.Samples);
+            Assert.AreEqual(50, progress.Samples);
             Assert.AreEqual(1, progress.Level(UnlockId.ArmoredVest));
-            Assert.AreEqual(120, progress.NextCost(UnlockId.ArmoredVest));
+            Assert.AreEqual(100, progress.NextCost(UnlockId.ArmoredVest));
         }
 
         [Test]
         public void Unlock_without_enough_samples_changes_nothing()
         {
-            var progress = WithSamples(59);
+            var progress = WithSamples(49);
             Assert.IsFalse(progress.TryUnlock(UnlockId.ArmoredVest));
-            Assert.AreEqual(59, progress.Samples);
+            Assert.AreEqual(49, progress.Samples);
             Assert.AreEqual(0, progress.Level(UnlockId.ArmoredVest));
         }
 
@@ -34,7 +34,21 @@ namespace Colony.Core.Tests
             for (int i = 0; i < 3; i++) Assert.IsTrue(progress.TryUnlock(UnlockId.ArmoredVest));
             Assert.AreEqual(-1, progress.NextCost(UnlockId.ArmoredVest));
             Assert.IsFalse(progress.TryUnlock(UnlockId.ArmoredVest));
-            Assert.AreEqual(1000 - 60 - 120 - 200, progress.Samples);
+            Assert.AreEqual(1000 - 50 - 100 - 150, progress.Samples);
+        }
+
+        // 5~8번째 도전에 엔딩(설계 5절): 해금을 다 사는 데 1,000, 핵심 해금(방탄복 1단계 + 보조 추진기)은 200.
+        [Test]
+        public void Unlock_costs_total_1000()
+        {
+            Assert.AreEqual(1000, UnlockCatalog.All.Sum(unlock => unlock.Costs.Sum()));
+        }
+
+        [Test]
+        public void Core_unlocks_are_cheap()
+        {
+            CollectionAssert.AreEqual(new[] { 50, 100, 150 }, UnlockCatalog.Get(UnlockId.ArmoredVest).Costs);
+            CollectionAssert.AreEqual(new[] { 150 }, UnlockCatalog.Get(UnlockId.AuxThruster).Costs);
         }
 
         [Test]
