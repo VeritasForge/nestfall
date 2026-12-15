@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Colony.Game
 {
-    // 둥지 여왕(보스)의 수치. 몸(체력·속도·시료)은 EnemyTuning에서 물려받고, 새로 만들 때 크고 단단하게 시작한다.
+    // 둥지 여왕(보스)의 수치. 몸(체력·속도·샘플)은 EnemyTuning에서 물려받고, 새로 만들 때 크고 단단하게 시작한다.
     // 모두 시작값이며 Jay의 플레이로 고친다.
     [CreateAssetMenu(menuName = "Colony/Boss Tuning")]
     public sealed class BossTuning : EnemyTuning

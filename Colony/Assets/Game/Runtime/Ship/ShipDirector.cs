@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Colony.Game
 {
     // 수송선의 흐름: 진행을 읽고, 처음이면 출동 안내를, 판에서 돌아왔으면 깨어남 글(대원 N호, 지난 판 결과)을 보인다.
-    // 단말기를 바라보면 안내가 뜨고 E로 쓴다: 기록 단말기(찾은 기록 읽기), 장비 단말기(시료로 해금, 바로 저장), 강하정(판 시작).
+    // 단말기를 바라보면 안내가 뜨고 E로 쓴다: 기록 단말기(찾은 기록 읽기), 장비 단말기(샘플로 해금, 바로 저장), 강하정(판 시작).
     // 화면이 열린 동안은 조작과 단말기 쓰기를 끄고, 닫힌 다음 프레임에 다시 켠다(닫은 E로 다시 열리지 않게).
     // 수송선에서는 총을 쓰지 않는다.
     public sealed class ShipDirector : MonoBehaviour
@@ -16,7 +16,7 @@ namespace Colony.Game
         const string DiedFormat = "구역 {0}에서 전사";
         const string DiedAtNestCore = "둥지 중심에서 전사";
         const string Won = "둥지 중심을 무너뜨렸다";
-        const string SamplesFormat = "얻은 시료 +{0} (가진 시료 {1})";
+        const string SamplesFormat = "얻은 샘플 +{0} (가진 샘플 {1})";
         const string RecordsFormat = "찾은 기록 {0}개";
 
         [SerializeField] Player player;

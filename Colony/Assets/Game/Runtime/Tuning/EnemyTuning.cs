@@ -24,7 +24,7 @@ namespace Colony.Game
         [Range(0f, 1f)] public float ammoDropChance = 0.4f;
 
         [Header("보상")]
-        [Tooltip("처치하면 얻는 시료. 수송선에서 장비를 해금하는 데 쓴다.")]
+        [Tooltip("처치하면 얻는 샘플. 수송선에서 장비를 해금하는 데 쓴다.")]
         public int sampleValue = 1;
     }
 }

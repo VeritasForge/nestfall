@@ -5,7 +5,7 @@ namespace Colony.Core
 {
     public enum UnlockId { ArmoredVest, AuxThruster, CarryShotgun, CarryLauncher, AdvanceSupply, Resupply }
 
-    // 수송선의 장비 단말기에서 시료로 영구히 해금하는 항목 하나. 단계마다 비용이 있다.
+    // 수송선의 장비 단말기에서 샘플로 영구히 해금하는 항목 하나. 단계마다 비용이 있다.
     public sealed class UnlockDef
     {
         public UnlockId Id;

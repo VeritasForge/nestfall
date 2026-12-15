@@ -29,7 +29,7 @@ namespace Colony.Game
         public float swarmerSpeedPerDepth = 0.25f;
 
         [Header("보상")]
-        [Tooltip("구역을 정리하면 얻는 시료")]
+        [Tooltip("구역을 정리하면 얻는 샘플")]
         public int zoneClearSamples = 5;
 
         public EncounterRules Rules => new EncounterRules

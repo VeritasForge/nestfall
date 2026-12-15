@@ -1,5 +1,5 @@
 // 한 바퀴: 처음 켠 수송선(출동 안내) → 강하 → 9구역 → 둥지 중심의 보스 → 엔딩을 끝까지 넘김 → 수송선에서 깨어남.
-// 저장 파일(playcheck.sh가 바꿔 둔 임시 파일)에 출동 1, 엔딩 봄, 시료, 가장 빠른 완주가 남는지 본다. 수송선 장면을 연 채로 돌린다.
+// 저장 파일(playcheck.sh가 바꿔 둔 임시 파일)에 출동 1, 엔딩 봄, 샘플, 가장 빠른 완주가 남는지 본다. 수송선 장면을 연 채로 돌린다.
 // 오래 걸리므로(구역 적이 다 나오기를 기다림) 대기 시간을 넉넉히(600초) 준다.
 // 4단계: 낸 소리 사건 수(SoundBoard.Played)와 음악이 바뀐 차례(MusicPlayer.Current)도 출력한다.
 using System.Collections.Generic;
@@ -77,5 +77,5 @@ var heardText = new List<string>();
 foreach (var pair in heard) heardText.Add(pair.Key + " " + pair.Value);
 return $"처음 '{briefing}' → 엔딩 {pages}장, 기록 장: {record}\n" +
        $"돌아온 글 '{wake.TitleText}' / {wake.BodyText.Replace("\n", " | ")}\n" +
-       $"저장({SaveStore.Default.Path}): 출동 {saved.Sorties}, 엔딩 봄 {saved.EndingSeen}, 시료 {saved.Samples}, 가장 빠른 완주 {saved.BestClearSeconds:0}초" +
+       $"저장({SaveStore.Default.Path}): 출동 {saved.Sorties}, 엔딩 봄 {saved.EndingSeen}, 샘플 {saved.Samples}, 가장 빠른 완주 {saved.BestClearSeconds:0}초" +
        $"\n소리 사건: {string.Join(", ", heardText)}\n음악 차례: {string.Join(" → ", music)}";

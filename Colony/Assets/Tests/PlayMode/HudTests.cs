@@ -241,7 +241,7 @@ namespace Colony.Game.Tests
             Assert.IsFalse(_hud.SamplesVisible);                  // 판이 알려 주기 전에는 숨김
             _hud.SetSamples(37);
             Assert.IsTrue(_hud.SamplesVisible);
-            Assert.AreEqual("시료 37", _hud.SamplesText);
+            Assert.AreEqual("샘플 37", _hud.SamplesText);
         }
 
         [UnityTest]

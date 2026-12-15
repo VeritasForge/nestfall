@@ -49,7 +49,7 @@ namespace Colony.Core
         public int Rerolls { get; }
     }
 
-    // 판과 판 사이에 이어지는 진행: 가진 시료, 해금 단계, 찾은 기록, 출동 횟수, 엔딩, 가장 빠른 완주.
+    // 판과 판 사이에 이어지는 진행: 가진 샘플, 해금 단계, 찾은 기록, 출동 횟수, 엔딩, 가장 빠른 완주.
     public sealed class Progress
     {
         public const int RecordCount = 12;
@@ -65,7 +65,7 @@ namespace Colony.Core
 
         public int Level(UnlockId id) => _levels[(int)id];
 
-        // 다음 단계에 필요한 시료. 최고 단계면 -1.
+        // 다음 단계에 필요한 샘플. 최고 단계면 -1.
         public int NextCost(UnlockId id)
         {
             var unlock = UnlockCatalog.Get(id);
@@ -73,7 +73,7 @@ namespace Colony.Core
             return level >= unlock.MaxLevel ? -1 : unlock.Costs[level];
         }
 
-        // 시료가 충분하면 쓰고 한 단계 올린다.
+        // 샘플이 충분하면 쓰고 한 단계 올린다.
         public bool TryUnlock(UnlockId id)
         {
             int cost = NextCost(id);

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Colony.Game
 {
     // 둥지 중심의 보스전(둥지 중심 프리팹에 붙는다): 보스를 만들어 그 구역의 전투(ZoneEncounter)에 맡긴다.
-    // 그래서 레이더, 처치 집계(시료), 탄약 떨어뜨리기가 구역 전투와 똑같이 돈다.
+    // 그래서 레이더, 처치 집계(샘플), 탄약 떨어뜨리기가 구역 전투와 똑같이 돈다.
     // 보스가 불러내면 둥지 구멍을 돌아가며 떼 생물을 만든다(불러낸 것은 동시에 summonMaxAlive까지).
     // 보스가 쓰러지면 남은 불러낸 것도 함께 쓰러지고, 그러면 구역 전투가 정리된다(판의 승리).
     public sealed class BossFight : MonoBehaviour

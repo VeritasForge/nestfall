@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 namespace Colony.Core.Tests
 {
-    // 판과 판 사이에 이어지는 진행: 시료로 장비를 해금하고, 판의 결과(시료, 찾은 기록, 승리)를 더한다.
+    // 판과 판 사이에 이어지는 진행: 샘플로 장비를 해금하고, 판의 결과(샘플, 찾은 기록, 승리)를 더한다.
     public class ProgressTests
     {
         static Progress WithSamples(int samples) => Progress.FromData(new ProgressData { samples = samples });

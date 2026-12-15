@@ -19,7 +19,7 @@ namespace Colony.Game
     // 전사하면 GameLoop가 수송선으로 돌아가고, 다음 판은 새 시드(시계)로 시작한다.
     // 판을 시작할 때 장비 해금을 따른다: 체력·대시, 들고 시작하는 무기(그 무기의 상자는 나오지 않음), 첫 구역 전 보급품(선발 보급),
     // 보급품 다시 뽑기 횟수(재보급 요청).
-    // 적을 처치하고 구역을 정리하면 시료가 모이고, 판이 끝나면(전사, 승리) 결과를 진행에 더해 저장한다(판 도중에는 저장하지 않는다).
+    // 적을 처치하고 구역을 정리하면 샘플이 모이고, 판이 끝나면(전사, 승리) 결과를 진행에 더해 저장한다(판 도중에는 저장하지 않는다).
     public sealed class RunDirector : MonoBehaviour
     {
         const float RemovePreviousAfterSeconds = 0.5f;   // 뒤 문(0.4초)이 다 닫힌 뒤 앞 구역을 없앤다
@@ -72,7 +72,7 @@ namespace Colony.Game
         public event Action RunCompleted;
         public SaveStore Store { get; set; }             // 판의 끝을 저장할 곳. null이면 파일에 쓰지 않는다(검사)
         public Progress Progress { get; private set; }   // 판을 시작할 때 읽은 진행. 판이 끝나면 결과를 더한다
-        public int Samples { get; private set; }         // 이번 판에 모은 시료
+        public int Samples { get; private set; }         // 이번 판에 모은 샘플
         public RunResult Result { get; private set; }    // 판이 끝나면(전사, 승리) 채워진다
         public event Action<RunResult> RunFinished;      // 한 번만
         public bool InBossFight { get; private set; }

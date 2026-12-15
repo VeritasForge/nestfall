@@ -75,7 +75,7 @@ foreach (float health in new[] { 0.6f, 0.3f })
 }
 bossBody.ApplyDamage(int.MaxValue);
 await Wait.Until(() => run.IsComplete, timeoutMs: 5000);
-log.Append($"  처치: 쓰러뜨림={fight.IsDefeated} 남은 적 {core.Encounter.Alive} 승리={run.Result?.Won} 시료 {run.Samples}\n");
+log.Append($"  처치: 쓰러뜨림={fight.IsDefeated} 남은 적 {core.Encounter.Alive} 승리={run.Result?.Won} 샘플 {run.Samples}\n");
 int upgrades = 0;
 foreach (var pair in p.Stats.Owned) upgrades += pair.Value;
 var ending = Object.FindAnyObjectByType<EndingScreen>();

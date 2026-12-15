@@ -8,14 +8,14 @@ using static Colony.Game.UiParts;
 
 namespace Colony.Game
 {
-    // 장비 단말기 화면: 해금 6종을 한 줄씩(이름과 효과, 지금 단계, 다음 비용) 보이고, 시료가 충분한 줄을 누르면 해금한다.
-    // 살 수 있는 줄은 밝고, 모자라면 흐리며, 다 올린 줄은 "완료". 위에 가진 시료. E·Esc로 닫는다(뜨자마자 누른 키는 무시).
+    // 장비 단말기 화면: 해금 6종을 한 줄씩(이름과 효과, 지금 단계, 다음 비용) 보이고, 샘플이 충분한 줄을 누르면 해금한다.
+    // 살 수 있는 줄은 밝고, 모자라면 흐리며, 다 올린 줄은 "완료". 위에 가진 샘플. E·Esc로 닫는다(뜨자마자 누른 키는 무시).
     public sealed class ArmoryScreen : MonoBehaviour
     {
         const float InputDelaySeconds = 0.4f;
         const string Heading = "장비 해금";
         const string Hint = "줄을 클릭하면 해금합니다   ·   E 또는 Esc로 닫기";
-        const string SamplesFormat = "시료 {0}";
+        const string SamplesFormat = "샘플 {0}";
         const string LevelFormat = "{0}/{1}";
         const string CostFormat = "다음 {0}";
         const string Done = "완료";
@@ -81,7 +81,7 @@ namespace Colony.Game
             _close.Enable();
         }
 
-        // 줄 하나를 누른다: 시료가 충분하면 해금하고 알린다. 모자라거나 다 올렸으면 아무 일도 하지 않는다.
+        // 줄 하나를 누른다: 샘플이 충분하면 해금하고 알린다. 모자라거나 다 올렸으면 아무 일도 하지 않는다.
         public void Click(int index)
         {
             if (!IsOpen || index < 0 || index >= RowCount) return;

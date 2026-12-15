@@ -7,7 +7,7 @@ using UnityEngine.TestTools;
 
 namespace Colony.Game.Tests
 {
-    // 장비 단말기 화면: 해금 6종을 줄마다 보이고(이름, 단계, 다음 비용), 시료가 충분한 줄을 누르면 해금하고 알린다.
+    // 장비 단말기 화면: 해금 6종을 줄마다 보이고(이름, 단계, 다음 비용), 샘플이 충분한 줄을 누르면 해금하고 알린다.
     public class ArmoryScreenTests
     {
         ArmoryScreen _screen;
@@ -41,13 +41,13 @@ namespace Colony.Game.Tests
             Assert.IsTrue(_screen.IsOpen);
             Assert.AreEqual(6, _screen.RowCount);
             Assert.AreEqual("강화 방탄복  0/3  다음 60", _screen.RowText(0));
-            Assert.AreEqual("시료 200", _screen.SamplesText);
+            Assert.AreEqual("샘플 200", _screen.SamplesText);
             _screen.Click(0);
             Assert.AreEqual(1, progress.Level(UnlockId.ArmoredVest));
             Assert.AreEqual(140, progress.Samples);
             CollectionAssert.AreEqual(new[] { UnlockId.ArmoredVest }, _unlocked);
             Assert.AreEqual("강화 방탄복  1/3  다음 120", _screen.RowText(0));
-            Assert.AreEqual("시료 140", _screen.SamplesText);
+            Assert.AreEqual("샘플 140", _screen.SamplesText);
         }
 
         [UnityTest]

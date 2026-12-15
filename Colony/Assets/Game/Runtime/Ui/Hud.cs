@@ -21,7 +21,7 @@ namespace Colony.Game
         const string ZoneFormat = "구역 {0} / {1}";
         const string DeathMessage = "전사 — 다음 대원 투입 준비 중";
         const string SensitivityFormat = "마우스 감도 {0:0.00}";
-        const string SamplesFormat = "시료 {0}";
+        const string SamplesFormat = "샘플 {0}";
         const float NoticeSeconds = 1.5f;
 
         const float SpentPipAlpha = 0.25f;
@@ -286,7 +286,7 @@ namespace Colony.Game
             _bossFill.anchorMax = new Vector2(fill, 1f);
         }
 
-        // 오른쪽 위: 이번 판에 모은 시료. 판이 처음 알려 줄 때부터 보인다.
+        // 오른쪽 위: 이번 판에 모은 샘플. 판이 처음 알려 줄 때부터 보인다.
         public void SetSamples(int samples)
         {
             Build();
@@ -500,7 +500,7 @@ namespace Colony.Game
             Box("Me", _radar, center, center, Vector2.zero, new Vector2(18f, 22f), TextColor).sprite = TriangleSprite(32);
             _dotSprite = DiscSprite(32);
 
-            // 오른쪽 위: 시료
+            // 오른쪽 위: 샘플
             var topRight = new Vector2(1f, 1f);
             var samplesPlate = Box("SamplesPlate", root, topRight, topRight, new Vector2(-40f, -40f), new Vector2(220f, 56f), PlateColor);
             _samplesPlate = samplesPlate.gameObject;

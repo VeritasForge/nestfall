@@ -181,9 +181,9 @@ namespace Colony.Game.Tests
             Assert.AreEqual("대원 4호 투입 준비", _message.TitleText);
             StringAssert.Contains("구역 4에서 전사", _message.BodyText);
             StringAssert.Contains("+86", _message.BodyText);
-            StringAssert.Contains("가진 시료 120", _message.BodyText);
+            StringAssert.Contains("가진 샘플 120", _message.BodyText);
             StringAssert.Contains("기록 1개", _message.BodyText);
-            Assert.AreEqual("시료 120", _hud.SamplesText);
+            Assert.AreEqual("샘플 120", _hud.SamplesText);
         }
 
         [UnityTest]
@@ -244,8 +244,8 @@ namespace Colony.Game.Tests
             try
             {
                 _ship.Store = new SaveStore(path);
-                yield return BeginAndDismiss();                        // 시료 30
-                _ship.Progress.RecordRun(new RunResult { Samples = 170 });   // 시료 200
+                yield return BeginAndDismiss();                        // 샘플 30
+                _ship.Progress.RecordRun(new RunResult { Samples = 170 });   // 샘플 200
                 Place(new Vector3(2f, 0.05f, 2f), 90f);                // 장비 단말기 앞면(x 3.5)까지 1.5m
                 yield return null;
                 yield return Tap(_keyboard.eKey);
@@ -253,7 +253,7 @@ namespace Colony.Game.Tests
                 Assert.IsTrue(_ship.ScreenOpen);
                 _armory.Click(0);
                 Assert.AreEqual(1, new SaveStore(path).Load().Level(UnlockId.ArmoredVest));
-                Assert.AreEqual("시료 140", _hud.SamplesText);
+                Assert.AreEqual("샘플 140", _hud.SamplesText);
                 yield return new WaitForSecondsRealtime(0.5f);
                 yield return Tap(_keyboard.escapeKey);
                 Assert.IsFalse(_armory.IsOpen);

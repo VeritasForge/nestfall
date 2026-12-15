@@ -4,11 +4,11 @@ using static Colony.Game.UiParts;
 
 namespace Colony.Game
 {
-    // 수송선의 화면 표시: 가운데 작은 조준점, 단말기를 바라볼 때 아래 가운데의 안내("E  기록 읽기"), 오른쪽 위의 가진 시료.
+    // 수송선의 화면 표시: 가운데 작은 조준점, 단말기를 바라볼 때 아래 가운데의 안내("E  기록 읽기"), 오른쪽 위의 가진 샘플.
     public sealed class ShipHud : MonoBehaviour
     {
         const string PromptFormat = "E  {0}";
-        const string SamplesFormat = "시료 {0}";
+        const string SamplesFormat = "샘플 {0}";
         static readonly Color PlateColor = new Color(0f, 0f, 0f, 0.45f);
         static readonly Color TextColor = new Color(1f, 1f, 1f, 0.95f);
 

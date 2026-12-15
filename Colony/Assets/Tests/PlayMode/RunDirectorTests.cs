@@ -440,7 +440,7 @@ namespace Colony.Game.Tests
             Assert.IsFalse(_hud.DeathMessageVisible);
         }
 
-        // ── 3단계: 시료와 판의 결과 ──
+        // ── 3단계: 샘플과 판의 결과 ──
 
         [UnityTest]
         public IEnumerator Kills_and_clears_add_samples()
@@ -456,7 +456,7 @@ namespace Colony.Game.Tests
             yield return ClearCurrentZone();
             Assert.Greater(kills, 0);
             Assert.AreEqual(kills * 1 + 5, _director.Samples);
-            Assert.AreEqual("시료 " + _director.Samples, _hud.SamplesText);
+            Assert.AreEqual("샘플 " + _director.Samples, _hud.SamplesText);
         }
 
         [UnityTest]
