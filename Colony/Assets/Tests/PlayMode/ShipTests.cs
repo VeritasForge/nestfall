@@ -25,9 +25,6 @@ namespace Colony.Game.Tests
 
         public override void Setup()
         {
-            // 앞 검사들이 켠 입력의 "처음 상태 확인"이 실제 입력 장치에서 아직 남아 있으면, 검사용 입력 장치로 바뀐 뒤
-            // 첫 갱신에서 ArgumentNullException(statePtr)이 난다(이 검사 묶음이 다른 묶음 뒤에 돌 때만 가끔). 바꾸기 전에 끝낸다.
-            InputSystem.Update();
             base.Setup();
             _keyboard = InputSystem.AddDevice<Keyboard>();
             _root = new GameObject("TestRoot");
