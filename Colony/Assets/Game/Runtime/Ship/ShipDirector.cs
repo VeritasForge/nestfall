@@ -15,6 +15,8 @@ namespace Colony.Game
         const string StandBy = "출동 대기";
         const string DiedFormat = "구역 {0}에서 전사";
         const string DiedAtNestCore = "둥지 중심에서 전사";
+        const string RetreatedFormat = "구역 {0}에서 철수";
+        const string RetreatedAtNestCore = "둥지 중심에서 철수";
         const string Won = "둥지 중심을 무너뜨렸다";
         const string SamplesFormat = "얻은 샘플 +{0} (가진 샘플 {1})";
         const string RecordsFormat = "찾은 기록 {0}개";
@@ -80,11 +82,18 @@ namespace Colony.Game
 
         string WakeTitle() => string.Format(WakeTitleFormat, Progress.Sorties + 1);
 
+        static string Outcome(RunResult last)
+        {
+            if (last.Won) return Won;
+            if (last.Abandoned) return last.AtNestCore ? RetreatedAtNestCore : string.Format(RetreatedFormat, last.Depth);
+            return last.AtNestCore ? DiedAtNestCore : string.Format(DiedFormat, last.Depth);
+        }
+
         string WakeBody(RunResult last)
         {
             var lines = new List<string>
             {
-                last.Won ? Won : last.AtNestCore ? DiedAtNestCore : string.Format(DiedFormat, last.Depth),
+                Outcome(last),
                 string.Format(SamplesFormat, last.Samples, Progress.Samples),
             };
             int records = last.Records?.Count ?? 0;

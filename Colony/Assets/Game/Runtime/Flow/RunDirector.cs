@@ -73,7 +73,7 @@ namespace Colony.Game
         public SaveStore Store { get; set; }             // 판의 끝을 저장할 곳. null이면 파일에 쓰지 않는다(검사)
         public Progress Progress { get; private set; }   // 판을 시작할 때 읽은 진행. 판이 끝나면 결과를 더한다
         public int Samples { get; private set; }         // 이번 판에 모은 샘플
-        public RunResult Result { get; private set; }    // 판이 끝나면(전사, 승리) 채워진다
+        public RunResult Result { get; private set; }    // 판이 끝나면(전사, 승리, 포기) 채워진다
         public event Action<RunResult> RunFinished;      // 한 번만
         public bool InBossFight { get; private set; }
 
@@ -342,9 +342,9 @@ namespace Colony.Game
             Finish(won: false);
         }
 
-        // 판의 끝: 결과를 진행에 더하고 저장한 뒤 수송선에 넘긴다. 한 번만(먼저 일어난 쪽).
+        // 판의 끝: 결과를 진행에 더하고 저장하고 판 기록(runs.log)에 한 줄을 남긴 뒤 수송선에 넘긴다. 한 번만(먼저 일어난 쪽).
         // 저장에 실패해도 판의 흐름은 멈추지 않는다(오류를 남기고 수송선으로 간다).
-        void Finish(bool won)
+        void Finish(bool won, bool abandoned = false)
         {
             if (Result != null) return;
             Result = new RunResult
@@ -355,6 +355,7 @@ namespace Colony.Game
                 Seconds = Elapsed,
                 Depth = Depth,
                 AtNestCore = Depth > ZoneCount,
+                Abandoned = abandoned,
             };
             Progress.RecordRun(Result);
             try
@@ -365,8 +366,57 @@ namespace Colony.Game
             {
                 Debug.LogError("진행을 저장하지 못했다: " + e.Message);
             }
+            RunLog.Append(Store, RunLogLine.Format(DateTime.Now, Result, Snapshot()));
             RunHandoff.LastResult = Result;
             RunFinished?.Invoke(Result);
+        }
+
+        // 멈춤 메뉴의 "수송선으로(이번 판 포기)": 전사와 같게 결과를 남기고(철수로 표시) 수송선으로 간다. 판이 진행 중일 때만.
+        public void Abandon()
+        {
+            if (!_running || Result != null) return;
+            SaveAsAbandoned();
+            if (loop != null) loop.Restart();
+        }
+
+        // 판 도중에 게임을 끌 때(멈춤 메뉴의 게임 끄기, Cmd+Q, 창 닫기, 에디터의 재생 멈춤): 포기와 같게 결과만 남긴다.
+        // 시작 전이거나 이미 끝난 판(전사·승리 직후)이면 아무것도 하지 않는다(두 번 세지 않게).
+        public void SaveAsAbandoned()
+        {
+            if (!_running || Result != null) return;
+            if (supplies != null) supplies.Close();
+            Finish(won: false, abandoned: true);
+        }
+
+        void OnApplicationQuit()
+        {
+            SaveAsAbandoned();
+        }
+
+        // 판 기록에 남길 플레이어의 모습: 구역별 시간, 고른 강화, 가진 무기, 체력, 탄약.
+        RunSnapshot Snapshot()
+        {
+            var upgrades = new List<string>();
+            foreach (var owned in player.Stats.Owned)
+                upgrades.Add(owned.Value > 1 ? $"{owned.Key}×{owned.Value}" : owned.Key.ToString());
+            var weapons = new List<string>();
+            var ammo = new List<string>();
+            foreach (var slot in player.Weapon.Slots)
+            {
+                string name = slot.Tuning != null ? slot.Tuning.name : "?";
+                weapons.Add(name);
+                ammo.Add($"{name} {slot.Ammo.Loaded}+{slot.Ammo.Reserve}");
+            }
+            var health = player.Body.Health;
+            return new RunSnapshot
+            {
+                ZoneSeconds = _zoneSeconds.ToArray(),
+                Upgrades = upgrades,
+                Weapons = weapons,
+                Health = Mathf.Max(0, health.Current),
+                MaxHealth = health.Max,
+                Ammo = ammo,
+            };
         }
 
         void OnSupplyChosen(UpgradeDef choice)

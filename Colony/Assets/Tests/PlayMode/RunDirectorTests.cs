@@ -526,6 +526,75 @@ namespace Colony.Game.Tests
             }
         }
 
+        // 멈춤 메뉴의 "수송선으로(이번 판 포기)": 전사와 같게 결과를 남기고(철수로 표시) 수송선으로 간다.
+        [UnityTest]
+        public IEnumerator Abandon_counts_as_a_retreat()
+        {
+            _director.Begin(1);
+            yield return null;
+            _director.Abandon();
+            Assert.IsNotNull(_director.Result);
+            Assert.IsTrue(_director.Result.Abandoned);
+            Assert.IsFalse(_director.Result.Won);
+            Assert.AreEqual(1, _director.Progress.Sorties);
+            Assert.AreEqual(1, _restarts);
+        }
+
+        [UnityTest]
+        public IEnumerator Abandon_twice_records_once()
+        {
+            int finished = 0;
+            _director.RunFinished += _ => finished++;
+            _director.Begin(1);
+            yield return null;
+            _director.Abandon();
+            _director.Abandon();
+            Assert.AreEqual(1, _director.Progress.Sorties);
+            Assert.AreEqual(1, finished);
+        }
+
+        // 전사 직후(수송선으로 넘어가기 전) 게임을 꺼도 판이 두 번 기록되지 않는다.
+        [UnityTest]
+        public IEnumerator Quit_after_the_run_ended_records_nothing_more()
+        {
+            _director.Begin(1);
+            yield return null;
+            _player.Body.ApplyDamage(100000);
+            yield return null;
+            _director.SaveAsAbandoned();
+            Assert.IsFalse(_director.Result.Abandoned);
+            Assert.AreEqual(1, _director.Progress.Sorties);
+        }
+
+        [Test]
+        public void Quit_before_the_run_began_does_nothing()
+        {
+            _director.SaveAsAbandoned();
+            Assert.IsNull(_director.Result);
+        }
+
+        // 판이 끝나면 저장 파일 옆의 runs.log에 한 줄을 덧붙인다.
+        [UnityTest]
+        public IEnumerator Run_end_appends_one_log_line()
+        {
+            string folder = System.IO.Path.Combine(Application.temporaryCachePath, "run-log-" + System.Guid.NewGuid().ToString("N"));
+            try
+            {
+                _director.Store = new SaveStore(System.IO.Path.Combine(folder, SaveStore.FileName));
+                _director.Begin(1);
+                yield return null;
+                _player.Body.ApplyDamage(100000);
+                yield return null;
+                var lines = System.IO.File.ReadAllLines(System.IO.Path.Combine(folder, RunLog.FileName));
+                Assert.AreEqual(1, lines.Length);
+                StringAssert.Contains("\t전사\t구역 1\t", lines[0]);
+            }
+            finally
+            {
+                if (System.IO.Directory.Exists(folder)) System.IO.Directory.Delete(folder, true);
+            }
+        }
+
         [Test]
         public void Last_result_is_reset_when_play_starts()
         {

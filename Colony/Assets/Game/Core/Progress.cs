@@ -25,6 +25,7 @@ namespace Colony.Core
         public float Seconds { get; set; }
         public int Depth { get; set; }                     // 마지막으로 들어간 깊이(둥지 중심은 10)
         public bool AtNestCore { get; set; }
+        public bool Abandoned { get; set; }                // 판을 포기했다(멈춤 메뉴, 판 도중에 끔). 전사처럼 센다
     }
 
     // 해금 단계로 정해지는, 판을 시작할 때의 장비.

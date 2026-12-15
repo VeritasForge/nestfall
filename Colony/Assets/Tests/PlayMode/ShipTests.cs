@@ -267,6 +267,23 @@ namespace Colony.Game.Tests
             }
         }
 
+        // 판을 포기하고(멈춤 메뉴, 판 도중에 끔) 돌아오면 깨어남 글이 "철수"다.
+        [UnityTest]
+        public IEnumerator Retreat_wake_text()
+        {
+            _ship.Begin(Progress.FromData(new ProgressData { sorties = 2 }), new RunResult { Abandoned = true, Depth = 3 });
+            yield return null;
+            Assert.AreEqual("구역 3에서 철수", _message.BodyText.Split('\n')[0]);
+        }
+
+        [UnityTest]
+        public IEnumerator Retreat_at_the_nest_core_wake_text()
+        {
+            _ship.Begin(Progress.FromData(new ProgressData { sorties = 2 }), new RunResult { Abandoned = true, Depth = 10, AtNestCore = true });
+            yield return null;
+            Assert.AreEqual("둥지 중심에서 철수", _message.BodyText.Split('\n')[0]);
+        }
+
         [UnityTest]
         public IEnumerator Waking_after_dying_at_the_nest_core()
         {
