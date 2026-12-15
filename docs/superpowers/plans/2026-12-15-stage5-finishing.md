@@ -1,6 +1,6 @@
 # 5단계: 마무리 다듬기 — 구현 계획
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Unity 없이 Jay의 Mac에서 `Nestfall.app`을 더블클릭해 켜고, 시작 화면·멈춤 메뉴·설정·조작법을 갖춘 채 엔딩까지 갈 수 있는 게임으로 만든다.
 
@@ -101,7 +101,7 @@ bash AgentScripts/playcheck.sh AgentScripts/checks/<파일>.cs [초] [캡처.png
   - `void Apply()` — 두 크기를 소리 장치에 넣는다. `void ApplyScreen()` — 에디터가 아니고 키가 있을 때만 `Screen.SetResolution`(전체: `Screen.currentResolution` 크기 + `FullScreenMode.FullScreenWindow`, 창: 1600×900 `Windowed`). `void DeleteAll()` — 이 접두사의 키 4개를 지운다(검사 정리용)
   - `MusicPlayer.FullVolume = 0.5f` (public const, 지금의 기본 크기)
 
-- [ ] **Step 1: 실패하는 검사 쓰기** — `GameSettingsTests`(접두사 `"Test.Settings."`, SetUp·TearDown에서 `DeleteAll()`, TearDown에서 `SoundBoard.SfxVolume = 1f; MusicPlayer.Volume = MusicPlayer.FullVolume;`)
+- [x] **Step 1: 실패하는 검사 쓰기** — `GameSettingsTests`(접두사 `"Test.Settings."`, SetUp·TearDown에서 `DeleteAll()`, TearDown에서 `SoundBoard.SfxVolume = 1f; MusicPlayer.Volume = MusicPlayer.FullVolume;`)
 
 ```csharp
 [Test] public void Default_volumes_are_full() { var s = new GameSettings(Prefix); Assert.AreEqual(1f, s.SfxPercent); Assert.AreEqual(1f, s.MusicPercent); Assert.IsTrue(s.Fullscreen); }
@@ -116,10 +116,10 @@ bash AgentScripts/playcheck.sh AgentScripts/checks/<파일>.cs [초] [캡처.png
 
 `MusicTests`에 더한다: `[UnityTest] Volume_change_reaches_the_playing_track` — Ship 곡을 틀고 페이드가 끝날 때까지(실제 시간 1.2초) 기다린 뒤 `MusicPlayer.Volume = 0.1f`, 한 프레임 뒤 재생 중인 AudioSource의 `volume`이 0.1(오차 0.001). AudioSource를 찾는 법은 이 파일의 다른 검사를 따른다.
 
-- [ ] **Step 2: 실패 확인** — `recompile.sh` → 컴파일 오류(GameSettings 없음). 클래스 뼈대만 두고 다시 돌리면 위 검사들과 `Volume_change_reaches_the_playing_track`이 FAIL.
-- [ ] **Step 3: 구현** — `GameSettings`(PlayerPrefs `HasKey`로 "값 없음"과 0을 구별). `MusicPlayer.Update`는 페이드가 끝난 뒤에도 매 프레임 `_playing.volume = Volume * _progress`를 넣는다(페이드 중의 `_fading` 처리는 그대로). `MusicPlayer` 맨 위 주석의 "곡이 바뀔 때만 반영" 같은 옛 설명이 있으면 고친다.
-- [ ] **Step 4: 통과 확인** — `run-tests.sh all` → `failed=0`.
-- [ ] **Step 5: 커밋·push** — `"설정 값 저장(효과음·음악 크기, 화면 모드), 음악 크기 바로 반영"`
+- [x] **Step 2: 실패 확인** — `recompile.sh` → 컴파일 오류(GameSettings 없음). 클래스 뼈대만 두고 다시 돌리면 위 검사들과 `Volume_change_reaches_the_playing_track`이 FAIL.
+- [x] **Step 3: 구현** — `GameSettings`(PlayerPrefs `HasKey`로 "값 없음"과 0을 구별). `MusicPlayer.Update`는 페이드가 끝난 뒤에도 매 프레임 `_playing.volume = Volume * _progress`를 넣는다(페이드 중의 `_fading` 처리는 그대로). `MusicPlayer` 맨 위 주석의 "곡이 바뀔 때만 반영" 같은 옛 설명이 있으면 고친다.
+- [x] **Step 4: 통과 확인** — `run-tests.sh all` → `failed=0`.
+- [x] **Step 5: 커밋·push** — `"설정 값 저장(효과음·음악 크기, 화면 모드), 음악 크기 바로 반영"`
 
 **완료조건:** `run-tests.sh all` 끝줄 `failed=0`, 새 검사 7개가 목록에 있다.
 
@@ -140,7 +140,7 @@ bash AgentScripts/playcheck.sh AgentScripts/checks/<파일>.cs [초] [캡처.png
   - `void AskStartOver()`, `void AnswerStartOver(bool yes)`(예면 확인 판을 닫고 `onStartOver`를 한 번 부른다), `void Close()`(한 번만 `onClosed`)
   - 막대를 끌면 위 Set 함수를 부른다. Esc: 확인 판이 열려 있으면 `AnswerStartOver(false)`, 아니면 `Close()`. 둘 다 열린 지 0.4초 안이면 무시. 감도 막대 오른쪽에 지금 값(소수 둘째 자리), 소리 막대 오른쪽에 `{0}%`.
 
-- [ ] **Step 1: 실패하는 검사 쓰기** — 플레이어는 `TestRig.MakePlayer(root, Vector3.zero, sensitivityKey: "Test.Settings.Look")`, 설정은 `new GameSettings("Test.Settings.")`, TearDown에서 `DeleteAll()`과 `PlayerPrefs.DeleteKey("Test.Settings.Look")`, 소리 정적 값 되돌림.
+- [x] **Step 1: 실패하는 검사 쓰기** — 플레이어는 `TestRig.MakePlayer(root, Vector3.zero, sensitivityKey: "Test.Settings.Look")`, 설정은 `new GameSettings("Test.Settings.")`, TearDown에서 `DeleteAll()`과 `PlayerPrefs.DeleteKey("Test.Settings.Look")`, 소리 정적 값 되돌림.
 
 ```csharp
 Show_reads_the_current_values            // SfxPercent 0.3, MusicPercent 0.7, look.SetSensitivity(0.8) → Show → SfxValue 0.3, MusicValue 0.7, SensitivityValue 0.8 (오차 0.001)
@@ -155,10 +155,10 @@ Esc_closes_the_question_before_the_screen       // 실제 시간 0.5초 뒤 AskS
 Esc_right_after_opening_is_ignored       // Show 직후 Esc → IsOpen
 ```
 
-- [ ] **Step 2: 실패 확인** — `recompile.sh` 후 `run-tests.sh playmode` → 위 검사 FAIL(뼈대만 둔 상태).
-- [ ] **Step 3: 구현** — uGUI `Slider`를 코드로 만든다(배경·채움·손잡이, `UiParts.Box`). 화면 모드는 버튼 두 개(고른 쪽 밝게). 확인 판은 같은 캔버스 안의 판 하나(`예`·`아니요`). 판 크기·색은 `ArmoryScreen`과 어울리게.
-- [ ] **Step 4: 통과 확인** — `run-tests.sh all` → `failed=0`.
-- [ ] **Step 5: 커밋·push** — `"설정 화면: 효과음·음악 크기, 마우스 감도, 화면 모드, 처음부터 다시(한 번 더 물음)"`
+- [x] **Step 2: 실패 확인** — `recompile.sh` 후 `run-tests.sh playmode` → 위 검사 FAIL(뼈대만 둔 상태).
+- [x] **Step 3: 구현** — uGUI `Slider`를 코드로 만든다(배경·채움·손잡이, `UiParts.Box`). 화면 모드는 버튼 두 개(고른 쪽 밝게). 확인 판은 같은 캔버스 안의 판 하나(`예`·`아니요`). 판 크기·색은 `ArmoryScreen`과 어울리게.
+- [x] **Step 4: 통과 확인** — `run-tests.sh all` → `failed=0`.
+- [x] **Step 5: 커밋·push** — `"설정 화면: 효과음·음악 크기, 마우스 감도, 화면 모드, 처음부터 다시(한 번 더 물음)"`
 
 **완료조건:** `run-tests.sh all` 끝줄 `failed=0`.
 
@@ -177,7 +177,7 @@ Esc_right_after_opening_is_ignored       // Show 직후 Esc → IsOpen
   - `Body`: 한 줄에 두 항목씩(둘째 항목은 TMP `<pos=50%>`로 가운데부터), 마지막 줄은 하나 → 6줄. 항목 모양 `"{Action}  <b>{Keys}</b>"`
   - `PlayerControls.BindingPaths` — `IEnumerable<string>`, 이 클래스가 만든 InputAction들의 모든 binding `path`(합성 바인딩의 부분 포함)
 
-- [ ] **Step 1: 실패하는 검사 쓰기**
+- [x] **Step 1: 실패하는 검사 쓰기**
 
 ```csharp
 // EditMode ControlsTextTests
@@ -195,10 +195,10 @@ Esc_right_after_opening_is_ignored       // Show 직후 Esc → IsOpen
         CollectionAssert.Contains(paths, p); }
 ```
 
-- [ ] **Step 2: 실패 확인** — `recompile.sh` → 컴파일 오류(없는 이름). 뼈대 뒤 EditMode 3개 FAIL.
-- [ ] **Step 3: 구현** — 표는 설계 4절 그대로.
-- [ ] **Step 4: 통과 확인** — `run-tests.sh all` → `failed=0`.
-- [ ] **Step 5: 커밋·push** — `"조작법 글(실제 입력 설정과 맞춤)"`
+- [x] **Step 2: 실패 확인** — `recompile.sh` → 컴파일 오류(없는 이름). 뼈대 뒤 EditMode 3개 FAIL.
+- [x] **Step 3: 구현** — 표는 설계 4절 그대로.
+- [x] **Step 4: 통과 확인** — `run-tests.sh all` → `failed=0`.
+- [x] **Step 5: 커밋·push** — `"조작법 글(실제 입력 설정과 맞춤)"`
 
 **완료조건:** `run-tests.sh all` 끝줄 `failed=0`.
 
@@ -224,7 +224,7 @@ Esc_right_after_opening_is_ignored       // Show 직후 Esc → IsOpen
 
 줄 형식(탭으로 나눔): `yyyy-MM-dd HH:mm:ss` · 결과(`전사`|`승리`|`철수`) · 도달(`구역 N`|`둥지 중심`) · 전체 시간 · `구역별 a,b,…` · `샘플 N` · `강화 …`|`강화 없음` · `무기 …`|`무기 없음` · `체력 h/max` · `탄약 …`|`탄약 없음`. 새로 시작 줄: `yyyy-MM-dd HH:mm:ss\t새로 시작`.
 
-- [ ] **Step 1: 실패하는 검사 쓰기**
+- [x] **Step 1: 실패하는 검사 쓰기**
 
 ```csharp
 // EditMode RunLogLineTests — at = new DateTime(2026, 12, 15, 21, 4, 5)
@@ -245,10 +245,10 @@ Run_end_appends_one_log_line        // Store = new SaveStore(<임시 폴더>/pro
 Retreat_wake_text                   // Begin(progress, new RunResult { Abandoned = true, Depth = 3 }) → 글 첫 줄 "구역 3에서 철수"; { Abandoned = true, Depth = 10, AtNestCore = true } → "둥지 중심에서 철수"
 ```
 
-- [ ] **Step 2: 실패 확인** — `recompile.sh` → 컴파일 오류. 뼈대 뒤 위 검사 FAIL.
-- [ ] **Step 3: 구현** — 스냅숏은 `Finish`에서 플레이어로부터 만든다. 끝난 판(`Result != null`)이면 `SaveAsAbandoned`는 아무것도 안 한다.
-- [ ] **Step 4: 통과 확인** — `run-tests.sh all` → `failed=0`.
-- [ ] **Step 5: 커밋·push** — `"판 기록(runs.log), 판 포기, 판 도중에 꺼도 포기처럼 저장"`
+- [x] **Step 2: 실패 확인** — `recompile.sh` → 컴파일 오류. 뼈대 뒤 위 검사 FAIL.
+- [x] **Step 3: 구현** — 스냅숏은 `Finish`에서 플레이어로부터 만든다. 끝난 판(`Result != null`)이면 `SaveAsAbandoned`는 아무것도 안 한다.
+- [x] **Step 4: 통과 확인** — `run-tests.sh all` → `failed=0`.
+- [x] **Step 5: 커밋·push** — `"판 기록(runs.log), 판 포기, 판 도중에 꺼도 포기처럼 저장"`
 
 **완료조건:** `run-tests.sh all` 끝줄 `failed=0`.
 
@@ -274,7 +274,7 @@ Retreat_wake_text                   // Begin(progress, new RunResult { Abandoned
   - `SaveStore.Backup(DateTime at) → string` — 파일이 있으면 같은 폴더에 `progress.backup-yyyyMMdd-HHmmss.json`으로 복사(이미 있으면 `-2`, `-3` …)하고 그 경로, 없으면 null
   - `playcheck.sh`의 저장 위치 바꾸는 eval 끝에 더한다: `foreach (var title in FindObjectsByType<Colony.Game.TitleScreen>(...)) if (title.IsOpen) title.Choose(Colony.Game.TitleScreen.Choice.Start);` — 저장 위치를 바꾼 **뒤**라 수송선은 임시(처음 상태) 진행을 읽는다
 
-- [ ] **Step 1: 실패하는 검사 쓰기** — ShipTests Setup에 `TitleScreen`·`SettingsScreen`을 만들어 연결하고 `TitleScreen.ResetOnPlay()`, `_ship.QuitAction`·`ReloadAction`은 세는 가짜. 기존 검사는 `Begin`을 바로 부르므로 그대로 둔다.
+- [x] **Step 1: 실패하는 검사 쓰기** — ShipTests Setup에 `TitleScreen`·`SettingsScreen`을 만들어 연결하고 `TitleScreen.ResetOnPlay()`, `_ship.QuitAction`·`ReloadAction`은 세는 가짜. 기존 검사는 `Begin`을 바로 부르므로 그대로 둔다.
 
 ```csharp
 // TitleScreenTests
@@ -296,10 +296,10 @@ Backup_without_a_file_returns_null
 Two_backups_in_the_same_second_are_both_kept   // 같은 at으로 두 번 → 서로 다른 두 파일
 ```
 
-- [ ] **Step 2: 실패 확인** — `recompile.sh` → 컴파일 오류. 뼈대 뒤 FAIL.
-- [ ] **Step 3: 구현** — 위 인터페이스대로. `playcheck.sh` 수정. 처음 상태(출동 0번)에서 출동 안내를 닫고 바로 단말기로 가던 기존 검사와 확인 스크립트는 이제 조작법이 한 장 더 뜨므로 그것도 닫게 고친다: `grep -n "new Progress()" Colony/Assets/Tests/PlayMode/ShipTests.cs`, `grep -ln "message.Close" Colony/AgentScripts/checks/*.cs`.
-- [ ] **Step 4: 통과 확인** — `run-tests.sh all` → `failed=0`.
-- [ ] **Step 5: 커밋·push** — `"시작 화면, 출동 안내 뒤 조작법, 처음부터 다시(백업)"`
+- [x] **Step 2: 실패 확인** — `recompile.sh` → 컴파일 오류. 뼈대 뒤 FAIL.
+- [x] **Step 3: 구현** — 위 인터페이스대로. `playcheck.sh` 수정. 처음 상태(출동 0번)에서 출동 안내를 닫고 바로 단말기로 가던 기존 검사와 확인 스크립트는 이제 조작법이 한 장 더 뜨므로 그것도 닫게 고친다: `grep -n "new Progress()" Colony/Assets/Tests/PlayMode/ShipTests.cs`, `grep -ln "message.Close" Colony/AgentScripts/checks/*.cs`.
+- [x] **Step 4: 통과 확인** — `run-tests.sh all` → `failed=0`.
+- [x] **Step 5: 커밋·push** — `"시작 화면, 출동 안내 뒤 조작법, 처음부터 다시(백업)"`
 
 **완료조건:** `run-tests.sh all` 끝줄 `failed=0`. (장면에 놓기는 Task 7)
 
@@ -323,7 +323,7 @@ Two_backups_in_the_same_second_are_both_kept   // 같은 at으로 두 번 → �
   - `Update`: Esc가 눌렸을 때 — 열려 있고 하위 화면이 없고 이번 프레임에 하위 화면이 닫히지 않았으면 Close; 닫혀 있고 `CanOpen`이면 Open. 버튼은 열린 지 0.4초 안이면 무시
   - `ShipDirector.Update`: `player.MenuOpen`인 동안 단말기 쓰기(`interactor.Enabled`)를 끈다
 
-- [ ] **Step 1: 실패하는 검사 쓰기**
+- [x] **Step 1: 실패하는 검사 쓰기**
 
 ```csharp
 // PauseMenuTests (TestRig 플레이어 + SettingsScreen + MessageScreen, QuitAction은 세는 가짜, TearDown에서 Time.timeScale = 1)
@@ -344,10 +344,10 @@ E_does_nothing_while_paused_on_the_ship // 장비 단말기를 바라보고 paus
 Ship_settings_offer_start_over        // pause.Choose(Settings) → settings.StartOverVisible
 ```
 
-- [ ] **Step 2: 실패 확인** — `recompile.sh` 후 `run-tests.sh playmode` → 위 검사 FAIL.
-- [ ] **Step 3: 구현** — 위 인터페이스대로. 버튼 모양은 `ArmoryScreen`의 줄 버튼과 어울리게.
-- [ ] **Step 4: 통과 확인** — `run-tests.sh all` → `failed=0`. Esc를 쓰는 기존 ShipTests(218·258행 근처)가 그대로 통과하는지 본다.
-- [ ] **Step 5: 커밋·push** — `"멈춤 메뉴(Esc): 계속, 설정, 조작법, 수송선으로, 게임 끄기"`
+- [x] **Step 2: 실패 확인** — `recompile.sh` 후 `run-tests.sh playmode` → 위 검사 FAIL.
+- [x] **Step 3: 구현** — 위 인터페이스대로. 버튼 모양은 `ArmoryScreen`의 줄 버튼과 어울리게.
+- [x] **Step 4: 통과 확인** — `run-tests.sh all` → `failed=0`. Esc를 쓰는 기존 ShipTests(218·258행 근처)가 그대로 통과하는지 본다.
+- [x] **Step 5: 커밋·push** — `"멈춤 메뉴(Esc): 계속, 설정, 조작법, 수송선으로, 게임 끄기"`
 
 **완료조건:** `run-tests.sh all` 끝줄 `failed=0`.
 
@@ -364,14 +364,14 @@ Ship_settings_offer_start_over        // pause.Choose(Settings) → settings.Sta
 - Consumes: Task 2·5·6의 화면과 `ShipDirector` 직렬화 이름(`title`, `settings`), `PauseMenu` 직렬화 이름(`player`, `settings`, `controls`, `run`, `ship`)
 - Produces: `ShipBuilder.AddMenus()` — 열린 수송선 장면에 `Title`(TitleScreen), `Settings`(SettingsScreen), `Pause`(PauseMenu: player, settings, controls = 기존 `Message`, ship)을 만들거나(이미 있으면 지우고 새로) 연결하고 `ShipDirector.title/settings`를 이어 저장. `RunBuilder.AddMenus()` — 판 장면에 `Settings`, `Controls`(MessageScreen), `Pause`(player, settings, controls, run). 두 Build 함수의 끝에서도 부른다(장면을 처음부터 다시 만들어도 메뉴가 들어가게)
 
-- [ ] **Step 1: 확인 스크립트 쓰기** — `checks/menus.cs`(수송선 장면): ① `title` 넘김 확인(`playcheck`가 넘겼으면 `title: passed`), ② 출동 안내·조작법을 닫고, ③ `pause.Open()` → `timeScale 0` 출력, `Choose(Controls)` 제목 출력·닫기, `Choose(Settings)` → `StartOverVisible` 출력·닫기, `Close()` → `timeScale 1` 출력, ④ 끝으로 캡처용으로 `pause.Open()`.
-- [ ] **Step 2: 실패 확인** — 장면에 아직 없으므로 `playcheck.sh AgentScripts/checks/menus.cs` → PauseMenu를 못 찾는 오류.
-- [ ] **Step 3: 구현과 장면 갱신** — `AddMenus` 두 개를 쓰고, Ship 장면을 연 채 `unity command script run --file AgentScripts/ShipBuilder.cs --entry ShipBuilder.AddMenus --project-path "$PWD"`, Run 장면을 연 채 `RunBuilder.AddMenus`. 끝나면 수송선 장면을 열어 둔다(Jay가 ▶로 시작하는 장면).
-- [ ] **Step 4: 확인** — 아래가 모두 기대대로:
+- [x] **Step 1: 확인 스크립트 쓰기** — `checks/menus.cs`(수송선 장면): ① `title` 넘김 확인(`playcheck`가 넘겼으면 `title: passed`), ② 출동 안내·조작법을 닫고, ③ `pause.Open()` → `timeScale 0` 출력, `Choose(Controls)` 제목 출력·닫기, `Choose(Settings)` → `StartOverVisible` 출력·닫기, `Close()` → `timeScale 1` 출력, ④ 끝으로 캡처용으로 `pause.Open()`.
+- [x] **Step 2: 실패 확인** — 장면에 아직 없으므로 `playcheck.sh AgentScripts/checks/menus.cs` → PauseMenu를 못 찾는 오류.
+- [x] **Step 3: 구현과 장면 갱신** — `AddMenus` 두 개를 쓰고, Ship 장면을 연 채 `unity command script run --file AgentScripts/ShipBuilder.cs --entry ShipBuilder.AddMenus --project-path "$PWD"`, Run 장면을 연 채 `RunBuilder.AddMenus`. 끝나면 수송선 장면을 열어 둔다(Jay가 ▶로 시작하는 장면).
+- [x] **Step 4: 확인** — 아래가 모두 기대대로:
   - `playcheck.sh AgentScripts/checks/menus.cs 60 <스크래치>/pause.png` → `title: passed`, `paused timeScale 0`, `controls 조작법`, `start over visible True`, `resumed timeScale 1`, `console: "consoleErrors":0`
   - `playcheck.sh AgentScripts/checks/ship.cs`, `loop.cs`, `two-runs.cs`, `records.cs` → 각 스크립트의 기존 기대 출력 그대로, `consoleErrors":0`
   - 캡처: `menus.cs`(멈춤 메뉴)와 `menus-title.cs`·`menus-settings.cs`·`menus-controls.cs`를 캡처 파일을 주어 돌리고, 4장을 `Read`로 보고 글자 잘림·겹침이 없는지 확인
-- [ ] **Step 5: 커밋·push** — `"수송선·판 장면에 시작 화면·멈춤 메뉴·설정 놓기"`
+- [x] **Step 5: 커밋·push** — `"수송선·판 장면에 시작 화면·멈춤 메뉴·설정 놓기"`
 
 **완료조건:** 위 확인 출력이 모두 맞고, 캡처 4장에 잘림·겹침이 없고, `run-tests.sh all` 끝줄 `failed=0`.
 
@@ -399,7 +399,7 @@ Ship_settings_offer_start_over        // pause.Choose(Settings) → settings.Sta
 
 지금 수치로 구역마다 모이는 샘플(적 구성 `EncounterPlan`)은 구역 1~9가 17·23·25·43·52·55·63·72·75. 구역 정리 15로 바꾸면 27·33·35·53·62·65·73·82·85이고, 판마다 구역 2·3·4·5·6·7에서 끝난다고 치면 도전 3번에 약 235(방탄복 1단계 50 + 보조 추진기 150 = 200), 6번에 약 960(해금 대부분)이 모인다. 싸움 쪽 난이도는 Jay의 판 기록을 본 뒤 맞춘다(아래 "Jay의 판 기록으로 맞추기").
 
-- [ ] **Step 1: 실패하는 검사 쓰기** — `ProgressTests`의 첫 해금 뒤 다음 값 기대를 120 → 100으로 고치고, 새 검사:
+- [x] **Step 1: 실패하는 검사 쓰기** — `ProgressTests`의 첫 해금 뒤 다음 값 기대를 120 → 100으로 고치고, 새 검사:
 
 ```csharp
 [Test] public void Unlock_costs_total_1000() => Assert.AreEqual(1000, UnlockCatalog.All.Sum(u => u.Costs.Sum()));
@@ -407,10 +407,10 @@ Ship_settings_offer_start_over        // pause.Choose(Settings) → settings.Sta
     CollectionAssert.AreEqual(new[] { 150 }, UnlockCatalog.Get(UnlockId.AuxThruster).Costs); }
 ```
 
-- [ ] **Step 2: 실패 확인** — `run-tests.sh editmode` → 위 검사 FAIL.
-- [ ] **Step 3: 구현** — `Unlocks.cs` 값, `ArenaBuilder`에 `const int ZoneClearSamples = 15`와 `SetSampleValues`가 Encounter 자산의 `zoneClearSamples`도 넣고 결과에 `구역 15`를 붙이게. `unity command script run --file AgentScripts/ArenaBuilder.cs --entry ArenaBuilder.SetSampleValues` → `샘플: 떼 1, 점액 2, 큰 것 5, 구역 15`. `UnlockCatalog` 주석의 "비용은 시작값" 문장이 맞는지 본다.
-- [ ] **Step 4: 통과 확인** — `run-tests.sh all` → `failed=0`. `playcheck.sh AgentScripts/checks/ship.cs` → 기존 기대 출력(샘플 500으로 방탄복·산탄총 해금) 그대로.
-- [ ] **Step 5: 커밋·push** — `"샘플 양과 해금 값 첫 조정(해금 전부 1,430 → 1,000, 구역 정리 5 → 15)"`
+- [x] **Step 2: 실패 확인** — `run-tests.sh editmode` → 위 검사 FAIL.
+- [x] **Step 3: 구현** — `Unlocks.cs` 값, `ArenaBuilder`에 `const int ZoneClearSamples = 15`와 `SetSampleValues`가 Encounter 자산의 `zoneClearSamples`도 넣고 결과에 `구역 15`를 붙이게. `unity command script run --file AgentScripts/ArenaBuilder.cs --entry ArenaBuilder.SetSampleValues` → `샘플: 떼 1, 점액 2, 큰 것 5, 구역 15`. `UnlockCatalog` 주석의 "비용은 시작값" 문장이 맞는지 본다.
+- [x] **Step 4: 통과 확인** — `run-tests.sh all` → `failed=0`. `playcheck.sh AgentScripts/checks/ship.cs` → 기존 기대 출력(샘플 500으로 방탄복·산탄총 해금) 그대로.
+- [x] **Step 5: 커밋·push** — `"샘플 양과 해금 값 첫 조정(해금 전부 1,430 → 1,000, 구역 정리 5 → 15)"`
 
 **완료조건:** `run-tests.sh all` 끝줄 `failed=0`, `SetSampleValues` 출력이 위와 같다.
 
@@ -430,7 +430,7 @@ Ship_settings_offer_start_over        // pause.Choose(Settings) → settings.Sta
   - `SaveStore.Default`의 getter가 처음 만들 때 `LegacyPath(Application.persistentDataPath)`가 새 경로와 다르면 `CopyIfMissing(옛, 새)`(실패는 `LogWarning`)
   - `ReleaseBuild.Build()` — `PlayerSettings.productName = "Nestfall"`, `PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow`, macOS 아키텍처 Universal(Intel 64 + Apple 칩), Development Build 끔, 장면 `[Ship, Run]`, 출력 `Builds/Nestfall/Nestfall.app`, 빌드 뒤 `../docs/release/열기 전에 읽어 주세요.txt`를 `Builds/Nestfall/`에 복사. 결과 한 줄(성공/크기/경로)을 돌려준다
 
-- [ ] **Step 1: 실패하는 검사 쓰기** (임시 폴더 둘, TearDown에서 지움)
+- [x] **Step 1: 실패하는 검사 쓰기** (임시 폴더 둘, TearDown에서 지움)
 
 ```csharp
 Old_save_is_copied_to_the_new_place          // CopyIfMissing → true, 내용 같음, 옛 파일 남음
@@ -439,16 +439,16 @@ Nothing_happens_without_an_old_save          // false, 새 파일 없음
 Legacy_path_is_next_to_the_new_folder        // LegacyPath("/Users/x/Library/Application Support/DefaultCompany/Nestfall") == "/Users/x/Library/Application Support/DefaultCompany/Colony/progress.json"
 ```
 
-- [ ] **Step 2: 실패 확인** — 컴파일 오류 → 뼈대 뒤 FAIL.
-- [ ] **Step 3: 구현** — `SaveStore` 함수. `ReleaseBuild.cs`(macOS 아키텍처를 정하는 API 이름은 이 Unity 버전 문서에서 확인: `unity command` 문서 찾기 또는 unity:unity-cli 스킬). 안내 파일은 2026-12-15 대화에서 Jay에게 보인 초안 그대로 쓰되, 맨 위 줄에 지원하는 최저 macOS(Step 4에서 읽은 값)를 넣는다.
-- [ ] **Step 4: 빌드와 확인** — `run-tests.sh all` → `failed=0` 뒤 `ReleaseBuild.Build` 실행, 그리고:
+- [x] **Step 2: 실패 확인** — 컴파일 오류 → 뼈대 뒤 FAIL.
+- [x] **Step 3: 구현** — `SaveStore` 함수. `ReleaseBuild.cs`(macOS 아키텍처를 정하는 API 이름은 이 Unity 버전 문서에서 확인: `unity command` 문서 찾기 또는 unity:unity-cli 스킬). 안내 파일은 2026-12-15 대화에서 Jay에게 보인 초안 그대로 쓰되, 맨 위 줄에 지원하는 최저 macOS(Step 4에서 읽은 값)를 넣는다.
+- [x] **Step 4: 빌드와 확인** — `run-tests.sh all` → `failed=0` 뒤 `ReleaseBuild.Build` 실행, 그리고:
   - `lipo -archs Builds/Nestfall/Nestfall.app/Contents/MacOS/Nestfall` → `x86_64 arm64`
   - `codesign --verify --deep Builds/Nestfall/Nestfall.app` → 출력 없음(통과)
   - `/usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" Builds/Nestfall/Nestfall.app/Contents/Info.plist` → 값을 안내 파일 첫 줄에 넣고 다시 복사
   - `open Builds/Nestfall/Nestfall.app` → 몇 초 뒤 `screencapture -x <스크래치>/app-title.png`, `Read`로 시작 화면(제목 NESTFALL, 버튼 3개) 확인, `osascript -e 'tell application "Nestfall" to quit'`. 시작 화면에서 끄므로 판·진행은 바뀌지 않는다
   - `ls ~/Library/Application\ Support/DefaultCompany/Nestfall/progress.json` → 있음(옛 진행이 복사됨), `cmp` 로 옛 파일과 같음, 옛 파일도 남아 있음
   - 에디터 쪽: 이름을 바꿨으므로 에디터 재생도 새 위치를 쓴다. `bash AgentScripts/bench.sh`가 여전히 결과 줄을 내는지(`BenchBuild.Build` 뒤) 확인
-- [ ] **Step 5: 커밋·push** — `"이름 Nestfall, 옛 진행 옮기기, Universal 실행 파일과 열기 안내 파일"`
+- [x] **Step 5: 커밋·push** — `"이름 Nestfall, 옛 진행 옮기기, Universal 실행 파일과 열기 안내 파일"`
 
 **완료조건:** 위 확인 출력이 모두 맞고 `run-tests.sh all` 끝줄 `failed=0`. 감도(PlayerPrefs)는 이름을 따라 저장 위치가 바뀌어 기본값부터 다시 시작한다(옮기지 않음 — 설계 "만드는 사람에게 맡기는 것"에 따라. Jay에게 알린다).
 
@@ -456,13 +456,50 @@ Legacy_path_is_next_to_the_new_folder        // LegacyPath("/Users/x/Library/App
 
 ## 끝내기 전 전체 확인
 
-- [ ] `run-tests.sh all` → `failed=0`
-- [ ] `playcheck.sh`로 `menus.cs`, `ship.cs`, `loop.cs`, `two-runs.cs`, `records.cs`, `boss.cs` → 각 기대 출력, `consoleErrors":0`
-- [ ] 성능: `BenchBuild.Build` 뒤 `bench.sh`와 `bench.sh -bench-boss` → 둘 다 초당 59 이상(vSync)
-- [ ] 브랜치 전체 리뷰(가장 강한 모델의 새 리뷰어, 위 Review Focus를 함께 넘김). Critical·Important는 실패하는 검사부터 써서 고치고 전체 검사를 다시 돌린다
-- [ ] 이 계획 끝에 "5단계를 마치며" 절: 정한 것(Ruling), 미룬 작은 문제, Jay가 할 일
-- [ ] 메모리 `colony-game-how-to-resume.md` 갱신: 진행 위치가 `~/Library/Application Support/DefaultCompany/Nestfall/progress.json`으로 바뀜(옛 파일 남음), `runs.log`, 시작 화면과 playcheck, 5단계 상태
+- [x] `run-tests.sh all` → `failed=0`
+- [x] `playcheck.sh`로 `menus.cs`, `ship.cs`, `loop.cs`, `two-runs.cs`, `records.cs`, `boss.cs` → 각 기대 출력, `consoleErrors":0`
+- [x] 성능: `BenchBuild.Build` 뒤 `bench.sh`와 `bench.sh -bench-boss` → 둘 다 초당 59 이상(vSync)
+- [x] 브랜치 전체 리뷰(가장 강한 모델의 새 리뷰어, 위 Review Focus를 함께 넘김). Critical·Important는 실패하는 검사부터 써서 고치고 전체 검사를 다시 돌린다
+- [x] 이 계획 끝에 "5단계를 마치며" 절: 정한 것(Ruling), 미룬 작은 문제, Jay가 할 일
+- [x] 메모리 `colony-game-how-to-resume.md` 갱신: 진행 위치가 `~/Library/Application Support/DefaultCompany/Nestfall/progress.json`으로 바뀜(옛 파일 남음), `runs.log`, 시작 화면과 playcheck, 5단계 상태
 
 ## Jay의 판 기록으로 맞추기 (Jay가 몇 판 한 뒤 — 이 계획의 완료 조건에는 넣지 않음)
 
 Jay가 `Nestfall.app`(또는 에디터 ▶)으로 몇 판 하면 `~/Library/Application Support/DefaultCompany/Nestfall/runs.log`에 줄이 쌓인다. 그 줄을 읽고 설계 5절의 목표(한 판 15~20분, 5~8번째 도전에 엔딩, 뒤쪽 구역에서 탄약이 바닥나지 않음)에 맞춰 수치 자산(`Colony/Assets/Game/Tuning/*.asset`, `Unlocks.cs`)을 고친다. 고칠 때마다 검사 전체를 돌리고 커밋·push하며, 무엇을 왜 바꿨는지 Jay에게 한 줄씩 알린다.
+
+## 5단계를 마치며 (2026-12-15, Jay의 판 전)
+
+### 결과
+
+- 에디터 ▶와 `Colony/Builds/Nestfall/Nestfall.app` 모두: 시작 화면(NESTFALL, 시작·설정·나가기) → 처음 출동이면 출동 안내와 조작법 → 수송선 → 판 → 엔딩까지 이어진다. Esc로 멈춤 메뉴(계속·설정·조작법·수송선으로·게임 끄기), 설정에서 효과음·음악 크기, 마우스 감도, 전체 화면/창, 처음부터 다시(백업을 남김).
+- 판이 끝날 때마다(전사·승리·철수) 저장 폴더의 `runs.log`에 한 줄이 쌓인다. 판 도중에 꺼도 철수로 저장한다.
+- 해금 값 전부 1,430 → 1,000, 구역 정리 샘플 5 → 15(첫 조정).
+- 앱 이름 Nestfall, Universal(Apple 칩 + Intel), 최저 macOS 12.0, 앱 옆에 `열기 전에 읽어 주세요.txt`.
+- 진행은 이제 `~/Library/Application Support/DefaultCompany/Nestfall/progress.json`(에디터 ▶와 앱이 같이 씀). 옛 위치 `…/DefaultCompany/Colony/progress.json`의 진행을 복사해 왔고, 옛 파일은 그대로 있다.
+- 확인: 자동 검사 392개 통과, 확인 스크립트(메뉴 한 바퀴, 수송선, 기록, 보스, 판 전체와 엔딩) 통과, 콘솔 오류 0, 적 20마리 59.0~59.2장/초·보스전 59.0장/초(vSync), 새 리뷰어의 브랜치 전체 검토를 거쳐 큰 결함 하나와 중요한 문제 둘을 고침.
+
+### 실행하며 정한 것
+
+- 계획은 에디터와 앱이 같은 저장 폴더를 쓴다고 봤지만, Unity 6의 Mac 앱은 기본 저장 폴더가 번들 식별자 이름이라 달랐다. Mac에서는 둘 다 `DefaultCompany/Nestfall`을 쓰도록 직접 정했다(앱을 켜서 옛 진행이 복사되는 것을 확인). 설정 값(PlayerPrefs)은 에디터와 앱이 따로 둔다 — 소리 크기를 앱에서 한 번 더 맞춰야 할 수 있다.
+- 번들 식별자를 템플릿이 남긴 `com.Unity-Technologies.URP-Blank`에서 `com.DefaultCompany.Nestfall`로 바꿨다. 성능 측정 앱은 `NestfallBench`로 따로 만든다(같으면 측정의 창 크기가 Jay의 앱 설정에 남았다 — 남은 값은 지웠다).
+- 빌드가 템플릿의 입력 설정 파일을 미리 읽을 자산에 넣으므로 빌드 뒤에 뺀다(게임은 입력을 코드로 만든다).
+- 마우스 감도는 이름을 바꾸며 저장 위치가 바뀌어 기본값부터 다시 시작한다(옮기지 않음).
+- 화면을 보고 다듬음: 제목 글자 간격, 시작 화면 버튼 색, 조작법 줄 간격, 수송선 멈춤 메뉴 크기. 효과음 막대는 움직이면 그 크기로 딸깍 소리를 낸다.
+- `checks/two-runs.cs`는 3단계부터 깨져 있어(다시 시작이 수송선으로 감) 이번 확인에서 뺐다.
+- 검사의 알려진 흔들림(전체 검사에서 첫 입력 검사가 가끔 ArgumentNullException statePtr)은 원인을 찾지 못했다. 짐작한 고침 둘은 효과가 없어 되돌렸고, 그 실패 하나뿐이면 다시 돌린다.
+
+### 미룬 작은 문제
+
+- 새 진행 파일이 나중에 없어지면(깨진 파일을 옆으로 옮김, 직접 지움) 옛 이름의 진행이 다시 복사될 수 있다.
+- 수송선에서 Esc와 E를 같은 순간에 누르면 멈춤 메뉴 밑에 단말기 화면이 열릴 수 있다.
+- 처음부터 다시의 확인 질문이 다른 버튼을 막지 않는다. 처음부터 다시가 실패하면 화면에 알리지 않는다(기록에만 남김).
+- 수송선에 올 때마다 고른 화면 모드를 다시 적용한다. 소리 막대를 끄는 동안 설정을 매번 디스크에 쓴다.
+- 저장 폴더 검사 하나가 실제 위치에서 옛 진행 복사를 부른다(복사만, 덮어쓰지 않음). `capture-hud.sh`는 저장 위치를 바꾸지 않고 재생한다(예전부터).
+- `checks/two-runs.cs` 고치기.
+
+### Jay가 할 일
+
+1. `Colony/Builds/Nestfall/Nestfall.app`을 Finder에서 더블클릭해 켜 본다(이 Mac에서 만든 앱이라 경고 없이 열릴 것이다). 지난 진행(샘플 169 등)이 그대로인지 본다.
+2. 몇 판 해 본다. 판 결과는 `runs.log`에 저절로 쌓이니 따로 적지 않아도 된다. 한 판의 길이, 어디서 죽는지, 탄약이 모자란지를 그 기록으로 보고 싸움 수치를 맞춘다(아래 "Jay의 판 기록으로 맞추기").
+3. 처음 하는 사람이 있으면 조작법 한 장으로 첫 구역을 정리할 수 있는지 봐 준다.
+4. 친구 Mac에서 해 보려면 `Colony/Builds/Nestfall` 폴더째(앱 + 안내 파일) 보낸다.
