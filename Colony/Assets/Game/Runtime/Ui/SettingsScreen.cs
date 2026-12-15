@@ -14,6 +14,7 @@ namespace Colony.Game
     public sealed class SettingsScreen : MonoBehaviour
     {
         const float InputDelaySeconds = 0.4f;
+        const float PreviewGapSeconds = 0.15f;   // 효과음 막대를 끄는 동안 딸깍 소리 사이의 최소 간격
         const string Heading = "설정";
         const string SfxLabel = "효과음 크기";
         const string MusicLabel = "음악 크기";
@@ -57,6 +58,7 @@ namespace Colony.Game
         Action _onClosed;
         float _openedAt;
         float _askedAt;
+        float _previewAt = -1f;
 
         public bool IsOpen { get; private set; }
         public bool StartOverVisible => IsOpen && _startOverButton != null && _startOverButton.activeSelf;
@@ -103,6 +105,16 @@ namespace Colony.Game
             if (_settings == null) return;
             _settings.SfxPercent = value;
             ShowSfx(_settings.SfxPercent);
+            PreviewSfx();
+        }
+
+        // 바꾼 효과음 크기를 바로 들려준다(멈춘 시간에도 들린다). 막대를 끄는 동안은 0.15초에 한 번.
+        void PreviewSfx()
+        {
+            float now = Time.realtimeSinceStartup;
+            if (_previewAt >= 0f && now - _previewAt < PreviewGapSeconds) return;
+            _previewAt = now;
+            SoundBoard.Play2D(SoundCue.UiClick);
         }
 
         public void SetMusic(float value)

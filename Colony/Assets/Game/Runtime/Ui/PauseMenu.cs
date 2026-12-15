@@ -153,14 +153,17 @@ namespace Colony.Game
         {
             _subOpen = false;
             _subClosedFrame = Time.frameCount;
-            if (IsOpen) _canvas.SetActive(true);
+            if (!IsOpen) return;
+            _canvas.SetActive(true);
+            _openedAt = Time.realtimeSinceStartup;   // 다시 보인 메뉴도 0.4초를 잰다: 조작법을 닫은 클릭(누를 때 닫힘)이 밑의 버튼을 누르지 않게
         }
 
         static Vector2 SlotPosition(int slot) => new Vector2(0f, -130f - slot * (ButtonSize.y + 18f));
 
         bool Ready() => Time.realtimeSinceStartup - _openedAt >= InputDelaySeconds;
 
-        void Press(Choice choice)
+        // 버튼 클릭: 메뉴가 (다시) 보인 지 0.4초 안이면 무시한다.
+        public void Press(Choice choice)
         {
             if (Ready()) Choose(choice);
         }

@@ -178,5 +178,23 @@ namespace Colony.Game.Tests
             Assert.AreEqual(1, _quits);
             Assert.AreEqual(1f, Time.timeScale);
         }
+
+        // 조작법을 닫은 클릭(누를 때 닫힘)은 다시 보인 메뉴의 버튼을 누르지 않는다: 메뉴가 다시 보이면 0.4초를 새로 잰다.
+        // (최종 검토에서 찾음 — 이 클릭이 "수송선으로"나 "게임 끄기" 위에서 떼지면 판을 포기하거나 게임이 꺼졌다)
+        [UnityTest]
+        public IEnumerator Menu_ignores_presses_right_after_the_controls_page_closes()
+        {
+            _pause.Open();
+            yield return new WaitForSecondsRealtime(0.5f);
+            _pause.Choose(PauseMenu.Choice.Controls);
+            yield return new WaitForSecondsRealtime(0.5f);
+            _controls.Close();
+            _pause.Press(PauseMenu.Choice.Quit);
+            Assert.AreEqual(0, _quits);
+            Assert.IsTrue(_pause.IsOpen);
+            yield return new WaitForSecondsRealtime(0.5f);
+            _pause.Press(PauseMenu.Choice.Quit);
+            Assert.AreEqual(1, _quits);
+        }
     }
 }

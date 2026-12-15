@@ -167,5 +167,39 @@ namespace Colony.Game.Tests
             yield return Tap(_keyboard.escapeKey);
             Assert.IsTrue(_screen.IsOpen);
         }
+
+        // 효과음 막대를 움직이면 그 크기로 딸깍 소리를 한 번 낸다(설계: 바꾸면 그 자리에서 바로 들린다). 끄는 동안 너무 잦지 않게 0.15초에 한 번.
+        [UnityTest]
+        public IEnumerator Sfx_slider_plays_a_preview_click()
+        {
+            var bank = ScriptableObject.CreateInstance<SoundBank>();
+            bank.entries = new[] { new SoundEntry { cue = SoundCue.UiClick, clips = new[] { AudioClip.Create("click", 4410, 1, 44100, false) }, maxPerFrame = 4 } };
+            var board = new GameObject("Sound");
+            board.SetActive(false);
+            board.transform.SetParent(_root.transform);
+            TestRig.SetField(board.AddComponent<SoundBoard>(), "bank", bank);
+            board.SetActive(true);
+            int clicks = 0;
+            System.Action<SoundCue> count = cue => { if (cue == SoundCue.UiClick) clicks++; };
+            SoundBoard.Played += count;
+            try
+            {
+                Open();
+                yield return null;
+                _screen.SetSfx(0.5f);
+                _screen.SetSfx(0.4f);
+                Assert.AreEqual(1, clicks);
+                yield return new WaitForSecondsRealtime(0.2f);
+                _screen.SetSfx(0.3f);
+                Assert.AreEqual(2, clicks);
+                _screen.SetMusic(0.3f);
+                Assert.AreEqual(2, clicks);                       // 음악 막대는 음악으로 들린다
+            }
+            finally
+            {
+                SoundBoard.Played -= count;
+                Object.Destroy(bank);
+            }
+        }
     }
 }
