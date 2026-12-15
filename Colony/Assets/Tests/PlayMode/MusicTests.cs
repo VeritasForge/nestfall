@@ -39,6 +39,25 @@ namespace Colony.Game.Tests
             return sum;
         }
 
+        // 설정에서 음악 크기를 바꾸면 이미 틀고 있는 곡에도 바로 들린다.
+        [UnityTest]
+        public IEnumerator Volume_change_reaches_the_playing_track()
+        {
+            var music = MakeMusic();
+            MusicPlayer.Play(MusicTrack.Ship);
+            yield return new WaitForSecondsRealtime(MusicPlayer.FadeSeconds + 0.2f);
+            try
+            {
+                MusicPlayer.Volume = 0.1f;
+                yield return null;
+                Assert.AreEqual(0.1f, TotalVolume(music), 0.001f);
+            }
+            finally
+            {
+                MusicPlayer.Volume = MusicPlayer.FullVolume;
+            }
+        }
+
         [UnityTest]
         public IEnumerator Music_changes_cleanly_on_scene_change()
         {

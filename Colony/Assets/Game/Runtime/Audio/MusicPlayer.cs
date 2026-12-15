@@ -8,6 +8,7 @@ namespace Colony.Game
     // 수송선·판 장면에 하나씩 있지만, 처음 생긴 것이 장면이 바뀌어도 살아남아 계속 틀고(DontDestroyOnLoad) 뒤에 생긴 것은 물러난다.
     // 그래서 장면이 바뀔 때도 곡이 끊기지 않고 1초 동안 겹치며 넘어간다. 같은 곡을 다시 부르면 그대로 둔다.
     // 겹치는 동안 두 곡의 크기 합은 Volume(음악 묶음의 크기)을 넘지 않는다. 멈춘 시간(보급품 화면)에도 넘어가도록 실제 시간으로 잰다.
+    // Volume을 바꾸면(설정 화면) 틀고 있는 곡에도 다음 프레임에 바로 반영된다.
     public sealed class MusicPlayer : MonoBehaviour
     {
         public const float FadeSeconds = 1f;
@@ -25,6 +26,7 @@ namespace Colony.Game
         MusicTrack _current;
 
         public static MusicTrack Current => _instance != null ? _instance._current : MusicTrack.None;
+        public const float FullVolume = 0.5f;                  // 음악 크기 100%일 때의 크기
         public static float Volume { get; set; } = 0.5f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -94,7 +96,12 @@ namespace Colony.Game
 
         void Update()
         {
-            if (_progress >= 1f) return;
+            if (_playing == null) return;            // 물러나는 두 번째 MusicPlayer(Awake에서 지움)
+            if (_progress >= 1f)
+            {
+                _playing.volume = Volume;
+                return;
+            }
             _progress = Mathf.Min(1f, _progress + Time.unscaledDeltaTime / FadeSeconds);
             _playing.volume = Volume * _progress;
             _fading.volume = Mathf.Min(_fadingFrom, Volume) * (1f - _progress);
