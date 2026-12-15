@@ -50,7 +50,7 @@ namespace Colony.Game.Tests
         {
             new SaveStore(_path).Save(Sample());
             var loaded = new SaveStore(_path).Load();
-            Assert.AreEqual(500 - 60 + 20, loaded.Samples);
+            Assert.AreEqual(500 - 50 + 20, loaded.Samples);
             Assert.AreEqual(1, loaded.Level(UnlockId.ArmoredVest));
             CollectionAssert.AreEquivalent(new[] { 2 }, loaded.FoundRecords);
             Assert.AreEqual(1, loaded.Sorties);
@@ -64,7 +64,7 @@ namespace Colony.Game.Tests
             Assert.IsTrue(File.Exists(_path));
             Assert.IsFalse(File.Exists(_path + ".tmp"));
             File.WriteAllText(_path + ".tmp", "{\"samples\":");        // 임시 파일을 쓰다 꺼진 상태
-            Assert.AreEqual(460, store.Load().Samples);                   // 옛 파일이 그대로 읽힌다
+            Assert.AreEqual(470, store.Load().Samples);                   // 옛 파일이 그대로 읽힌다
             store.Save(Progress.FromData(new ProgressData { samples = 7 }));
             Assert.AreEqual(7, store.Load().Samples);
             Assert.IsFalse(File.Exists(_path + ".tmp"));

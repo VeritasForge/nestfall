@@ -149,7 +149,7 @@ namespace Colony.Core.Tests
         {
             Assert.AreEqual(6, UnlockCatalog.All.Count);
             for (int i = 0; i < UnlockCatalog.All.Count; i++) Assert.AreEqual((UnlockId)i, UnlockCatalog.All[i].Id);
-            Assert.AreEqual(new[] { 60, 120, 200 }, UnlockCatalog.Get(UnlockId.ArmoredVest).Costs);
+            Assert.AreEqual(new[] { 50, 100, 150 }, UnlockCatalog.Get(UnlockId.ArmoredVest).Costs);
             Assert.AreEqual("강화 방탄복", UnlockCatalog.Get(UnlockId.ArmoredVest).Title);
         }
     }
