@@ -14,6 +14,7 @@ unity status --until-ready --project-path "$PROJECT" >/dev/null 2>&1
 unity command job wait --project-path "$PROJECT" -- --condition '{"member":"UnityEngine.Time.frameCount","op":"changed"}' --timeout 10 2>&1 | grep -m1 "met:"
 perl -e 'select(undef,undef,undef,0.5)'
 # Jay의 저장 파일을 쓰지 않게: 저장 위치를 임시 파일(매번 처음 상태)로 바꾸고, 이미 시작한 판에도 알린다.
+# 수송선의 시작 화면이 떠 있으면 저장 위치를 바꾼 뒤에 "시작"을 눌러 넘긴다(그래서 수송선은 임시 진행을 읽는다).
 # 이 값은 재생을 시작할 때마다 되돌아가므로(SaveStore.ResetOnPlay) Jay의 다음 플레이에는 남지 않는다.
 SAVE_LINE=$(unity command script eval --project-path "$PROJECT" -- --code '
 var path = System.IO.Path.Combine(UnityEngine.Application.temporaryCachePath, "playcheck-progress.json");
@@ -22,6 +23,8 @@ var temp = new Colony.Game.SaveStore(path);
 Colony.Game.SaveStore.Default = temp;
 foreach (var run in UnityEngine.Object.FindObjectsByType<Colony.Game.RunDirector>(UnityEngine.FindObjectsSortMode.None)) run.Store = temp;
 foreach (var ship in UnityEngine.Object.FindObjectsByType<Colony.Game.ShipDirector>(UnityEngine.FindObjectsSortMode.None)) ship.Store = temp;
+foreach (var title in UnityEngine.Object.FindObjectsByType<Colony.Game.TitleScreen>(UnityEngine.FindObjectsSortMode.None))
+    if (title.IsOpen) title.Choose(Colony.Game.TitleScreen.Choice.Start);
 return "save: " + path;' 2>&1 | tail -1)
 echo "$SAVE_LINE"
 # 저장 위치를 못 바꿨으면 확인 스크립트를 돌리지 않는다(Jay의 저장 파일을 쓰게 되므로).

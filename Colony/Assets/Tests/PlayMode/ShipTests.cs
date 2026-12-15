@@ -21,7 +21,12 @@ namespace Colony.Game.Tests
         ArmoryScreen _armory;
         RecordsScreen _records;
         ShipHud _hud;
+        TitleScreen _title;
+        SettingsScreen _settings;
         int _launches;
+        int _quits;
+        int _reloads;
+        const string SettingsPrefix = "Test.Ship.";
 
         public override void Setup()
         {
@@ -47,6 +52,11 @@ namespace Colony.Game.Tests
             _records = new GameObject("Records").AddComponent<RecordsScreen>();
             _records.transform.SetParent(_root.transform);
 
+            _title = new GameObject("Title").AddComponent<TitleScreen>();
+            _title.transform.SetParent(_root.transform);
+            _settings = new GameObject("Settings").AddComponent<SettingsScreen>();
+            _settings.transform.SetParent(_root.transform);
+            TitleScreen.ResetOnPlay();
             var holder = new GameObject("Ship");
             holder.SetActive(false);
             holder.transform.SetParent(_root.transform);
@@ -60,10 +70,17 @@ namespace Colony.Game.Tests
             TestRig.SetField(_ship, "message", _message);
             TestRig.SetField(_ship, "armory", _armory);
             TestRig.SetField(_ship, "records", _records);
+            TestRig.SetField(_ship, "title", _title);
+            TestRig.SetField(_ship, "settings", _settings);
             TestRig.SetField(_ship, "autoStart", false);
             holder.SetActive(true);
             _launches = 0;
             _ship.LaunchAction = () => _launches++;
+            _quits = 0;
+            _reloads = 0;
+            _ship.QuitAction = () => _quits++;
+            _ship.ReloadAction = () => _reloads++;
+            _ship.Settings = new GameSettings(SettingsPrefix);
             Physics.SyncTransforms();
         }
 
@@ -71,6 +88,8 @@ namespace Colony.Game.Tests
         {
             Object.Destroy(_root);
             RunHandoff.LastResult = null;
+            TitleScreen.ResetOnPlay();
+            new GameSettings(SettingsPrefix).DeleteAll();
             base.TearDown();
         }
 
@@ -282,6 +301,132 @@ namespace Colony.Game.Tests
             _ship.Begin(Progress.FromData(new ProgressData { sorties = 2 }), new RunResult { Abandoned = true, Depth = 10, AtNestCore = true });
             yield return null;
             Assert.AreEqual("둥지 중심에서 철수", _message.BodyText.Split('\n')[0]);
+        }
+
+        // 앱을 켜면 시작 화면이 먼저 뜨고, 진행은 "시작"을 누를 때 읽는다(확인 스크립트가 그 전에 저장 위치를 바꿀 수 있게).
+        [UnityTest]
+        public IEnumerator Title_comes_first_and_progress_loads_on_start()
+        {
+            int loads = 0;
+            _ship.Open(() => { loads++; return new Progress(); }, null);
+            yield return null;
+            Assert.IsTrue(_title.IsOpen);
+            Assert.IsTrue(_ship.TitleOpen);
+            Assert.AreEqual(0, loads);
+            Assert.IsFalse(_player.ControlEnabled);
+            _title.Choose(TitleScreen.Choice.Start);
+            yield return null;
+            Assert.AreEqual(1, loads);
+            Assert.IsFalse(_ship.TitleOpen);
+            Assert.AreEqual(Story.BriefingTitle, _message.TitleText);
+        }
+
+        [UnityTest]
+        public IEnumerator Title_shows_once_per_launch()
+        {
+            _ship.Open(() => new Progress(), null);
+            yield return null;
+            _title.Choose(TitleScreen.Choice.Start);
+            yield return null;
+            Assert.IsTrue(TitleScreen.ShownThisLaunch);
+            Assert.IsTrue(_message.IsOpen);
+            _message.Close();
+            yield return null;
+            _message.Close();
+            yield return null;
+            Object.Destroy(_ship.gameObject);
+            yield return null;
+            var holder = new GameObject("Ship Again");
+            holder.SetActive(false);
+            holder.transform.SetParent(_root.transform);
+            var again = holder.AddComponent<ShipDirector>();
+            foreach (var field in new[] { "player", "interactor", "recordsTerminal", "armoryTerminal", "podTerminal", "hud", "message", "armory", "records", "title", "settings" })
+                TestRig.SetField(again, field, TestRig.GetField(_ship, field));
+            TestRig.SetField(again, "autoStart", false);
+            holder.SetActive(true);
+            again.Open(() => new Progress(), null);
+            yield return null;
+            Assert.IsFalse(_title.IsOpen);
+            Assert.IsTrue(_message.IsOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator First_launch_shows_controls_after_briefing()
+        {
+            _ship.Begin(new Progress(), null);
+            yield return null;
+            Assert.AreEqual(Story.BriefingTitle, _message.TitleText);
+            _message.Close();
+            yield return null;
+            Assert.IsTrue(_message.IsOpen);
+            Assert.AreEqual(ControlsText.Title, _message.TitleText);
+            Assert.AreEqual(ControlsText.Body, _message.BodyText);
+            Assert.IsTrue(_ship.ScreenOpen);
+            _message.Close();
+            yield return null;
+            Assert.IsFalse(_ship.ScreenOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator Returning_player_skips_controls()
+        {
+            _ship.Begin(Progress.FromData(new ProgressData { sorties = 1 }), null);
+            yield return null;
+            _message.Close();
+            yield return null;
+            Assert.IsFalse(_message.IsOpen);
+            Assert.IsFalse(_ship.ScreenOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator Title_settings_return_to_title()
+        {
+            _ship.Open(() => new Progress(), null);
+            yield return null;
+            _title.Choose(TitleScreen.Choice.Settings);
+            yield return null;
+            Assert.IsTrue(_settings.IsOpen);
+            Assert.IsFalse(_title.IsOpen);
+            Assert.IsTrue(_settings.StartOverVisible);
+            _settings.Close();
+            yield return null;
+            Assert.IsTrue(_title.IsOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator Title_quit_calls_quit()
+        {
+            _ship.Open(() => new Progress(), null);
+            yield return null;
+            _title.Choose(TitleScreen.Choice.Quit);
+            Assert.AreEqual(1, _quits);
+        }
+
+        // 처음부터 다시: 지금 진행을 백업 파일로 복사해 두고, 새 진행(출동 0)을 저장하고, 판 기록에 한 줄을 남긴 뒤 수송선을 다시 연다.
+        [Test]
+        public void Start_over_backs_up_and_resets()
+        {
+            string folder = System.IO.Path.Combine(Application.temporaryCachePath, "start-over-" + System.Guid.NewGuid().ToString("N"));
+            try
+            {
+                var store = new SaveStore(System.IO.Path.Combine(folder, SaveStore.FileName));
+                store.Save(Progress.FromData(new ProgressData { samples = 169, sorties = 12 }));
+                _ship.Store = store;
+                _ship.StartOver();
+                var backups = System.IO.Directory.GetFiles(folder, "progress.backup-*.json");
+                Assert.AreEqual(1, backups.Length);
+                StringAssert.Contains("\"samples\": 169", System.IO.File.ReadAllText(backups[0]));
+                var fresh = new SaveStore(store.Path).Load();
+                Assert.AreEqual(0, fresh.Samples);
+                Assert.AreEqual(0, fresh.Sorties);
+                Assert.AreEqual(1, _reloads);
+                var log = System.IO.File.ReadAllLines(System.IO.Path.Combine(folder, RunLog.FileName));
+                StringAssert.EndsWith("\t새로 시작", log[log.Length - 1]);
+            }
+            finally
+            {
+                if (System.IO.Directory.Exists(folder)) System.IO.Directory.Delete(folder, true);
+            }
         }
 
         [UnityTest]

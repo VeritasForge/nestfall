@@ -24,7 +24,7 @@ var ship = Object.FindAnyObjectByType<ShipDirector>();
 await Wait.Until(() => ship.Progress != null, timeoutMs: 5000);
 var message = Object.FindAnyObjectByType<MessageScreen>();
 string briefing = message.TitleText;
-message.Close();
+for (int i = 0; i < 3 && message.IsOpen; i++) message.Close();   // 출동 안내, 조작법
 await Wait.Until(() => !ship.ScreenOpen, timeoutMs: 2000);
 foreach (var terminal in Object.FindObjectsByType<Terminal>(FindObjectsSortMode.None))
     if (terminal.Prompt == "강하") terminal.Use();

@@ -5,7 +5,8 @@ using UnityEngine;
 
 namespace Colony.Game
 {
-    // 수송선의 흐름: 진행을 읽고, 처음이면 출동 안내를, 판에서 돌아왔으면 깨어남 글(대원 N호, 지난 판 결과)을 보인다.
+    // 수송선의 흐름: 앱을 켠 뒤 처음이면 시작 화면(시작·설정·나가기)을 띄우고, 시작하면 진행을 읽는다.
+    // 처음 출동이면 출동 안내와 조작법을, 판에서 돌아왔으면 깨어남 글(대원 N호, 지난 판 결과)을 보인다.
     // 단말기를 바라보면 안내가 뜨고 E로 쓴다: 기록 단말기(찾은 기록 읽기), 장비 단말기(샘플로 해금, 바로 저장), 강하정(판 시작).
     // 화면이 열린 동안은 조작과 단말기 쓰기를 끄고, 닫힌 다음 프레임에 다시 켠다(닫은 E로 다시 열리지 않게).
     // 수송선에서는 총을 쓰지 않는다.
@@ -30,23 +31,99 @@ namespace Colony.Game
         [SerializeField] MessageScreen message;
         [SerializeField] ArmoryScreen armory;
         [SerializeField] RecordsScreen records;
+        [SerializeField] TitleScreen title;               // 없으면(검사) 시작 화면 없이 바로 시작한다
+        [SerializeField] SettingsScreen settings;
         [SerializeField] bool autoStart = true;           // 검사에서는 끄고 Begin을 직접 부른다
 
         int _closedFrame = -1;
         bool _launched;
+        GameSettings _settings;
+        Func<Progress> _load;
+        RunResult _last;
 
         public SaveStore Store { get; set; }              // 해금을 저장할 곳. null이면 파일에 쓰지 않는다(검사)
         public Progress Progress { get; private set; }
         public Action LaunchAction { get; set; } = SceneFlow.LoadRun;
         public bool ScreenOpen { get; private set; }
+        public Action QuitAction { get; set; } = GameExit.Quit;
+        public Action ReloadAction { get; set; } = SceneFlow.LoadShip;    // 처음부터 다시 뒤에 수송선을 다시 연다
+        public bool TitleOpen { get; private set; }
+
+        public GameSettings Settings                       // 설정 화면이 쓰는 값. 검사는 검사용 접두사로 바꾼다
+        {
+            get => _settings ??= GameSettings.Default;
+            set => _settings = value;
+        }
 
         void Start()
         {
             if (!autoStart) return;
             Store = SaveStore.Default;
+            Settings.Apply();
+            Settings.ApplyScreen();
             var last = RunHandoff.LastResult;
             RunHandoff.LastResult = null;
-            Begin(Store.Load(), last);
+            MusicPlayer.Play(MusicTrack.Ship);
+            Open(() => Store.Load(), last);
+        }
+
+        // 앱을 켠 뒤 처음이면 시작 화면을 띄우고, "시작"을 누를 때 진행을 읽어 시작한다(확인 스크립트가 그 전에 저장 위치를 바꿀 수 있게).
+        // 이미 보였으면(판에서 돌아옴, 처음부터 다시) 바로 시작한다.
+        public void Open(Func<Progress> load, RunResult last)
+        {
+            if (title == null || TitleScreen.ShownThisLaunch)
+            {
+                Begin(load(), last);
+                return;
+            }
+            _load = load;
+            _last = last;
+            player.SetArmed(false);
+            ShowTitle();
+        }
+
+        void ShowTitle()
+        {
+            TitleOpen = true;
+            player.SetMenuOpen(true);
+            title.Show(OnTitleChoice);
+        }
+
+        void OnTitleChoice(TitleScreen.Choice choice)
+        {
+            switch (choice)
+            {
+                case TitleScreen.Choice.Start:
+                    TitleOpen = false;
+                    Begin(_load(), _last);                    // 안내 글이 바로 뜨므로 조작은 그 글을 닫을 때 켜진다
+                    break;
+                case TitleScreen.Choice.Settings:
+                    if (settings != null) settings.Show(Settings, player.Look, StartOver, ShowTitle);
+                    else ShowTitle();
+                    break;
+                case TitleScreen.Choice.Quit:
+                    QuitAction?.Invoke();
+                    break;
+            }
+        }
+
+        // 설정의 "처음부터 다시"(수송선에서만): 지금 진행을 백업 파일로 복사해 두고, 새 진행(출동 0)을 저장하고,
+        // 판 기록에 한 줄을 남긴 뒤 수송선을 다시 연다(시작 화면은 이미 보였으므로 출동 안내와 조작법부터).
+        // 백업이나 저장에 실패하면 진행을 바꾸지 않고 수송선도 그대로 둔다.
+        public void StartOver()
+        {
+            try
+            {
+                Store?.Backup(DateTime.Now);
+                Store?.Save(new Progress());
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("처음부터 다시 하지 못했다: " + e.Message);
+                return;
+            }
+            RunLog.Append(Store, RunLogLine.StartOver(DateTime.Now));
+            ReloadAction?.Invoke();
         }
 
         public void Begin(Progress progress, RunResult lastResult)
@@ -61,7 +138,8 @@ namespace Colony.Game
             podTerminal.Used += Launch;
 
             if (lastResult != null) OpenMessage(WakeTitle(), WakeBody(lastResult));
-            else if (progress.Sorties == 0) OpenMessage(Story.BriefingTitle, Story.Briefing);
+            else if (progress.Sorties == 0)
+                OpenMessage(Story.BriefingTitle, Story.Briefing, () => OpenMessage(ControlsText.Title, ControlsText.Body));
             else OpenMessage(WakeTitle(), StandBy);
         }
 
@@ -127,10 +205,11 @@ namespace Colony.Game
             }
         }
 
-        void OpenMessage(string title, string body)
+        // then이 있으면 이 글을 닫을 때 화면을 닫지 않고 then을 부른다(출동 안내 → 조작법).
+        void OpenMessage(string heading, string body, Action then = null)
         {
             OpenScreen();
-            message.Show(title, body, CloseScreen);
+            message.Show(heading, body, then ?? CloseScreen);
         }
 
         void OpenScreen()

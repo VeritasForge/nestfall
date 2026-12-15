@@ -138,5 +138,33 @@ namespace Colony.Game.Tests
             }
             Assert.AreEqual("{깨짐", File.ReadAllText(_path));
         }
+
+        // 처음부터 다시 전에 지금 진행을 같은 폴더에 복사해 둔다.
+        [Test]
+        public void Backup_copies_the_file()
+        {
+            new SaveStore(_path).Save(Sample());
+            string backup = new SaveStore(_path).Backup(new DateTime(2026, 12, 15, 21, 4, 5));
+            StringAssert.IsMatch(@"^progress\.backup-\d{8}-\d{6}\.json$", Path.GetFileName(backup));
+            Assert.AreEqual(File.ReadAllText(_path), File.ReadAllText(backup));
+        }
+
+        [Test]
+        public void Backup_without_a_file_returns_null()
+        {
+            Assert.IsNull(new SaveStore(_path).Backup(DateTime.Now));
+        }
+
+        [Test]
+        public void Two_backups_in_the_same_second_are_both_kept()
+        {
+            new SaveStore(_path).Save(Sample());
+            var at = new DateTime(2026, 12, 15, 21, 4, 5);
+            string first = new SaveStore(_path).Backup(at);
+            string second = new SaveStore(_path).Backup(at);
+            Assert.AreNotEqual(first, second);
+            Assert.IsTrue(File.Exists(first));
+            Assert.IsTrue(File.Exists(second));
+        }
     }
 }

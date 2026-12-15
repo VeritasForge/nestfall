@@ -10,7 +10,7 @@ await Wait.Until(() => ship.Progress != null, timeoutMs: 5000);
 var message = Object.FindAnyObjectByType<MessageScreen>();
 string first = message.TitleText;
 bool unarmed = !Object.FindAnyObjectByType<Player>().Armed;
-message.Close();
+for (int i = 0; i < 3 && message.IsOpen; i++) message.Close();   // 출동 안내, 조작법
 await Wait.Until(() => !ship.ScreenOpen, timeoutMs: 2000);
 
 Terminal pod = null, armoryTerminal = null;

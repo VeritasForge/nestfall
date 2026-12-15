@@ -6,7 +6,8 @@ using Colony.Game;
 
 var ship = Object.FindAnyObjectByType<ShipDirector>();
 await Wait.Until(() => ship.Progress != null, timeoutMs: 5000);
-Object.FindAnyObjectByType<MessageScreen>().Close();
+var first = Object.FindAnyObjectByType<MessageScreen>();
+for (int i = 0; i < 3 && first.IsOpen; i++) first.Close();   // 출동 안내, 조작법
 await Wait.Until(() => !ship.ScreenOpen, timeoutMs: 2000);
 foreach (var terminal in Object.FindObjectsByType<Terminal>(FindObjectsSortMode.None))
     if (terminal.Prompt == "강하") terminal.Use();

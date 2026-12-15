@@ -84,6 +84,22 @@ namespace Colony.Game
             else File.Move(temp, Path);
         }
 
+        // 지금 파일을 같은 폴더에 progress.backup-<날짜와 시각>.json으로 복사해 두고 그 경로를 돌려준다(처음부터 다시 전에).
+        // 같은 초에 또 만들면 -2, -3 …을 붙인다. 파일이 없으면 null.
+        public string Backup(DateTime at)
+        {
+            if (!File.Exists(Path)) return null;
+            string folder = System.IO.Path.GetDirectoryName(Path) ?? "";
+            string name = System.IO.Path.GetFileNameWithoutExtension(Path);
+            string extension = System.IO.Path.GetExtension(Path);
+            string stamp = at.ToString("yyyyMMdd-HHmmss");
+            string target = System.IO.Path.Combine(folder, $"{name}.backup-{stamp}{extension}");
+            for (int i = 2; File.Exists(target); i++)
+                target = System.IO.Path.Combine(folder, $"{name}.backup-{stamp}-{i}{extension}");
+            File.Copy(Path, target);
+            return target;
+        }
+
         // 깨진 파일의 이름을 바꿔 남긴다. 바꿀 수 없으면 false.
         bool KeepBrokenFile()
         {

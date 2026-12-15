@@ -13,7 +13,7 @@ using Colony.Game;
 var message = Object.FindAnyObjectByType<MessageScreen>();
 var ship = Object.FindAnyObjectByType<ShipDirector>();
 await Wait.Until(() => ship.Progress != null, timeoutMs: 5000);
-message.Close();
+for (int i = 0; i < 3 && message.IsOpen; i++) message.Close();   // 출동 안내, 조작법
 await Wait.Until(() => !ship.ScreenOpen, timeoutMs: 2000);
 
 var origin = new Vector3(500f, 0f, 500f);
