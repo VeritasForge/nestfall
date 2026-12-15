@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -37,6 +38,20 @@ namespace Colony.Game
                 _weaponKeys[i] = new InputAction("Weapon" + (i + 1), InputActionType.Button, "<Keyboard>/" + (i + 1));
             _sensitivityDown = new InputAction("SensitivityDown", InputActionType.Button, "<Keyboard>/minus");
             _sensitivityUp = new InputAction("SensitivityUp", InputActionType.Button, "<Keyboard>/equals");
+        }
+
+        // 이 입력들의 실제 키·버튼 경로(합성 바인딩의 W·A·S·D 포함). 조작법 화면과 맞는지 검사가 본다.
+        public IEnumerable<string> BindingPaths
+        {
+            get
+            {
+                var actions = new List<InputAction>
+                    { _move, _look, _jump, _dash, _fire, _reload, _melee, _sensitivityDown, _sensitivityUp };
+                actions.AddRange(_weaponKeys);
+                foreach (var action in actions)
+                    foreach (var binding in action.bindings)
+                        if (!binding.isComposite) yield return binding.path;
+            }
         }
 
         public Vector2 Move => _move.ReadValue<Vector2>();
