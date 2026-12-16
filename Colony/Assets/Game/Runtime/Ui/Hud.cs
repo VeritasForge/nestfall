@@ -17,6 +17,7 @@ namespace Colony.Game
         const string SlotSeparator = "   ";
         const string HealthLabel = "체력";
         const string ReloadingLabel = "재장전 중";
+        const string ReloadHint = "R 재장전";   // 탄창이 1/4 이하로 남고 여분 탄이 있을 때 탄약 판 아래에 띄운다
         const string WaveFormat = "웨이브 {0} / {1}";
         const string ZoneFormat = "구역 {0} / {1}";
         const string DeathMessage = "전사 — 다음 대원 투입 준비 중";
@@ -43,6 +44,7 @@ namespace Colony.Game
         const float RadarSize = 240f;
         const float RadarMargin = 40f;
         const float RadarDotSize = 14f;
+        static readonly Color ReloadHintColor = new Color(1f, 0.72f, 0.3f);
         static readonly Color RadarDotColor = new Color(1f, 0.25f, 0.2f);
         static readonly Color RadarFarDotColor = new Color(1f, 0.25f, 0.2f, 0.45f);
         static readonly Color RadarLineColor = new Color(1f, 1f, 1f, 0.35f);
@@ -76,6 +78,7 @@ namespace Colony.Game
         string _slotsPlain = "";
         TMP_Text _magazine;
         TMP_Text _reserve;
+        TMP_Text _reloadHint;
         TMP_Text _death;
         GameObject _deathPanel;
         GameObject _aim;
@@ -116,6 +119,8 @@ namespace Colony.Game
         public string WeaponSlotsText => _slotsPlain;   // 예: "1 소총   2 산탄총" (화면에서는 지금 무기만 밝게)
         public string MagazineText => _magazine.text;
         public string ReserveText => _reserve.text;
+        public bool ReloadHintVisible => _reloadHint != null && _reloadHint.gameObject.activeSelf;
+        public string ReloadHintText => _reloadHint != null ? _reloadHint.text : "";
         public int DashPipCount => _dashPips.Length;
         public int DashPipsLit { get; private set; }
         public bool DeathMessageVisible => _deathPanel.activeSelf;
@@ -409,6 +414,8 @@ namespace Colony.Game
                 _shownReserve = weapon.Ammo.Reserve;
                 _reserve.text = weapon.IsReloading ? ReloadingLabel : "/ " + weapon.Ammo.Reserve;
             }
+            bool hint = weapon.Ammo.IsLow && weapon.Ammo.Reserve > 0 && !weapon.IsReloading;
+            if (hint != _reloadHint.gameObject.activeSelf) _reloadHint.gameObject.SetActive(hint);
 
             if (_dashPips.Length != _player.Motor.Dash.Max) BuildDashPips(_player.Motor.Dash.Max);   // 추가 추진기
             int available = _player.Motor.Dash.Available;
@@ -560,6 +567,10 @@ namespace Colony.Game
                 new Vector2(260f, 104f), 96f, TextAlignmentOptions.Right, TextColor);
             _reserve = Label("Reserve", root, bottomRight, bottomRight, new Vector2(-60f, 50f),
                 new Vector2(260f, 40f), 30f, TextAlignmentOptions.Right, DimTextColor);
+            _reloadHint = Label("ReloadHint", root, bottomRight, bottomRight, new Vector2(-60f, 4f),
+                new Vector2(260f, 34f), 26f, TextAlignmentOptions.Right, ReloadHintColor);
+            _reloadHint.text = ReloadHint;
+            _reloadHint.gameObject.SetActive(false);
 
             // 가운데 띠: 전사 안내 (전사했을 때만 보인다)
             var band = Box("DeathBand", root, center, center, Vector2.zero, new Vector2(0f, 140f), new Color(0f, 0f, 0f, 0.6f));

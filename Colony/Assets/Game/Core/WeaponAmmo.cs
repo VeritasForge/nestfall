@@ -18,6 +18,7 @@ namespace Colony.Core
         public int Reserve { get; private set; }
         public int ReserveMax { get; }
         public bool IsEmpty => Loaded == 0 && Reserve == 0;
+        public bool IsLow => Loaded * 4 <= MagazineSize;   // 탄창이 1/4 이하로 남았다(화면의 재장전 알림)
 
         public bool TryConsume()
         {

@@ -259,5 +259,49 @@ namespace Colony.Game.Tests
             yield return null;
             Assert.AreEqual(0.5f, _hud.BossFill, 0.01f);
         }
+
+        // 탄창이 1/4 이하로 남고 여분 탄이 있으면 탄약 아래에 "R 재장전"이 뜬다(재장전 키를 모르는 사람을 위해).
+        [UnityTest]
+        public IEnumerator Hint_shows_when_the_magazine_is_low()
+        {
+            yield return null;
+            Assert.IsFalse(_hud.ReloadHintVisible);
+            for (int i = 0; i < 18; i++) _player.Weapon.Ammo.TryConsume();   // 24발 중 6발 남음
+            yield return null;
+            Assert.IsTrue(_hud.ReloadHintVisible);
+            Assert.AreEqual("R 재장전", _hud.ReloadHintText);
+        }
+
+        [UnityTest]
+        public IEnumerator Hint_hides_while_reloading_and_when_full()
+        {
+            for (int i = 0; i < 18; i++) _player.Weapon.Ammo.TryConsume();
+            yield return null;
+            Assert.IsTrue(_hud.ReloadHintVisible);
+            _player.Weapon.RequestReload();
+            yield return null;
+            Assert.IsFalse(_hud.ReloadHintVisible);
+            float end = Time.time + 5f;
+            while (_player.Weapon.IsReloading && Time.time < end) yield return null;
+            yield return null;
+            Assert.IsFalse(_player.Weapon.IsReloading);
+            Assert.IsFalse(_hud.ReloadHintVisible);
+        }
+
+        [UnityTest]
+        public IEnumerator Hint_hides_without_reserve()
+        {
+            var ammo = _player.Weapon.Ammo;
+            while (ammo.Reserve > 0)                                         // 여분을 다 쓴다
+            {
+                while (ammo.TryConsume()) { }
+                ammo.Reload();
+            }
+            for (int i = 0; i < 18 && ammo.Loaded > 1; i++) ammo.TryConsume();
+            yield return null;
+            Assert.IsTrue(ammo.IsLow);
+            Assert.AreEqual(0, ammo.Reserve);
+            Assert.IsFalse(_hud.ReloadHintVisible);
+        }
     }
 }

@@ -59,5 +59,16 @@ namespace Colony.Core.Tests
             Assert.AreEqual(20, a.Loaded);
             Assert.AreEqual(19, a.Reload());
         }
+
+        // 탄창이 1/4 이하로 남으면 "적다"(화면의 R 재장전 알림).
+        [Test]
+        public void Low_means_a_quarter_or_less()
+        {
+            var ammo = new WeaponAmmo(24, 96, 192);
+            for (int i = 0; i < 17; i++) ammo.TryConsume();   // 7발 남음
+            Assert.IsFalse(ammo.IsLow);
+            ammo.TryConsume();                                 // 6발 = 1/4
+            Assert.IsTrue(ammo.IsLow);
+        }
     }
 }
