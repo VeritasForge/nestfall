@@ -157,6 +157,7 @@ public static class ArenaBuilder
         var root = NewEnemyRoot<EnemyCharger>("Charger", 1f, 0.4f);
         var body = EnemyPart(PrimitiveType.Capsule, "Body", root.transform, new Vector3(0f, 0.5f, 0f),
             new Vector3(0.8f, 0.5f, 0.8f), material);
+        Eyes(root.transform, "Charger", new Vector3(0f, 0.72f, 0.34f), 0.14f, 0.15f, new Color(1f, 0.85f, 0.15f));
         FinishEnemy(root, material, new[] { body }, 1.35f);
         SaveEnemyPrefab(root, ChargerPrefabPath);
         return "Charger prefab: " + ChargerPrefabPath;
@@ -190,6 +191,7 @@ public static class ArenaBuilder
         var spitter = new SerializedObject(root.GetComponent<EnemySpitter>());
         spitter.FindProperty("body").objectReferenceValue = shape;
         spitter.ApplyModifiedPropertiesWithoutUndo();
+        Eyes(shape, "Spitter", new Vector3(0f, 1.5f, 0.44f), 0.16f, 0.16f, new Color(0.45f, 1f, 0.1f));
         FinishEnemy(root, material, new[] { body, head }, 2.05f);
         SaveEnemyPrefab(root, SpitterPrefabPath);
         return "Spitter prefab: " + SpitterPrefabPath + (created ? " (tuning created)" : " (tuning kept)");
@@ -218,6 +220,7 @@ public static class ArenaBuilder
         var brute = new SerializedObject(root.GetComponent<EnemyBrute>());
         brute.FindProperty("body").objectReferenceValue = shape;
         brute.ApplyModifiedPropertiesWithoutUndo();
+        Eyes(shape, "Brute", new Vector3(0f, 1.5f, 0.66f), 0.24f, 0.22f, new Color(1f, 0.5f, 0.05f));
         FinishEnemy(root, material, new[] { body, shoulders }, 2.75f);
         SaveEnemyPrefab(root, BrutePrefabPath);
         return "Brute prefab: " + BrutePrefabPath + (created ? " (tuning created)" : " (tuning kept)");
@@ -247,6 +250,7 @@ public static class ArenaBuilder
         var boss = new SerializedObject(root.GetComponent<EnemyBoss>());
         boss.FindProperty("body").objectReferenceValue = shape;
         boss.ApplyModifiedPropertiesWithoutUndo();
+        Eyes(shape, "Boss", new Vector3(0f, 3.3f, 1.7f), 0.32f, 0.34f, Color.white);
         FinishEnemy(root, material, parts, 4.9f);
         var voice = new SerializedObject(root.GetComponent<CreatureVoice>());
         voice.FindProperty("call").intValue = (int)SoundCue.BossRoar;
@@ -307,6 +311,26 @@ public static class ArenaBuilder
     }
 
     // 보이기만 하는 몸 부분(충돌체 없음).
+    const float EyeGlow = 1.8f;   // 눈의 밝기 배수(1보다 커야 빛 번짐에 걸린다). 캡처를 보고 맞춘 값
+
+    // 빛나는 눈 둘(6단계: 어두운 방에서도 적의 위치가 보이게). 머리 앞쪽(+Z)에 작은 구를 놓는다.
+    // 조명이 아니라 빛나는 재질만 쓰고(성능), 충돌체·그림자가 없고, 맞았을 때 번쩍이는 대상에도 넣지 않는다.
+    // 색은 방의 조명색(붉은 비상등, 청록·보라 둥지 빛)과 구별되게 종류마다 다르다. 진짜 적 모델을 넣을 때 다시 붙인다.
+    static void Eyes(Transform parent, string enemy, Vector3 center, float halfSpacing, float size, Color color)
+    {
+        string path = "Assets/Game/Materials/Eye" + enemy + ".mat";
+        var material = UnlitMaterial(path, color * EyeGlow);
+        material.color = color * EyeGlow;
+        EditorUtility.SetDirty(material);
+        foreach (float side in new[] { -1f, 1f })
+        {
+            var eye = EnemyPart(PrimitiveType.Sphere, side < 0f ? "Eye Left" : "Eye Right", parent,
+                center + new Vector3(side * halfSpacing, 0f, 0f), Vector3.one * size, material);
+            eye.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            eye.receiveShadows = false;
+        }
+    }
+
     static Renderer EnemyPart(PrimitiveType type, string name, Transform parent, Vector3 position, Vector3 scale,
         Material material)
     {
