@@ -14,6 +14,7 @@ namespace Colony.Game
         float _pitch;
 
         public float Sensitivity { get; private set; }
+        public float SensitivityScale { get; set; } = 1f;   // 조준 중에 시선에만 곱한다(저장되는 감도는 그대로)
         public event Action<float> SensitivityChanged;   // 키로 바꿨을 때만 발생
 
         public void Init(PlayerTuning tuning, Transform cameraPivot)
@@ -39,8 +40,9 @@ namespace Colony.Game
         public void AddLook(Vector2 delta)
         {
             if (_tuning == null) return;
-            transform.Rotate(0f, delta.x * Sensitivity, 0f, Space.Self);
-            _pitch = Mathf.Clamp(_pitch - delta.y * Sensitivity, -PitchLimit, PitchLimit);
+            float sensitivity = Sensitivity * SensitivityScale;
+            transform.Rotate(0f, delta.x * sensitivity, 0f, Space.Self);
+            _pitch = Mathf.Clamp(_pitch - delta.y * sensitivity, -PitchLimit, PitchLimit);
             if (_cameraPivot != null)
                 _cameraPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
         }

@@ -21,6 +21,7 @@ namespace Colony.Game
         PlayerLook _look;
         ViewKick _view;
         MuzzleFlash _muzzle;
+        WeaponViews _views;
         readonly FireGate _fireGate = new FireGate();
         bool _controlEnabled = true;
         bool _menuOpen;
@@ -37,6 +38,7 @@ namespace Colony.Game
         public PlayerStats Stats { get; private set; }
         public bool Invulnerable { get; set; }   // 켜져 있으면 피해를 받지 않는다(보스를 쓰러뜨린 뒤)
         public bool Armed => _armed;             // 총을 쓰는지(수송선에서는 꺼짐)
+        public bool IsAiming { get; private set; } // 조준 모드(오른쪽 버튼을 누르는 동안): 시야가 좁아지고 마우스·걷기가 느려진다
         public bool MenuOpen => _menuOpen;       // 마우스로 고르는 화면(안내 글, 장비, 보급품, 시작 화면, 멈춤 메뉴)이 열려 있다
         public bool MenuClosedThisFrame => Time.frameCount == _menuClosedFrame;   // 이번 프레임에 화면이 닫혔다(닫은 Esc를 다시 읽지 않게)
 
@@ -65,8 +67,9 @@ namespace Colony.Game
             if (_view != null) _view.Init(feel, aimCamera, Motor);
             _muzzle = GetComponentInChildren<MuzzleFlash>(true);
             if (_muzzle != null) _muzzle.Init(feel);
-            var views = gunView != null ? gunView.GetComponent<WeaponViews>() : null;
-            if (views != null) views.Bind(Weapon);   // 손에 든 총 모델이 지금 무기를 따라 바뀐다
+            _views = gunView != null ? gunView.GetComponent<WeaponViews>() : null;
+            if (_views != null) _views.Bind(Weapon);   // 손에 든 총 모델이 지금 무기를 따라 바뀐다
+            Weapon.AimSpreadScale = feel != null ? feel.aimSpreadScale : 0.5f;
             Weapon.Fired += OnFired;
             Body.Damaged += OnDamaged;
             Explosion.Detonated += OnExplosion;
@@ -172,9 +175,24 @@ namespace Colony.Game
             }
         }
 
+        // 조준 모드: 총을 쓰고, 조작이 켜져 있고, 오른쪽 버튼을 누르고 있고, 조준할 수 있는 무기 상태일 때.
+        // 화면이 열리거나 재장전을 시작하면 바로 풀려 시야·감도·걷기가 평소로 돌아온다.
+        void UpdateAim()
+        {
+            bool aiming = _armed && _controlEnabled && _controls.AimHeld && Weapon.CanAim;
+            if (aiming == IsAiming) return;
+            IsAiming = aiming;
+            _look.SensitivityScale = aiming && feel != null ? feel.aimSensitivityScale : 1f;
+            Motor.SpeedScale = aiming && feel != null ? feel.aimMoveScale : 1f;
+            Weapon.Aiming = aiming;
+            if (_view != null) _view.SetAim(aiming);
+            if (_views != null) _views.SetAiming(aiming);
+        }
+
         void Update()
         {
             bool lockedThisFrame = UpdateCursorLock();
+            UpdateAim();
             if (!_controlEnabled || Time.frameCount == _menuClosedFrame) return;
 
             Motor.SetMoveInput(_controls.Move);

@@ -15,7 +15,7 @@ namespace Colony.Game.Tests
             {
                 "<Keyboard>/w", "<Keyboard>/a", "<Keyboard>/s", "<Keyboard>/d", "<Mouse>/leftButton", "<Keyboard>/r",
                 "<Keyboard>/leftShift", "<Keyboard>/space", "<Keyboard>/f", "<Keyboard>/1", "<Keyboard>/2", "<Keyboard>/3",
-                "<Keyboard>/minus", "<Keyboard>/equals",
+                "<Keyboard>/minus", "<Keyboard>/equals", "<Mouse>/rightButton", "<Keyboard>/g", "<Keyboard>/4",
             })
                 CollectionAssert.Contains(paths, path);
         }

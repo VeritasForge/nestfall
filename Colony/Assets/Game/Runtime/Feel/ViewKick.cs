@@ -13,6 +13,7 @@ namespace Colony.Game
         Camera _camera;
         PlayerMotor _motor;
         float _baseFov;
+        bool _aiming;
         float _recoil;
         float _shakeLeft;
         Vector2 _shake;
@@ -24,6 +25,9 @@ namespace Colony.Game
             _motor = motor;
             if (camera != null) _baseFov = camera.fieldOfView;
         }
+
+        // 조준 모드: 시야를 FeelTuning.aimFov로 좁힌다(확대). 풀면 원래 시야로 돌아온다.
+        public void SetAim(bool aiming) => _aiming = aiming;
 
         public void Kick()
         {
@@ -59,8 +63,10 @@ namespace Colony.Game
 
             if (_camera != null && _motor != null)
             {
-                float target = _baseFov + (_motor.IsDashing ? _feel.dashFovBoost : 0f);
-                float rate = Mathf.Max(Mathf.Abs(_feel.dashFovBoost), 0.01f) / FovChangeSeconds;
+                float target = (_aiming ? _feel.aimFov : _baseFov) + (_motor.IsDashing ? _feel.dashFovBoost : 0f);
+                float dashRate = Mathf.Max(Mathf.Abs(_feel.dashFovBoost), 0.01f) / FovChangeSeconds;
+                float aimRate = Mathf.Abs(_baseFov - _feel.aimFov) / Mathf.Max(0.01f, _feel.aimSeconds);
+                float rate = Mathf.Max(dashRate, aimRate);
                 _camera.fieldOfView = Mathf.MoveTowards(_camera.fieldOfView, target, rate * dt);
             }
         }

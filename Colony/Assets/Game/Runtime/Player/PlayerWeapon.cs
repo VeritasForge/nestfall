@@ -41,6 +41,11 @@ namespace Colony.Game
         public float ReloadSeconds => Tuning == null ? 0f : Tuning.reloadSeconds * (_stats != null ? _stats.ReloadTimeMultiplier : 1f);
         public float ShotsPerSecond => Tuning == null ? 0f : Tuning.shotsPerSecond * FireRateMultiplier;
 
+        public bool Aiming { get; set; }                     // 조준 모드(Player가 정한다). 산탄이 덜 퍼진다
+        public float AimSpreadScale { get; set; } = 0.5f;
+        public bool CanAim => Tuning != null && !IsReloading;
+        public float SpreadDegrees => Tuning == null ? 0f : Tuning.spreadDegrees * (Aiming ? AimSpreadScale : 1f);
+
         public event Action Fired;
         public event Action<Vector3> Impact;   // 맞은 지점
         public event Action<Damageable, bool> HitTarget;   // 살아 있는 대상을 맞혔을 때. bool은 이번 공격으로 죽었는지
@@ -251,7 +256,7 @@ namespace Colony.Game
         void ShootPellets()
         {
             Transform aim = _aimCamera.transform;
-            float spread = Mathf.Tan(Tuning.spreadDegrees * Mathf.Deg2Rad);
+            float spread = Mathf.Tan(SpreadDegrees * Mathf.Deg2Rad);
             _pelletHits.Clear();
             _pelletDamage.Clear();
             for (int i = 0; i < Mathf.Max(1, Tuning.pelletCount); i++)

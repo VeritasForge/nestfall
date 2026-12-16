@@ -21,6 +21,13 @@ namespace Colony.Game
         [Header("대시할 때 넓어지는 시야(도)")]
         public float dashFovBoost = 10f;
 
+        [Header("조준 모드(오른쪽 버튼)")]
+        public float aimFov = 50f;                  // 조준 중의 시야(평소 80)
+        public float aimSeconds = 0.15f;            // 확대·복귀에 걸리는 시간
+        public float aimSensitivityScale = 0.6f;    // 조준 중 마우스 감도 배수
+        public float aimMoveScale = 0.7f;           // 조준 중 걷는 속도 배수(대시는 그대로)
+        public float aimSpreadScale = 0.5f;         // 조준 중 산탄 퍼짐 배수
+
         [Header("적이 맞았을 때")]
         public float hitFlashSeconds = 0.06f;
         public float knockbackDistance = 0.3f;

@@ -24,6 +24,7 @@ namespace Colony.Game
         public event System.Action Dashed;
         public event System.Action AirJumped;       // 공중 점프(더블 점프)를 쓴 순간
         public int AirJumpsLeft { get; private set; }
+        public float SpeedScale { get; set; } = 1f;         // 조준 중에 걷기에만 곱한다(대시 속도는 그대로)
         public bool IsGrounded => _controller != null && _controller.isGrounded;
         public float MoveSpeed => _tuning == null ? 0f : _tuning.moveSpeed * (_stats != null ? _stats.MoveSpeedMultiplier : 1f);
 
@@ -120,7 +121,7 @@ namespace Colony.Game
             _jumpRequested = false;
             _verticalVelocity += _tuning.gravity * dt;
 
-            Vector3 planar = (transform.right * _move.x + transform.forward * _move.y) * MoveSpeed;
+            Vector3 planar = (transform.right * _move.x + transform.forward * _move.y) * (MoveSpeed * SpeedScale);
             _controller.Move((planar + Vector3.up * _verticalVelocity) * dt);
         }
     }

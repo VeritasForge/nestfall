@@ -16,6 +16,17 @@ namespace Colony.Game
         Vector3 _homePosition;
         WeaponTuning _shown;
         bool _synced;
+        readonly Dictionary<GameObject, Vector3> _restPositions = new Dictionary<GameObject, Vector3>();
+        readonly Dictionary<GameObject, float> _muzzleSide = new Dictionary<GameObject, float>();   // 제자리에서 총구가 총 자리의 옆으로 벗어난 거리
+        bool _aiming;
+        float _aimBlend;
+
+        const float AimSeconds = 0.15f;
+        const float AimRaise = 0.035f;     // 조준 중 총을 이만큼 올린다
+        const float AimPull = 0.03f;       // 조준 중 총을 이만큼 당긴다
+
+        // 조준 모드: 지금 보이는 모델을 화면 가운데 아래로 옮긴다(부드럽게). 풀면 제자리.
+        public void SetAiming(bool aiming) => _aiming = aiming;
 
         public GameObject Current { get; private set; }
         public Transform Muzzle { get; private set; }
@@ -33,7 +44,18 @@ namespace Colony.Game
             Sync();
         }
 
-        void LateUpdate() => Sync();
+        void LateUpdate()
+        {
+            Sync();
+            _aimBlend = Mathf.MoveTowards(_aimBlend, _aiming ? 1f : 0f, Time.deltaTime / AimSeconds);
+            if (Current == null || !_restPositions.TryGetValue(Current, out Vector3 rest)) return;
+            // 총구가 화면 가운데(카메라 정면)의 바로 아래에 오게 옆으로 옮기고, 조금 올리고 당긴다.
+            // 총 자리는 절반 크기(scale 0.5)라, 카메라 기준 거리를 이 오브젝트의 크기로 나눠 모델의 자리 값으로 바꾼다.
+            _muzzleSide.TryGetValue(Current, out float muzzleSide);
+            Vector3 scale = transform.localScale;
+            var centered = rest + new Vector3(-(transform.localPosition.x / scale.x + muzzleSide), AimRaise / scale.y, -AimPull / scale.z);
+            Current.transform.localPosition = Vector3.Lerp(rest, centered, _aimBlend);
+        }
 
         void Sync()
         {
@@ -57,11 +79,17 @@ namespace Colony.Game
                     view = Instantiate(tuning.viewModel, transform);
                     view.name = tuning.viewModel.name;
                     _views[tuning] = view;
+                    _restPositions[view] = view.transform.localPosition;
                 }
                 view.SetActive(true);
                 Current = view;
                 var muzzle = view.transform.Find("Muzzle");
                 if (muzzle != null) Muzzle = muzzle;
+                if (!_muzzleSide.ContainsKey(view))
+                {
+                    view.transform.localPosition = _restPositions[view];
+                    _muzzleSide[view] = transform.InverseTransformPoint(Muzzle.position).x;
+                }
             }
             if (_flash == null) return;
             bool hasMuzzle = Current != null && Muzzle != transform;
