@@ -31,6 +31,12 @@ namespace Colony.Game.Tests
         [UnityTest]
         public IEnumerator Click_right_after_opening_is_ignored_then_closes()
         {
+            // 화면을 처음 그리는 프레임은 길 수 있다(글꼴 준비). 그 프레임이 0.4초를 넘으면 "뜨자마자"가 아니게 되므로
+            // 한 번 띄웠다 닫아 준비를 끝낸 뒤에 잰다.
+            _screen.Show("준비", "준비", null);
+            yield return null;
+            _screen.Close();
+            yield return null;
             _screen.Show("제목", "본문", () => _closed++);
             yield return null;
             Assert.IsTrue(_screen.IsOpen);

@@ -88,6 +88,68 @@ namespace Colony.Game.Tests
             Assert.AreEqual(1, airJumps);
         }
 
+        // 대시 중에 누른 점프는 버린다: 대시가 끝난 뒤 바닥에서 공중 점프로 쓰이면 안 된다(최종 검토에서 찾음).
+        [UnityTest]
+        public IEnumerator Jump_pressed_during_a_ground_dash_is_dropped()
+        {
+            int airJumps = 0;
+            _motor.AirJumped += () => airJumps++;
+            yield return WaitUntilGrounded();
+            _motor.SetMoveInput(new Vector2(1f, 0f));
+            _motor.RequestDash();
+            yield return null;
+            _motor.RequestJump();                            // 대시 중
+            yield return new WaitForSeconds(0.4f);
+            _motor.SetMoveInput(Vector2.zero);
+            Assert.AreEqual(0, airJumps);
+            Assert.AreEqual(1, _motor.AirJumpsLeft);
+            Assert.Less(_motor.transform.position.y, 0.3f);  // 뛰어오르지도 않았다
+        }
+
+        [UnityTest]
+        public IEnumerator Air_dash_keeps_the_single_air_jump()
+        {
+            int airJumps = 0;
+            _motor.AirJumped += () => airJumps++;
+            yield return WaitUntilGrounded();
+            _motor.RequestJump();
+            yield return new WaitForSeconds(0.15f);
+            _motor.SetMoveInput(new Vector2(1f, 0f));
+            _motor.RequestDash();
+            yield return null;
+            _motor.RequestJump();                            // 대시 중: 버려진다
+            yield return new WaitForSeconds(0.25f);          // 대시가 끝난 뒤
+            Assert.AreEqual(0, airJumps);
+            _motor.RequestJump();
+            yield return null;
+            yield return null;
+            _motor.RequestJump();
+            yield return null;
+            yield return null;
+            _motor.SetMoveInput(Vector2.zero);
+            Assert.AreEqual(1, airJumps);
+        }
+
+        // Space를 연달아 두 번 눌러도 한 번 누른 것보다 낮게 뛰지 않는다(오르는 속도를 깎지 않는다).
+        [UnityTest]
+        public IEnumerator Double_tap_is_not_lower_than_a_single_jump()
+        {
+            yield return WaitUntilGrounded();
+            float start = _motor.transform.position.y;
+            _motor.RequestJump();
+            yield return null;
+            yield return null;
+            _motor.RequestJump();
+            float peak = start;
+            float end = Time.time + 0.9f;
+            while (Time.time < end)
+            {
+                peak = Mathf.Max(peak, _motor.transform.position.y);
+                yield return null;
+            }
+            Assert.Greater(peak - start, 1.1f);
+        }
+
         [UnityTest]
         public IEnumerator Ground_jump_does_not_use_the_air_jump()
         {

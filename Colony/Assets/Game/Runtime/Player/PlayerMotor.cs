@@ -98,6 +98,7 @@ namespace Colony.Game
                 float step = Mathf.Min(dt, _dashTimeLeft);
                 _controller.Move(_dashVelocity * step);
                 _dashTimeLeft -= step;
+                _jumpRequested = false;   // 대시 중에 누른 점프는 버린다(대시가 끝난 뒤 바닥에서 공중 점프로 쓰이지 않게)
                 return;
             }
 
@@ -110,9 +111,10 @@ namespace Colony.Game
             }
             else if (_jumpRequested && AirJumpsLeft > 0)
             {
-                // 공중 점프: 떨어지던 속도를 지우고 그 자리에서 다시 뛰어오른다.
+                // 공중 점프: 떨어지던 속도를 지우고 그 자리에서 다시 뛰어오른다. 이미 더 빠르게 오르는 중이면 깎지 않는다
+                // (Space를 연달아 눌러도 한 번 누른 것보다 낮아지지 않게).
                 AirJumpsLeft--;
-                _verticalVelocity = Mathf.Sqrt(2f * _tuning.airJumpHeight * -_tuning.gravity);
+                _verticalVelocity = Mathf.Max(_verticalVelocity, Mathf.Sqrt(2f * _tuning.airJumpHeight * -_tuning.gravity));
                 AirJumped?.Invoke();
             }
             _jumpRequested = false;
