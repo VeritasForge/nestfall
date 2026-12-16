@@ -208,6 +208,7 @@ namespace Colony.Game
                 if (_controls.MeleePressed) Weapon.RequestMelee();
                 int weaponKey = _controls.WeaponKeyPressed;
                 if (weaponKey > 0) Weapon.Equip(weaponKey - 1);
+                if (_controls.GrenadePressed) Weapon.ThrowGrenade();
             }
             if (_controls.SensitivityDownPressed) _look.AdjustSensitivity(-1);
             if (_controls.SensitivityUpPressed) _look.AdjustSensitivity(+1);

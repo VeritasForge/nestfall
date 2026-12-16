@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd0e3cd56ea08404d9a913376924207f, type: 3}
+  m_Name: HandGrenade
+  m_EditorClassIdentifier: Colony.Game::Colony.Game.WeaponTuning
+  displayName: "\uC218\uB958\uD0C4"
+  kind: 2
+  damage: 25
+  muzzleScale: 1
+  viewModel: {fileID: 0}
+  shotsPerSecond: 10
+  range: 100
+  pelletCount: 1
+  spreadDegrees: 0
+  projectileSpeed: 22
+  projectileGravity: -12
+  explosionRadius: 3.5
+  explosionDamage: 90
+  grenadePrefab: {fileID: 3226350335618201683, guid: c209d9b6d47624fc087f76e8b500fa45, type: 3}
+  magazineSize: 24
+  startReserve: 96
+  reserveMax: 192
+  reloadSeconds: 1.2
+  pickupAmount: 8

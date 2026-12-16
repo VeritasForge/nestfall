@@ -55,6 +55,44 @@ public static class ArenaBuilder
     const string EnemyLayer = "Enemy";
 
     // 플레이어: 몸통(충돌체 + 이동 + 시점) 아래에 눈높이 1.6m의 카메라.
+    const string HandGrenadePath = "Assets/Game/Tuning/HandGrenade.asset";
+
+    // 손으로 던지는 수류탄의 수치(6단계). 처음 만들 때 유탄 발사기의 폭발 수치·유탄 프리팹을 그대로 가져온다(반경 3.5m, 피해 90).
+    // 이미 있으면 값은 건드리지 않고 유탄 프리팹 연결만 새로 한다.
+    static WeaponTuning HandGrenadeAsset()
+    {
+        var launcher = AssetDatabase.LoadAssetAtPath<WeaponTuning>(LauncherTuningPath);
+        var grenade = AssetDatabase.LoadAssetAtPath<WeaponTuning>(HandGrenadePath);
+        if (grenade == null)
+        {
+            grenade = ScriptableObject.CreateInstance<WeaponTuning>();
+            grenade.displayName = "수류탄";
+            grenade.kind = WeaponKind.Grenade;
+            grenade.explosionRadius = launcher.explosionRadius;
+            grenade.explosionDamage = launcher.explosionDamage;
+            grenade.projectileGravity = launcher.projectileGravity;
+            AssetDatabase.CreateAsset(grenade, HandGrenadePath);
+        }
+        grenade.grenadePrefab = launcher.grenadePrefab;
+        EditorUtility.SetDirty(grenade);
+        return grenade;
+    }
+
+    // 6단계에 더한 것을 지금 있는 플레이어 프리팹에 잇는다(프리팹 전체를 다시 만들지 않고): 수류탄 수치.
+    // BuildPlayer도 같은 연결을 한다.
+    public static string WireStage6()
+    {
+        var grenade = HandGrenadeAsset();
+        var root = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
+        var weapon = new SerializedObject(root.GetComponent<PlayerWeapon>());
+        weapon.FindProperty("handGrenade").objectReferenceValue = grenade;
+        weapon.ApplyModifiedPropertiesWithoutUndo();
+        PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
+        PrefabUtility.UnloadPrefabContents(root);
+        AssetDatabase.SaveAssets();
+        return $"Stage 6 wiring: 수류탄 반경 {grenade.explosionRadius}, 피해 {grenade.explosionDamage}";
+    }
+
     public static string BuildPlayer()
     {
         var tuning = LoadOrCreate<PlayerTuning>(PlayerTuningPath);
@@ -72,6 +110,9 @@ public static class ArenaBuilder
         body.AddComponent<PlayerMotor>();
         body.AddComponent<PlayerLook>();
         var weapon = body.AddComponent<PlayerWeapon>();
+        var grenadeSo = new SerializedObject(weapon);
+        grenadeSo.FindProperty("handGrenade").objectReferenceValue = HandGrenadeAsset();
+        grenadeSo.ApplyModifiedPropertiesWithoutUndo();
         var player = body.AddComponent<Player>();
         body.layer = playerLayer;
 

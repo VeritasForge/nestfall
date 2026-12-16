@@ -6,5 +6,6 @@ namespace Colony.Game
         RifleShot, ShotgunShot, LauncherShot, Reload, DryFire, Explosion, Melee, Dash, PlayerHurt,
         EnemyHurt, EnemyDie, EnemyCall, Spit, BossRoar, DoorOpen, DoorClose, SupplyOpen, CardPick, Pickup,
         Steam, Footstep, UiClick,
+        Throw, KnifeSlash,   // 6단계: 수류탄 던지기, 칼 베기
     }
 }

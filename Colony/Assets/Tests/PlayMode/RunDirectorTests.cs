@@ -623,6 +623,19 @@ namespace Colony.Game.Tests
             Assert.AreEqual(0, _restarts);
         }
 
+        // 구역을 정리할 때마다 수류탄 하나를 받는다(최대 4개).
+        [UnityTest]
+        public IEnumerator Clearing_a_zone_adds_a_grenade()
+        {
+            _director.Begin(1);
+            yield return null;
+            _player.Weapon.AddGrenades(-1);
+            Assert.AreEqual(1, _player.Weapon.Grenades);
+            yield return Enter(_director.CurrentZone);
+            yield return ClearCurrentZone();
+            Assert.AreEqual(2, _player.Weapon.Grenades);
+        }
+
         [Test]
         public void Last_result_is_reset_when_play_starts()
         {

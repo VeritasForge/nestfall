@@ -17,6 +17,7 @@ namespace Colony.Game
         const string SlotSeparator = "   ";
         const string HealthLabel = "체력";
         const string ReloadingLabel = "재장전 중";
+        const string GrenadeFormat = "수류탄 {0}";   // 탄약 판 왼쪽. 0개면 흐리게
         const string ReloadHint = "R 재장전";   // 탄창이 1/4 이하로 남고 여분 탄이 있을 때 탄약 판 아래에 띄운다
         const string WaveFormat = "웨이브 {0} / {1}";
         const string ZoneFormat = "구역 {0} / {1}";
@@ -79,6 +80,8 @@ namespace Colony.Game
         TMP_Text _magazine;
         TMP_Text _reserve;
         TMP_Text _reloadHint;
+        TMP_Text _grenades;
+        int _shownGrenades = -1;
         TMP_Text _death;
         GameObject _deathPanel;
         GameObject _aim;
@@ -119,6 +122,8 @@ namespace Colony.Game
         public string WeaponSlotsText => _slotsPlain;   // 예: "1 소총   2 산탄총" (화면에서는 지금 무기만 밝게)
         public string MagazineText => _magazine.text;
         public string ReserveText => _reserve.text;
+        public string GrenadeText => _grenades != null ? _grenades.text : "";
+        public bool GrenadeDimmed => _grenades != null && _grenades.color == DimTextColor;
         public bool ReloadHintVisible => _reloadHint != null && _reloadHint.gameObject.activeSelf;
         public string ReloadHintText => _reloadHint != null ? _reloadHint.text : "";
         public int DashPipCount => _dashPips.Length;
@@ -414,6 +419,12 @@ namespace Colony.Game
                 _shownReserve = weapon.Ammo.Reserve;
                 _reserve.text = weapon.IsReloading ? ReloadingLabel : "/ " + weapon.Ammo.Reserve;
             }
+            if (weapon.Grenades != _shownGrenades)
+            {
+                _shownGrenades = weapon.Grenades;
+                _grenades.text = string.Format(GrenadeFormat, weapon.Grenades);
+                _grenades.color = weapon.Grenades > 0 ? TextColor : DimTextColor;
+            }
             bool hint = weapon.Ammo.IsLow && weapon.Ammo.Reserve > 0 && !weapon.IsReloading;
             if (hint != _reloadHint.gameObject.activeSelf) _reloadHint.gameObject.SetActive(hint);
 
@@ -567,6 +578,8 @@ namespace Colony.Game
                 new Vector2(260f, 104f), 96f, TextAlignmentOptions.Right, TextColor);
             _reserve = Label("Reserve", root, bottomRight, bottomRight, new Vector2(-60f, 50f),
                 new Vector2(260f, 40f), 30f, TextAlignmentOptions.Right, DimTextColor);
+            _grenades = Label("Grenades", root, bottomRight, bottomRight, new Vector2(-356f, 50f),
+                new Vector2(220f, 40f), 30f, TextAlignmentOptions.Right, TextColor);
             _reloadHint = Label("ReloadHint", root, bottomRight, bottomRight, new Vector2(-60f, 4f),
                 new Vector2(260f, 34f), 26f, TextAlignmentOptions.Right, ReloadHintColor);
             _reloadHint.text = ReloadHint;

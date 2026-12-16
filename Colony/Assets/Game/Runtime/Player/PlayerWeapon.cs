@@ -16,6 +16,7 @@ namespace Colony.Game
 
         [SerializeField] LayerMask hitMask = ~0;   // 맞을 수 있는 레이어. 플레이어 자신은 뺀다
         [SerializeField] LayerMask blockMask = 1;  // 폭발을 가리는 벽의 레이어(Default)
+        [SerializeField] WeaponTuning handGrenade; // 손으로 던지는 수류탄의 폭발 수치와 유탄 프리팹(없으면 던지지 않는다)
 
         readonly List<WeaponSlot> _slots = new List<WeaponSlot>();
         PlayerTuning _player;
@@ -40,6 +41,10 @@ namespace Colony.Game
         public bool IsReloading => _reloadLeft > 0f;
         public float ReloadSeconds => Tuning == null ? 0f : Tuning.reloadSeconds * (_stats != null ? _stats.ReloadTimeMultiplier : 1f);
         public float ShotsPerSecond => Tuning == null ? 0f : Tuning.shotsPerSecond * FireRateMultiplier;
+
+        public int Grenades { get; private set; }            // 가진 수류탄(G 키)
+        public int GrenadeMax => _player != null ? _player.grenadeMax : 0;
+        public event Action GrenadeThrown;
 
         public bool Aiming { get; set; }                     // 조준 모드(Player가 정한다). 산탄이 덜 퍼진다
         public float AimSpreadScale { get; set; } = 0.5f;
@@ -68,7 +73,29 @@ namespace Colony.Game
             _slots.Clear();
             _slots.Add(new WeaponSlot(startWeapon));
             CurrentIndex = 0;
+            Grenades = Mathf.Min(player.grenadeStart, player.grenadeMax);
             ApplyStats();
+        }
+
+        // 수류탄 하나를 눈에서 조준 방향으로 던진다(위로 조금 띄운 포물선). 무엇에 닿으면 터진다. 없으면 false.
+        public bool ThrowGrenade()
+        {
+            if (_player == null || handGrenade == null || handGrenade.grenadePrefab == null || Grenades <= 0) return false;
+            Grenades--;
+            Transform aim = _aimCamera.transform;
+            Vector3 velocity = aim.forward * _player.grenadeThrowSpeed + Vector3.up * _player.grenadeThrowLift;
+            var grenade = Instantiate(handGrenade.grenadePrefab, aim.position, Quaternion.LookRotation(velocity));
+            grenade.Launch(aim.position, velocity, handGrenade, hitMask, blockMask, _self, ReportExplosionHit, DamageMultiplier);
+            GrenadeThrown?.Invoke();
+            return true;
+        }
+
+        // 수류탄을 더한다(구역 정리). 최대를 넘지 않고 0 아래로 내려가지 않는다. 실제로 바뀐 수를 돌려준다.
+        public int AddGrenades(int count)
+        {
+            int before = Grenades;
+            Grenades = Mathf.Clamp(Grenades + count, 0, GrenadeMax);
+            return Grenades - before;
         }
 
         // 고른 강화를 따른다. 강화가 바뀔 때마다 탄창 크기와 연사 간격을 다시 계산한다.

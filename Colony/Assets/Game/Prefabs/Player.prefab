@@ -281,6 +281,7 @@ MonoBehaviour:
   blockMask:
     serializedVersion: 2
     m_Bits: 1
+  handGrenade: {fileID: 11400000, guid: f3a38f0f7ef724ecea90a1fd7471ed1a, type: 2}
 --- !u!114 &677752152629341608
 MonoBehaviour:
   m_ObjectHideFlags: 0

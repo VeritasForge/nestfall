@@ -303,5 +303,18 @@ namespace Colony.Game.Tests
             Assert.AreEqual(0, ammo.Reserve);
             Assert.IsFalse(_hud.ReloadHintVisible);
         }
+
+        // 수류탄 수: 탄약 옆에 "수류탄 2". 0개면 흐리게.
+        [UnityTest]
+        public IEnumerator Grenade_count_shows_and_dims_at_zero()
+        {
+            yield return null;
+            Assert.AreEqual("수류탄 2", _hud.GrenadeText);
+            Assert.IsFalse(_hud.GrenadeDimmed);
+            _player.Weapon.AddGrenades(-2);
+            yield return null;
+            Assert.AreEqual("수류탄 0", _hud.GrenadeText);
+            Assert.IsTrue(_hud.GrenadeDimmed);
+        }
     }
 }

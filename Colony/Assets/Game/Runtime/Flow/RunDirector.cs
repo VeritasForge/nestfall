@@ -24,6 +24,7 @@ namespace Colony.Game
     {
         const float RemovePreviousAfterSeconds = 0.5f;   // 뒤 문(0.4초)이 다 닫힌 뒤 앞 구역을 없앤다
         const float EndingSilenceSeconds = 2f;           // 보스가 쓰러진 뒤 엔딩까지의 정적
+        const int GrenadesPerZone = 1;
         const int MaxRecordsPerRun = 2;
         const string RecordFoundFormat = "기록 발견: {0}";
         const string BossName = "둥지 여왕";
@@ -299,6 +300,7 @@ namespace Colony.Game
             if (Depth <= ZoneCount) ShowZone(cleared: Depth);
             AddSamples(encounterTuning.zoneClearSamples);
             HealOnClear();
+            player.Weapon.AddGrenades(GrenadesPerZone);       // 구역을 정리할 때마다 수류탄 하나(최대까지)
             ZoneCleared?.Invoke(Depth);
             if (Depth > ZoneCount)
             {
