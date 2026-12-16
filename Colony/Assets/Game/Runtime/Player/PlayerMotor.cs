@@ -22,6 +22,8 @@ namespace Colony.Game
         public DashCharges Dash { get; private set; }
         public bool IsDashing => _dashTimeLeft > 0f;
         public event System.Action Dashed;
+        public event System.Action AirJumped;       // 공중 점프(더블 점프)를 쓴 순간
+        public int AirJumpsLeft { get; private set; }
         public bool IsGrounded => _controller != null && _controller.isGrounded;
         public float MoveSpeed => _tuning == null ? 0f : _tuning.moveSpeed * (_stats != null ? _stats.MoveSpeedMultiplier : 1f);
 
@@ -33,6 +35,7 @@ namespace Colony.Game
             // 땅에 닿았는지가 깜빡인다. 0으로 두어 아주 작은 이동도 항상 처리하게 한다.
             _controller.minMoveDistance = 0f;
             Dash = new DashCharges(tuning.dashCharges, tuning.dashRechargeSeconds);
+            AirJumpsLeft = tuning.airJumps;
         }
 
         // 고른 강화를 따른다(가벼운 장비, 추가 추진기, 빠른 충전). 강화가 바뀌면 대시 횟수와 충전 시간을 다시 계산한다.
@@ -100,8 +103,18 @@ namespace Colony.Game
 
             bool grounded = _controller.isGrounded;
             if (grounded && _verticalVelocity < 0f) _verticalVelocity = GroundStickVelocity;
+            if (grounded) AirJumpsLeft = _tuning.airJumps;
             if (_jumpRequested && grounded)
+            {
                 _verticalVelocity = Mathf.Sqrt(2f * _tuning.jumpHeight * -_tuning.gravity);
+            }
+            else if (_jumpRequested && AirJumpsLeft > 0)
+            {
+                // 공중 점프: 떨어지던 속도를 지우고 그 자리에서 다시 뛰어오른다.
+                AirJumpsLeft--;
+                _verticalVelocity = Mathf.Sqrt(2f * _tuning.airJumpHeight * -_tuning.gravity);
+                AirJumped?.Invoke();
+            }
             _jumpRequested = false;
             _verticalVelocity += _tuning.gravity * dt;
 

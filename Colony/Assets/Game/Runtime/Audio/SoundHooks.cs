@@ -26,7 +26,11 @@ namespace Colony.Game
                 _weapon.MeleeSwung += OnMelee;
             }
             if (_body != null) _body.Damaged += OnHurt;
-            if (_motor != null) _motor.Dashed += OnDash;
+            if (_motor != null)
+            {
+                _motor.Dashed += OnDash;
+                _motor.AirJumped += OnAirJump;
+            }
         }
 
         void OnDestroy()
@@ -39,7 +43,11 @@ namespace Colony.Game
                 _weapon.MeleeSwung -= OnMelee;
             }
             if (_body != null) _body.Damaged -= OnHurt;
-            if (_motor != null) _motor.Dashed -= OnDash;
+            if (_motor != null)
+            {
+                _motor.Dashed -= OnDash;
+                _motor.AirJumped -= OnAirJump;
+            }
         }
 
         void OnFired()
@@ -58,6 +66,13 @@ namespace Colony.Game
         static void OnDryFire() => SoundBoard.Play2D(SoundCue.DryFire);
         static void OnMelee() => SoundBoard.Play2D(SoundCue.Melee);
         static void OnDash() => SoundBoard.Play2D(SoundCue.Dash);
+
+        // 공중 점프: 발밑에 작은 추진 불꽃과 추진 소리(대시와 같은 소리).
+        void OnAirJump()
+        {
+            Effects.Play(EffectKind.Spark, transform.position, Vector3.down);
+            SoundBoard.Play2D(SoundCue.Dash);
+        }
 
         void OnHurt(int amount)
         {
