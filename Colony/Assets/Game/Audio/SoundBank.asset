@@ -16,24 +16,27 @@ MonoBehaviour:
   - cue: 0
     clips:
     - {fileID: 8300000, guid: ef13f797400e94cd9a920c9e181f437d, type: 3}
-    volume: 0.55
+    volume: 0.35
     pitch: 1
     pitchJitter: 0.06
     maxPerFrame: 2
+    maxDistance: 30
   - cue: 1
     clips:
     - {fileID: 8300000, guid: 9d468222fcd3c4883bb6454371cea335, type: 3}
-    volume: 0.8
+    volume: 0.55
     pitch: 1
     pitchJitter: 0.04
     maxPerFrame: 1
+    maxDistance: 30
   - cue: 2
     clips:
     - {fileID: 8300000, guid: 324dd5a2823e9455a98d17055dd4daca, type: 3}
-    volume: 0.7
+    volume: 0.5
     pitch: 0.55
     pitchJitter: 0.04
     maxPerFrame: 1
+    maxDistance: 30
   - cue: 3
     clips:
     - {fileID: 8300000, guid: 2cba47d368ec04c188462f3c8dd7a826, type: 3}
@@ -42,6 +45,7 @@ MonoBehaviour:
     pitch: 1
     pitchJitter: 0.05
     maxPerFrame: 1
+    maxDistance: 30
   - cue: 4
     clips:
     - {fileID: 8300000, guid: b115336afc0834429b15e7c014d7f3b9, type: 3}
@@ -49,6 +53,7 @@ MonoBehaviour:
     pitch: 1
     pitchJitter: 0.02
     maxPerFrame: 1
+    maxDistance: 30
   - cue: 5
     clips:
     - {fileID: 8300000, guid: a5ec272304ff14647ae7310c55dc7074, type: 3}
@@ -57,6 +62,7 @@ MonoBehaviour:
     pitch: 1
     pitchJitter: 0.08
     maxPerFrame: 3
+    maxDistance: 30
   - cue: 6
     clips:
     - {fileID: 8300000, guid: e3ed0d524fab548daa70b3374723f6e3, type: 3}
@@ -66,6 +72,7 @@ MonoBehaviour:
     pitch: 1
     pitchJitter: 0.08
     maxPerFrame: 1
+    maxDistance: 30
   - cue: 7
     clips:
     - {fileID: 8300000, guid: 641fab4c7fb9a49c79480159e5efd118, type: 3}
@@ -74,6 +81,7 @@ MonoBehaviour:
     pitch: 1.2
     pitchJitter: 0.06
     maxPerFrame: 1
+    maxDistance: 30
   - cue: 8
     clips:
     - {fileID: 8300000, guid: d7a4ded299beb461389b6e3443ce90f9, type: 3}
@@ -84,6 +92,7 @@ MonoBehaviour:
     pitch: 1
     pitchJitter: 0.06
     maxPerFrame: 1
+    maxDistance: 30
   - cue: 9
     clips:
     - {fileID: 8300000, guid: 8600916caf3994301b449907cc841a8b, type: 3}
@@ -95,16 +104,18 @@ MonoBehaviour:
     pitch: 1
     pitchJitter: 0.12
     maxPerFrame: 3
+    maxDistance: 30
   - cue: 10
     clips:
     - {fileID: 8300000, guid: 2ce8aaacc59f54e57b53f2ecefabc23a, type: 3}
     - {fileID: 8300000, guid: 87651f13e396f424e9a6afe56b08432e, type: 3}
     - {fileID: 8300000, guid: 1fd28af5935814621a90ccccf4b44e04, type: 3}
     - {fileID: 8300000, guid: 731e3b08f810c49ebbb1753ab4230101, type: 3}
-    volume: 0.7
+    volume: 1
     pitch: 1
     pitchJitter: 0.12
     maxPerFrame: 4
+    maxDistance: 40
   - cue: 11
     clips:
     - {fileID: 8300000, guid: b2a7275a79dd647b0b2bc8d9568e4c27, type: 3}
@@ -117,6 +128,7 @@ MonoBehaviour:
     pitch: 1
     pitchJitter: 0.15
     maxPerFrame: 1
+    maxDistance: 30
   - cue: 12
     clips:
     - {fileID: 8300000, guid: 81daeb1973b7143daac16de803c5e389, type: 3}
@@ -126,6 +138,7 @@ MonoBehaviour:
     pitch: 1
     pitchJitter: 0.1
     maxPerFrame: 2
+    maxDistance: 30
   - cue: 13
     clips:
     - {fileID: 8300000, guid: e08874d307f45491d955f8086fb17831, type: 3}
@@ -137,6 +150,7 @@ MonoBehaviour:
     pitch: 0.8
     pitchJitter: 0.05
     maxPerFrame: 1
+    maxDistance: 30
   - cue: 14
     clips:
     - {fileID: 8300000, guid: a7792899de8bc4573b8989d4a5c96a42, type: 3}
@@ -145,6 +159,7 @@ MonoBehaviour:
     pitch: 1
     pitchJitter: 0.03
     maxPerFrame: 2
+    maxDistance: 30
   - cue: 15
     clips:
     - {fileID: 8300000, guid: b538be2d1eb454bf9bebea8422f3ab15, type: 3}
@@ -153,6 +168,7 @@ MonoBehaviour:
     pitch: 1
     pitchJitter: 0.03
     maxPerFrame: 2
+    maxDistance: 30
   - cue: 16
     clips:
     - {fileID: 8300000, guid: 380c73b7837704d029360d974640b6fe, type: 3}
@@ -160,6 +176,7 @@ MonoBehaviour:
     pitch: 1
     pitchJitter: 0
     maxPerFrame: 1
+    maxDistance: 30
   - cue: 17
     clips:
     - {fileID: 8300000, guid: c645aa22c34594a6da22405e4e5a337c, type: 3}
@@ -167,6 +184,7 @@ MonoBehaviour:
     pitch: 1
     pitchJitter: 0
     maxPerFrame: 1
+    maxDistance: 30
   - cue: 18
     clips:
     - {fileID: 8300000, guid: 9aa2d9f17ee9443cfb8ce059667aabc4, type: 3}
@@ -175,6 +193,7 @@ MonoBehaviour:
     pitch: 1
     pitchJitter: 0.03
     maxPerFrame: 2
+    maxDistance: 30
   - cue: 19
     clips:
     - {fileID: 8300000, guid: 0ee7c5bb3356a4e47a1c7ca322ed21df, type: 3}
@@ -184,6 +203,7 @@ MonoBehaviour:
     pitch: 1
     pitchJitter: 0.1
     maxPerFrame: 1
+    maxDistance: 30
   - cue: 20
     clips:
     - {fileID: 8300000, guid: 3dc9706c9345f4c8db3ac7fb7521ffa7, type: 3}
@@ -195,6 +215,7 @@ MonoBehaviour:
     pitch: 1
     pitchJitter: 0.08
     maxPerFrame: 1
+    maxDistance: 30
   - cue: 21
     clips:
     - {fileID: 8300000, guid: ddbe4b173b6be44fcbc596ee40c83c1b, type: 3}
@@ -203,3 +224,4 @@ MonoBehaviour:
     pitch: 1
     pitchJitter: 0.02
     maxPerFrame: 1
+    maxDistance: 30

@@ -13,6 +13,7 @@ namespace Colony.Game
         public float pitch = 1f;            // 기본 높낮이(같은 파일을 낮춰 다른 소리로 쓸 때)
         public float pitchJitter = 0.05f;
         public int maxPerFrame = 4;
+        public float maxDistance = 30f;     // 이 거리에서 소리가 0이 된다(2m부터 고르게 줄어든다)
     }
 
     // 사건(SoundCue)마다의 소리 설정 모음(Audio/SoundBank.asset, AudioBuilder가 채운다).

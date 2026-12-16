@@ -78,6 +78,7 @@ namespace Colony.Game
             source.Stop();
             source.transform.position = at;
             source.spatialBlend = spatial ? 1f : 0f;
+            source.maxDistance = Mathf.Max(NearDistance + 1f, entry.maxDistance);
             source.clip = entry.clips[UnityEngine.Random.Range(0, entry.clips.Length)];
             source.volume = entry.volume * SfxVolume;
             source.pitch = entry.pitch * (1f + UnityEngine.Random.Range(-entry.pitchJitter, entry.pitchJitter));

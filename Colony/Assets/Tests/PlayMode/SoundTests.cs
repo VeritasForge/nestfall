@@ -277,5 +277,26 @@ namespace Colony.Game.Tests
             }
             Assert.AreEqual(air, Count(SoundCue.Footstep));
         }
+
+        // 소리마다 들리는 거리를 따로 둘 수 있다(적이 죽는 소리는 40m까지 — 총소리에 묻히지 않게).
+        [UnityTest]
+        public IEnumerator Far_distance_follows_the_entry()
+        {
+            foreach (var entry in _bank.entries)
+                if (entry.cue == SoundCue.EnemyDie) entry.maxDistance = 40f;
+            yield return null;
+            SoundBoard.Play(SoundCue.EnemyDie, new Vector3(0f, 0f, 5f));
+            Assert.AreEqual(40f, Playing("EnemyDie").maxDistance, 0.001f);
+            SoundBoard.Play(SoundCue.EnemyHurt, new Vector3(0f, 0f, 5f));
+            Assert.AreEqual(30f, Playing("EnemyHurt").maxDistance, 0.001f);
+        }
+
+        AudioSource Playing(string clip)
+        {
+            foreach (var source in _root.GetComponentsInChildren<AudioSource>())
+                if (source.isPlaying && source.clip != null && source.clip.name == clip) return source;
+            Assert.Fail(clip + " 소리를 내는 곳이 없다");
+            return null;
+        }
     }
 }
