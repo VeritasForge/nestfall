@@ -83,6 +83,7 @@ namespace Colony.Game
         {
             if (!autoStart) return;
             Store = SaveStore.Default;
+            GameSettings.Default.Apply();                    // 판 장면을 바로 열어도 소리 크기·화면 밝기가 맞게
             Begin(Environment.TickCount, Store.Load());
         }
 

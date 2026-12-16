@@ -10,6 +10,10 @@ namespace Colony.Game
         public const string DefaultPrefix = "Colony.";
         const int WindowWidth = 1600;
         const int WindowHeight = 900;
+        const float DefaultBrightness = 0.5f;
+        const float DarkestExposure = 0.3f;
+        const float DefaultExposure = 0.8f;
+        const float BrightestExposure = 1.6f;
 
         static GameSettings _default;
         readonly string _prefix;
@@ -35,6 +39,7 @@ namespace Colony.Game
         string SfxKey => _prefix + "SfxVolume";
         string MusicKey => _prefix + "MusicVolume";
         string FullscreenKey => _prefix + "Fullscreen";
+        string BrightnessKey => _prefix + "Brightness";
         public string SensitivityKey => _prefix + "MouseSensitivity";   // 기본은 Player가 읽는 "Colony.MouseSensitivity"
 
         public float SfxPercent
@@ -59,6 +64,27 @@ namespace Colony.Game
             }
         }
 
+        // 화면 밝기 0~1(기본 0.5). 바꾸면 저장하고 화면에 바로 넣는다.
+        public float BrightnessPercent
+        {
+            get => PlayerPrefs.GetFloat(BrightnessKey, DefaultBrightness);
+            set
+            {
+                PlayerPrefs.SetFloat(BrightnessKey, Mathf.Clamp01(value));
+                PlayerPrefs.Save();
+                ScreenBrightness.Apply(ExposureFor(BrightnessPercent));
+            }
+        }
+
+        // 막대 값 → 밝기 보정 단계: 0 → +0.3, 0.5 → +0.8(기본, 5단계까지는 +0.5였다), 1 → +1.6.
+        public static float ExposureFor(float percent)
+        {
+            percent = Mathf.Clamp01(percent);
+            return percent <= 0.5f
+                ? Mathf.Lerp(DarkestExposure, DefaultExposure, percent * 2f)
+                : Mathf.Lerp(DefaultExposure, BrightestExposure, (percent - 0.5f) * 2f);
+        }
+
         public bool Fullscreen
         {
             get => PlayerPrefs.GetInt(FullscreenKey, 1) != 0;
@@ -75,11 +101,12 @@ namespace Colony.Game
             PlayerPrefs.Save();
         }
 
-        // 저장된 크기를 소리 장치에 넣는다(게임을 켤 때).
+        // 저장된 소리 크기와 화면 밝기를 넣는다(게임을 켤 때, 장면을 열 때).
         public void Apply()
         {
             SoundBoard.SfxVolume = SfxPercent;
             MusicPlayer.Volume = MusicPlayer.FullVolume * MusicPercent;
+            ScreenBrightness.Apply(ExposureFor(BrightnessPercent));
         }
 
         // 고른 화면 모드로 바꾼다. 에디터에서는 바꾸지 않고, 한 번도 고른 적이 없으면 Unity가 기억한 모드를 그대로 둔다.
@@ -102,6 +129,7 @@ namespace Colony.Game
             PlayerPrefs.DeleteKey(SfxKey);
             PlayerPrefs.DeleteKey(MusicKey);
             PlayerPrefs.DeleteKey(FullscreenKey);
+            PlayerPrefs.DeleteKey(BrightnessKey);
             PlayerPrefs.DeleteKey(SensitivityKey);
         }
     }

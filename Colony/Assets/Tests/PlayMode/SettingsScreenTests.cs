@@ -44,6 +44,7 @@ namespace Colony.Game.Tests
             PlayerPrefs.DeleteKey(LookKey);
             SoundBoard.SfxVolume = 1f;
             MusicPlayer.Volume = MusicPlayer.FullVolume;
+            ScreenBrightness.ResetOnPlay();
             base.TearDown();
         }
 
@@ -200,6 +201,16 @@ namespace Colony.Game.Tests
                 SoundBoard.Played -= count;
                 Object.Destroy(bank);
             }
+        }
+
+        [Test]
+        public void Brightness_slider_saves_and_applies()
+        {
+            Open();
+            Assert.AreEqual(0.5f, _screen.BrightnessValue, 0.001f);
+            _screen.SetBrightness(0.8f);
+            Assert.AreEqual(0.8f, _settings.BrightnessPercent, 0.001f);
+            Assert.AreEqual(GameSettings.ExposureFor(0.8f), ScreenBrightness.Exposure, 0.001f);
         }
     }
 }

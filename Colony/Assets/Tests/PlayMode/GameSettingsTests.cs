@@ -18,6 +18,7 @@ namespace Colony.Game.Tests
             new GameSettings(Prefix).DeleteAll();
             SoundBoard.SfxVolume = 1f;
             MusicPlayer.Volume = MusicPlayer.FullVolume;
+            ScreenBrightness.ResetOnPlay();
         }
 
         [Test]
@@ -73,6 +74,37 @@ namespace Colony.Game.Tests
         public void Default_sensitivity_key_is_the_players()
         {
             Assert.AreEqual("Colony.MouseSensitivity", GameSettings.Default.SensitivityKey);
+        }
+
+        // 화면 밝기: 0~1, 기본 0.5(밝기 보정 +0.8단계). 0은 +0.3, 1은 +1.6.
+        [Test]
+        public void Default_brightness_is_half()
+        {
+            Assert.AreEqual(0.5f, new GameSettings(Prefix).BrightnessPercent);
+        }
+
+        [Test]
+        public void Zero_brightness_is_kept()
+        {
+            new GameSettings(Prefix).BrightnessPercent = 0f;
+            Assert.AreEqual(0f, new GameSettings(Prefix).BrightnessPercent);
+        }
+
+        [Test]
+        public void Exposure_follows_the_design()
+        {
+            Assert.AreEqual(0.3f, GameSettings.ExposureFor(0f), 0.001f);
+            Assert.AreEqual(0.55f, GameSettings.ExposureFor(0.25f), 0.001f);
+            Assert.AreEqual(0.8f, GameSettings.ExposureFor(0.5f), 0.001f);
+            Assert.AreEqual(1.2f, GameSettings.ExposureFor(0.75f), 0.001f);
+            Assert.AreEqual(1.6f, GameSettings.ExposureFor(1f), 0.001f);
+        }
+
+        [Test]
+        public void Brightness_reaches_the_screen()
+        {
+            new GameSettings(Prefix).BrightnessPercent = 1f;
+            Assert.AreEqual(1.6f, ScreenBrightness.Exposure, 0.001f);
         }
     }
 }

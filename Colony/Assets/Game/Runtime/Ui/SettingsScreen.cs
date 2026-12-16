@@ -8,7 +8,7 @@ using static Colony.Game.UiParts;
 
 namespace Colony.Game
 {
-    // 설정 화면: 효과음 크기, 음악 크기, 마우스 감도 막대와 화면 모드(전체 화면 | 창). 바꾸면 그 자리에서 반영되고 저장된다.
+    // 설정 화면: 효과음 크기, 음악 크기, 마우스 감도, 화면 밝기 막대와 화면 모드(전체 화면 | 창). 바꾸면 그 자리에서 반영되고 저장된다.
     // "처음부터 다시"는 처리할 곳을 받았을 때만 보이고(수송선에서만), 누르면 한 번 더 묻는다.
     // Esc는 질문이 떠 있으면 질문을 닫고(아니요), 아니면 화면을 닫는다. 뜬 지 0.4초 안의 입력은 무시한다. 닫힘은 한 번만 알린다.
     public sealed class SettingsScreen : MonoBehaviour
@@ -19,6 +19,7 @@ namespace Colony.Game
         const string SfxLabel = "효과음 크기";
         const string MusicLabel = "음악 크기";
         const string SensitivityLabel = "마우스 감도";
+        const string BrightnessLabel = "화면 밝기";
         const string ScreenLabel = "화면";
         const string FullscreenText = "전체 화면";
         const string WindowText = "창";
@@ -29,7 +30,7 @@ namespace Colony.Game
         const string NoText = "아니요";
         const string PercentFormat = "{0}%";
         const string SensitivityFormat = "0.00";
-        static readonly Vector2 PanelSize = new Vector2(1100f, 720f);
+        static readonly Vector2 PanelSize = new Vector2(1100f, 820f);
         static readonly Vector2 SliderSize = new Vector2(520f, 28f);
         static readonly Vector2 ChoiceSize = new Vector2(250f, 64f);
         static readonly Vector2 ButtonSize = new Vector2(300f, 72f);
@@ -48,8 +49,8 @@ namespace Colony.Game
         GameObject _canvas;
         GameObject _question;
         GameObject _startOverButton;
-        Slider _sfx, _music, _sensitivity;
-        TMP_Text _sfxText, _musicText, _sensitivityText;
+        Slider _sfx, _music, _sensitivity, _brightness;
+        TMP_Text _sfxText, _musicText, _sensitivityText, _brightnessText;
         Image _fullscreenButton, _windowButton;
         InputAction _back;
         GameSettings _settings;
@@ -67,6 +68,7 @@ namespace Colony.Game
         public float MusicValue => _music != null ? _music.value : 0f;
         public float SensitivityValue => _sensitivity != null ? _sensitivity.value : 0f;
         public bool FullscreenSelected { get; private set; }
+        public float BrightnessValue => _brightness != null ? _brightness.value : 0f;
 
         void Awake()
         {
@@ -94,6 +96,7 @@ namespace Colony.Game
             ShowSfx(settings.SfxPercent);
             ShowMusic(settings.MusicPercent);
             ShowSensitivity(look != null ? look.Sensitivity : 1f);
+            ShowBrightness(settings.BrightnessPercent);
             ShowFullscreen(settings.Fullscreen);
             _canvas.SetActive(true);
             IsOpen = true;
@@ -131,6 +134,13 @@ namespace Colony.Game
             _look.SetSensitivity(value);
             _settings.SaveSensitivity(_look.Sensitivity);
             ShowSensitivity(_look.Sensitivity);
+        }
+
+        public void SetBrightness(float value)
+        {
+            if (_settings == null) return;
+            _settings.BrightnessPercent = value;
+            ShowBrightness(_settings.BrightnessPercent);
         }
 
         public void SetFullscreen(bool fullscreen)
@@ -195,6 +205,12 @@ namespace Colony.Game
             _sensitivityText.text = value.ToString(SensitivityFormat);
         }
 
+        void ShowBrightness(float value)
+        {
+            _brightness.SetValueWithoutNotify(value);
+            _brightnessText.text = string.Format(PercentFormat, Mathf.RoundToInt(value * 100f));
+        }
+
         void ShowFullscreen(bool fullscreen)
         {
             FullscreenSelected = fullscreen;
@@ -219,15 +235,17 @@ namespace Colony.Game
             _sensitivity = SliderRow("Sensitivity", panel, -350f, SensitivityLabel,
                 MouseSensitivity.Min, MouseSensitivity.Max, SetSensitivity, out _sensitivityText);
 
-            RowLabel("ScreenLabel", panel, -450f, ScreenLabel);
-            _fullscreenButton = MakeButton("Fullscreen", panel, new Vector2(-20f, -450f), ChoiceSize, FullscreenText,
+            _brightness = SliderRow("Brightness", panel, -450f, BrightnessLabel, 0f, 1f, SetBrightness, out _brightnessText);
+
+            RowLabel("ScreenLabel", panel, -550f, ScreenLabel);
+            _fullscreenButton = MakeButton("Fullscreen", panel, new Vector2(-20f, -550f), ChoiceSize, FullscreenText,
                 ButtonColor, () => SetFullscreen(true));
-            _windowButton = MakeButton("Window", panel, new Vector2(250f, -450f), ChoiceSize, WindowText,
+            _windowButton = MakeButton("Window", panel, new Vector2(250f, -550f), ChoiceSize, WindowText,
                 ButtonColor, () => SetFullscreen(false));
 
-            _startOverButton = MakeButton("StartOver", panel, new Vector2(-200f, -600f), ButtonSize, StartOverText,
+            _startOverButton = MakeButton("StartOver", panel, new Vector2(-200f, -700f), ButtonSize, StartOverText,
                 DangerColor, AskStartOver).gameObject;
-            MakeButton("Back", panel, new Vector2(200f, -600f), ButtonSize, BackText, ButtonColor, Close);
+            MakeButton("Back", panel, new Vector2(200f, -700f), ButtonSize, BackText, ButtonColor, Close);
 
             _question = Box("Question", root, center, center, Vector2.zero, QuestionSize, PanelColor).gameObject;
             var question = _question.transform;
