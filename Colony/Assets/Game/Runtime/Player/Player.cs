@@ -100,6 +100,7 @@ namespace Colony.Game
             if (_muzzle != null) _muzzle.Flash(Weapon.Current != null ? Weapon.Current.Tuning.muzzleScale : 1f);
         }
 
+        const int KnifeKey = 4;                       // 1·2·3은 총, 4는 칼
         const float ExplosionShakeRangeFactor = 3f;   // 폭발 반경의 3배 안이면 화면이 흔들린다
 
         void OnExplosion(Vector3 center, float radius)
@@ -207,7 +208,8 @@ namespace Colony.Game
                 if (_controls.ReloadPressed) Weapon.RequestReload();
                 if (_controls.MeleePressed) Weapon.RequestMelee();
                 int weaponKey = _controls.WeaponKeyPressed;
-                if (weaponKey > 0) Weapon.Equip(weaponKey - 1);
+                if (weaponKey == KnifeKey) Weapon.EquipKnife();
+                else if (weaponKey > 0) Weapon.Equip(weaponKey - 1);
                 if (_controls.GrenadePressed) Weapon.ThrowGrenade();
             }
             if (_controls.SensitivityDownPressed) _look.AdjustSensitivity(-1);

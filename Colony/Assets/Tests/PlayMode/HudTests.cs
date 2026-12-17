@@ -316,5 +316,28 @@ namespace Colony.Game.Tests
             Assert.AreEqual("수류탄 0", _hud.GrenadeText);
             Assert.IsTrue(_hud.GrenadeDimmed);
         }
+
+        // 칼을 들면 무기 이름은 "칼", 탄약 자리는 "—", 재장전 알림은 없다. 무기 목록 끝에 "4 칼"이 있다.
+        [UnityTest]
+        public IEnumerator Knife_shows_its_name_and_no_ammo()
+        {
+            var knife = ScriptableObject.CreateInstance<WeaponTuning>();
+            knife.displayName = "칼";
+            knife.kind = WeaponKind.Melee;
+            TestRig.SetField(_player.Weapon, "knife", knife);
+            for (int i = 0; i < 20; i++) _player.Weapon.Ammo.TryConsume();   // 총의 탄이 적어도
+            _player.Weapon.EquipKnife();
+            yield return null;
+            Assert.AreEqual("칼", _hud.WeaponNameText);
+            Assert.AreEqual("—", _hud.MagazineText);
+            Assert.AreEqual("", _hud.ReserveText);
+            Assert.IsFalse(_hud.ReloadHintVisible);
+            StringAssert.EndsWith("4 칼", _hud.WeaponSlotsText);
+            _player.Weapon.Equip(0);
+            yield return null;
+            Assert.AreEqual("소총", _hud.WeaponNameText);
+            Assert.AreEqual("4", _hud.MagazineText);
+            Object.Destroy(knife);
+        }
     }
 }

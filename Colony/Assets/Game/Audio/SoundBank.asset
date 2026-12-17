@@ -236,7 +236,9 @@ MonoBehaviour:
     maxPerFrame: 4
     maxDistance: 30
   - cue: 23
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 6fd5080dc472f43a6aa29fb91aa1226a, type: 3}
+    - {fileID: 8300000, guid: d5c0240db41f74815bccce11e920c662, type: 3}
     volume: 0.8
     pitch: 1
     pitchJitter: 0.05

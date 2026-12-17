@@ -21,6 +21,27 @@ namespace Colony.Game
         bool _aiming;
         float _aimBlend;
 
+        const float SwingSeconds = 0.2f;
+        const float SwingYaw = -75f;       // 휘두를 때 왼쪽으로 도는 각도
+        const float SwingRoll = 35f;
+        float _swingLeft;
+        readonly Dictionary<GameObject, Quaternion> _restRotations = new Dictionary<GameObject, Quaternion>();
+
+        public bool Swinging => _swingLeft > 0f;
+
+        void ApplySwing()
+        {
+            if (Current == null || !_restRotations.TryGetValue(Current, out Quaternion rest)) return;
+            if (_swingLeft <= 0f)
+            {
+                Current.transform.localRotation = rest;
+                return;
+            }
+            _swingLeft = Mathf.Max(0f, _swingLeft - Time.deltaTime);
+            float arc = Mathf.Sin((1f - _swingLeft / SwingSeconds) * Mathf.PI);   // 0 → 1 → 0
+            Current.transform.localRotation = rest * Quaternion.Euler(0f, SwingYaw * arc, SwingRoll * arc);
+        }
+
         const float AimSeconds = 0.15f;
         const float AimRaise = 0.035f;     // 조준 중 총을 이만큼 올린다
         const float AimPull = 0.03f;       // 조준 중 총을 이만큼 당긴다
@@ -33,7 +54,9 @@ namespace Colony.Game
 
         public void Bind(PlayerWeapon weapon)
         {
+            if (_weapon != null) _weapon.Slashed -= Swing;
             _weapon = weapon;
+            if (_weapon != null) _weapon.Slashed += Swing;
             _flash = GetComponentInChildren<MuzzleFlash>(true);
             if (_flash != null)
             {
@@ -44,9 +67,18 @@ namespace Colony.Game
             Sync();
         }
 
+        void OnDestroy()
+        {
+            if (_weapon != null) _weapon.Slashed -= Swing;
+        }
+
+        // 칼로 벨 때: 지금 보이는 모델을 0.2초 동안 옆으로 휘둘렀다 돌아온다.
+        void Swing() => _swingLeft = SwingSeconds;
+
         void LateUpdate()
         {
             Sync();
+            ApplySwing();
             _aimBlend = Mathf.MoveTowards(_aimBlend, _aiming ? 1f : 0f, Time.deltaTime / AimSeconds);
             if (Current == null || !_restPositions.TryGetValue(Current, out Vector3 rest)) return;
             // 총구가 화면 가운데(카메라 정면)의 바로 아래에 오게 옆으로 옮기고, 조금 올리고 당긴다.
@@ -80,6 +112,7 @@ namespace Colony.Game
                     view.name = tuning.viewModel.name;
                     _views[tuning] = view;
                     _restPositions[view] = view.transform.localPosition;
+                    _restRotations[view] = view.transform.localRotation;
                 }
                 view.SetActive(true);
                 Current = view;

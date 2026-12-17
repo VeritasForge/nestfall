@@ -78,7 +78,56 @@ public static class ArenaBuilder
         return grenade;
     }
 
-    // 6단계에 더한 것을 지금 있는 플레이어 프리팹에 잇는다(프리팹 전체를 다시 만들지 않고): 수류탄 수치.
+    const string KnifeTuningPath = "Assets/Game/Tuning/Knife.asset";
+    const string KnifeModelPath = "Assets/Game/Art/Models/Weapons/CombatKnife/CombatKnife.glb";
+    const string KnifeViewPath = "Assets/Game/Prefabs/Views/KnifeView.prefab";
+
+    // 칼(4번 키)의 수치와 손에 든 모습(6단계). 수치 자산이 이미 있으면 값은 건드리지 않고 모습만 새로 잇는다.
+    // 모델: 3dmodelscc0 "Combat Knife"(CC0). 원본은 길이 0.3m이고 긴 쪽이 모델의 위아래(Y)라, 앞을 보게 눕혀 든다.
+    static WeaponTuning KnifeAsset()
+    {
+        var knife = AssetDatabase.LoadAssetAtPath<WeaponTuning>(KnifeTuningPath);
+        if (knife == null)
+        {
+            knife = ScriptableObject.CreateInstance<WeaponTuning>();
+            knife.displayName = "칼";
+            knife.kind = WeaponKind.Melee;
+            knife.damage = 60;
+            knife.shotsPerSecond = 1f / 0.35f;
+            knife.range = 2.4f;
+            AssetDatabase.CreateAsset(knife, KnifeTuningPath);
+        }
+        knife.viewModel = BuildKnifeView();
+        EditorUtility.SetDirty(knife);
+        return knife;
+    }
+
+    static readonly Vector3 KnifeViewPosition = new Vector3(0.02f, -0.02f, 0.3f);   // 총 자리 기준(총 자리는 절반 크기)
+    static readonly Vector3 KnifeViewTilt = new Vector3(-25f, -20f, 10f);            // 칼끝을 위·안쪽으로
+    static readonly Vector3 KnifeModelTurn = new Vector3(90f, 0f, 0f);               // 긴 쪽(Y)을 앞(+Z)으로
+    const float KnifeViewScale = 1.6f;
+
+    static GameObject BuildKnifeView()
+    {
+        EnsureFolder("Assets/Game/Prefabs/Views");
+        var root = new GameObject("KnifeView");
+        root.transform.localPosition = KnifeViewPosition;
+        root.transform.localRotation = Quaternion.Euler(KnifeViewTilt);
+        var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(KnifeModelPath), root.transform);
+        model.name = "Model";
+        // 모델 뿌리에 원본의 크기(0.01)와 회전이 들어 있으므로 덮어쓰지 않고 곱한다.
+        model.transform.localRotation = Quaternion.Euler(KnifeModelTurn) * model.transform.localRotation;
+        model.transform.localScale = model.transform.localScale * KnifeViewScale;
+        model.transform.localPosition = Vector3.zero;
+        foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        root.SetActive(false);   // 보기 모델은 WeaponViews가 켠다
+        var prefab = PrefabUtility.SaveAsPrefabAsset(root, KnifeViewPath);
+        Object.DestroyImmediate(root);
+        return prefab;
+    }
+
+    // 6단계에 더한 것을 지금 있는 플레이어 프리팹에 잇는다(프리팹 전체를 다시 만들지 않고): 수류탄 수치, 칼.
     // BuildPlayer도 같은 연결을 한다.
     public static string WireStage6()
     {
@@ -86,6 +135,7 @@ public static class ArenaBuilder
         var root = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
         var weapon = new SerializedObject(root.GetComponent<PlayerWeapon>());
         weapon.FindProperty("handGrenade").objectReferenceValue = grenade;
+        weapon.FindProperty("knife").objectReferenceValue = KnifeAsset();
         weapon.ApplyModifiedPropertiesWithoutUndo();
         PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
         PrefabUtility.UnloadPrefabContents(root);
@@ -112,6 +162,7 @@ public static class ArenaBuilder
         var weapon = body.AddComponent<PlayerWeapon>();
         var grenadeSo = new SerializedObject(weapon);
         grenadeSo.FindProperty("handGrenade").objectReferenceValue = HandGrenadeAsset();
+        grenadeSo.FindProperty("knife").objectReferenceValue = KnifeAsset();
         grenadeSo.ApplyModifiedPropertiesWithoutUndo();
         var player = body.AddComponent<Player>();
         body.layer = playerLayer;

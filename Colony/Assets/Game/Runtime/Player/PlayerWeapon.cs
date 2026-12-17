@@ -16,9 +16,12 @@ namespace Colony.Game
 
         [SerializeField] LayerMask hitMask = ~0;   // 맞을 수 있는 레이어. 플레이어 자신은 뺀다
         [SerializeField] LayerMask blockMask = 1;  // 폭발을 가리는 벽의 레이어(Default)
+        [SerializeField] WeaponTuning knife;       // 칼(4번 키)의 수치와 손에 든 모델(없으면 칼이 없다)
         [SerializeField] WeaponTuning handGrenade; // 손으로 던지는 수류탄의 폭발 수치와 유탄 프리팹(없으면 던지지 않는다)
 
         readonly List<WeaponSlot> _slots = new List<WeaponSlot>();
+        readonly List<Damageable> _slashTargets = new List<Damageable>();
+        WeaponSlot _knifeSlot;
         PlayerTuning _player;
         Camera _aimCamera;
         Damageable _self;   // 내 유탄에 내가 다치지 않게
@@ -36,11 +39,40 @@ namespace Colony.Game
 
         public IReadOnlyList<WeaponSlot> Slots => _slots;
         public int CurrentIndex { get; private set; }
-        public WeaponSlot Current => _slots.Count > 0 ? _slots[CurrentIndex] : null;
+        public WeaponSlot Current => KnifeOut && _knifeSlot != null ? _knifeSlot : _slots.Count > 0 ? _slots[CurrentIndex] : null;
         public WeaponAmmo Ammo => Current?.Ammo;
         public bool IsReloading => _reloadLeft > 0f;
         public float ReloadSeconds => Tuning == null ? 0f : Tuning.reloadSeconds * (_stats != null ? _stats.ReloadTimeMultiplier : 1f);
         public float ShotsPerSecond => Tuning == null ? 0f : Tuning.shotsPerSecond * FireRateMultiplier;
+
+        public bool KnifeOut { get; private set; }            // 칼을 들고 있다(4번 키)
+        public bool HasKnife => KnifeSlot != null;
+        public string KnifeName => knife != null ? knife.displayName : "";
+        public event Action Slashed;                         // 칼로 벤 순간(맞았든 아니든)
+
+        // 칼 칸: 총 칸 목록(Slots) 밖에 따로 둔다. 탄약 줍기·무기 상자·판 기록은 총만 본다.
+        WeaponSlot KnifeSlot
+        {
+            get
+            {
+                if (_knifeSlot == null && knife != null)
+                {
+                    _knifeSlot = new WeaponSlot(knife);
+                    _knifeSlot.FireGap.SetDuration(1f / Mathf.Max(0.01f, knife.shotsPerSecond));
+                }
+                return _knifeSlot;
+            }
+        }
+
+        // 칼을 꺼낸다. 이미 들었거나 칼이 없으면 무시한다. 재장전이 취소되고 잠시 베지 못한다.
+        public void EquipKnife()
+        {
+            if (KnifeOut || KnifeSlot == null) return;
+            KnifeOut = true;
+            _reloadLeft = 0f;
+            _switchLeft = SwitchSeconds;
+            Equipped?.Invoke(Current);
+        }
 
         public int Grenades { get; private set; }            // 가진 수류탄(G 키)
         public int GrenadeMax => _player != null ? _player.grenadeMax : 0;
@@ -48,7 +80,7 @@ namespace Colony.Game
 
         public bool Aiming { get; set; }                     // 조준 모드(Player가 정한다). 산탄이 덜 퍼진다
         public float AimSpreadScale { get; set; } = 0.5f;
-        public bool CanAim => Tuning != null && !IsReloading;
+        public bool CanAim => Tuning != null && !IsReloading && Tuning.kind != WeaponKind.Melee;
         public float SpreadDegrees => Tuning == null ? 0f : Tuning.spreadDegrees * (Aiming ? AimSpreadScale : 1f);
 
         public event Action Fired;
@@ -73,6 +105,8 @@ namespace Colony.Game
             _slots.Clear();
             _slots.Add(new WeaponSlot(startWeapon));
             CurrentIndex = 0;
+            KnifeOut = false;
+            _knifeSlot = null;
             Grenades = Mathf.Min(player.grenadeStart, player.grenadeMax);
             ApplyStats();
         }
@@ -142,7 +176,8 @@ namespace Colony.Game
         // 없는 칸이나 지금 무기는 무시한다. 바꾸면 재장전이 취소되고 잠시 쏘지 못한다.
         public void Equip(int index)
         {
-            if (index < 0 || index >= _slots.Count || index == CurrentIndex) return;
+            if (index < 0 || index >= _slots.Count || (index == CurrentIndex && !KnifeOut)) return;
+            KnifeOut = false;                                // 칼을 들고 있었으면 넣는다
             CurrentIndex = index;
             _reloadLeft = 0f;
             _switchLeft = SwitchSeconds;
@@ -166,7 +201,7 @@ namespace Colony.Game
         // 탄창이 가득이거나 예비 탄약이 없으면 무시한다.
         public void RequestReload()
         {
-            if (Tuning == null || IsReloading) return;
+            if (Tuning == null || IsReloading || Tuning.kind == WeaponKind.Melee) return;
             if (Ammo.Loaded >= Ammo.MagazineSize || Ammo.Reserve <= 0) return;
             ReloadStarted?.Invoke();
             if (ReloadSeconds <= 0f) Ammo.Reload();
@@ -209,6 +244,11 @@ namespace Colony.Game
                 slot.FireGap.Tick(dt);
                 if (slot != Current) slot.FireGap.DropCredit();   // 들고 있지 않은 무기는 넘친 시간을 쌓지 않는다
             }
+            if (_knifeSlot != null)
+            {
+                _knifeSlot.FireGap.Tick(dt);
+                if (_knifeSlot != Current) _knifeSlot.FireGap.DropCredit();
+            }
             var fireGap = Current.FireGap;
             _meleeGap.Tick(dt);
             _meleeGap.DropCredit();   // 근접 타격은 누를 때마다 한 번이라 넘친 시간을 쌓지 않는다
@@ -220,6 +260,13 @@ namespace Colony.Game
                 return;
             }
 
+            if (Tuning.kind == WeaponKind.Melee)
+            {
+                // 칼: 누르고 있는 동안 정해진 간격으로 벤다. 탄약도 재장전도 없다.
+                if (!_fireHeld) fireGap.DropCredit();
+                else if (fireGap.TryStart()) Slash();
+                return;
+            }
             if (IsReloading)
             {
                 _reloadLeft -= dt;
@@ -254,6 +301,31 @@ namespace Colony.Game
             {
                 Shoot();
                 if (Ammo.Loaded == 0) RequestReload();
+            }
+        }
+
+        // 칼로 벤다: 눈앞 구(지름 = 칼의 거리, 근접 강화로 늘어난다) 안의 살아 있는 대상 모두에게 피해를 준다.
+        // 총이 아니므로 사격(Fired)은 알리지 않는다(총구 불꽃·반동 없음).
+        void Slash()
+        {
+            Slashed?.Invoke();
+            Transform aim = _aimCamera.transform;
+            float radius = Tuning.range * (_stats != null ? _stats.MeleeRangeMultiplier : 1f) * 0.5f;
+            int count = Physics.OverlapSphereNonAlloc(aim.position + aim.forward * radius, radius, _meleeHits, hitMask,
+                QueryTriggerInteraction.Ignore);
+            _slashTargets.Clear();
+            for (int i = 0; i < count; i++)
+            {
+                var target = _meleeHits[i].GetComponentInParent<Damageable>();
+                if (target == null || target == _self || _slashTargets.Contains(target)) continue;
+                _slashTargets.Add(target);
+            }
+            int damage = Mathf.RoundToInt(Tuning.damage * (_stats != null ? _stats.MeleeDamageMultiplier : 1f));
+            foreach (var target in _slashTargets)
+            {
+                if (target.Health == null || target.Health.IsDead) continue;
+                Effects.Play(EffectKind.Goo, target.transform.position + Vector3.up * 0.8f, -aim.forward);
+                HitIfAlive(target, damage);
             }
         }
 

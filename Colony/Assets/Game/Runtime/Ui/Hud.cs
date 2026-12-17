@@ -17,6 +17,9 @@ namespace Colony.Game
         const string SlotSeparator = "   ";
         const string HealthLabel = "체력";
         const string ReloadingLabel = "재장전 중";
+        const string NoAmmoLabel = "—";               // 칼을 들었을 때 탄창 자리
+        const int NoAmmoShown = -2;
+        const int KnifeKeyNumber = 4;
         const string GrenadeFormat = "수류탄 {0}";   // 탄약 판 왼쪽. 0개면 흐리게
         const string ReloadHint = "R 재장전";   // 탄창이 1/4 이하로 남고 여분 탄이 있을 때 탄약 판 아래에 띄운다
         const string WaveFormat = "웨이브 {0} / {1}";
@@ -325,7 +328,13 @@ namespace Colony.Game
                     rich.Append(SlotSeparator);
                 }
                 plain.Append(entry);
-                rich.Append(i == weapon.CurrentIndex ? entry : "<alpha=#99>" + entry + "<alpha=#FF>");
+                rich.Append(i == weapon.CurrentIndex && !weapon.KnifeOut ? entry : "<alpha=#99>" + entry + "<alpha=#FF>");
+            }
+            if (weapon.HasKnife)
+            {
+                string entry = KnifeKeyNumber + " " + weapon.KnifeName;
+                plain.Append(SlotSeparator).Append(entry);
+                rich.Append(SlotSeparator).Append(weapon.KnifeOut ? entry : "<alpha=#99>" + entry + "<alpha=#FF>");
             }
             _slotsPlain = plain.ToString();
             _weaponSlots.text = rich.ToString();
@@ -408,16 +417,30 @@ namespace Colony.Game
             }
 
             var weapon = _player.Weapon;
-            if (weapon.Ammo.Loaded != _shownMagazine)
+            bool melee = weapon.KnifeOut;                    // 칼: 탄약이 없다
+            if (melee)
             {
-                _shownMagazine = weapon.Ammo.Loaded;
-                _magazine.text = weapon.Ammo.Loaded.ToString();
+                if (_shownMagazine != NoAmmoShown)
+                {
+                    _shownMagazine = NoAmmoShown;
+                    _shownReserve = NoAmmoShown;
+                    _magazine.text = NoAmmoLabel;
+                    _reserve.text = "";
+                }
             }
-            if (weapon.IsReloading != _shownReloading || weapon.Ammo.Reserve != _shownReserve)
+            else
             {
-                _shownReloading = weapon.IsReloading;
-                _shownReserve = weapon.Ammo.Reserve;
-                _reserve.text = weapon.IsReloading ? ReloadingLabel : "/ " + weapon.Ammo.Reserve;
+                if (weapon.Ammo.Loaded != _shownMagazine)
+                {
+                    _shownMagazine = weapon.Ammo.Loaded;
+                    _magazine.text = weapon.Ammo.Loaded.ToString();
+                }
+                if (weapon.IsReloading != _shownReloading || weapon.Ammo.Reserve != _shownReserve)
+                {
+                    _shownReloading = weapon.IsReloading;
+                    _shownReserve = weapon.Ammo.Reserve;
+                    _reserve.text = weapon.IsReloading ? ReloadingLabel : "/ " + weapon.Ammo.Reserve;
+                }
             }
             if (weapon.Grenades != _shownGrenades)
             {
@@ -425,7 +448,7 @@ namespace Colony.Game
                 _grenades.text = string.Format(GrenadeFormat, weapon.Grenades);
                 _grenades.color = weapon.Grenades > 0 ? TextColor : DimTextColor;
             }
-            bool hint = weapon.Ammo.IsLow && weapon.Ammo.Reserve > 0 && !weapon.IsReloading;
+            bool hint = !melee && weapon.Ammo.IsLow && weapon.Ammo.Reserve > 0 && !weapon.IsReloading;
             if (hint != _reloadHint.gameObject.activeSelf) _reloadHint.gameObject.SetActive(hint);
 
             if (_dashPips.Length != _player.Motor.Dash.Max) BuildDashPips(_player.Motor.Dash.Max);   // 추가 추진기

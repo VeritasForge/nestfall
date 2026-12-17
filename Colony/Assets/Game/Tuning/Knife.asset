@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd0e3cd56ea08404d9a913376924207f, type: 3}
+  m_Name: Knife
+  m_EditorClassIdentifier: Colony.Game::Colony.Game.WeaponTuning
+  displayName: "\uCE7C"
+  kind: 3
+  damage: 60
+  muzzleScale: 1
+  viewModel: {fileID: 6155394932311319474, guid: 13ea7472eb3804b1199f24c957e64300, type: 3}
+  shotsPerSecond: 2.857143
+  range: 2.4
+  pelletCount: 1
+  spreadDegrees: 0
+  projectileSpeed: 22
+  projectileGravity: -12
+  explosionRadius: 3.5
+  explosionDamage: 90
+  grenadePrefab: {fileID: 0}
+  magazineSize: 24
+  startReserve: 96
+  reserveMax: 192
+  reloadSeconds: 1.2
+  pickupAmount: 8

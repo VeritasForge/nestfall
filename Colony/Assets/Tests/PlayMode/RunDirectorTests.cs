@@ -636,6 +636,36 @@ namespace Colony.Game.Tests
             Assert.AreEqual(2, _player.Weapon.Grenades);
         }
 
+        // 칼을 든 채 판이 끝나도 판 기록은 지금처럼 나오고, 무기 칸에는 총만 적힌다.
+        [UnityTest]
+        public IEnumerator Run_log_lists_guns_only()
+        {
+            var knife = ScriptableObject.CreateInstance<WeaponTuning>();
+            knife.name = "Knife";
+            knife.kind = WeaponKind.Melee;
+            TestRig.SetField(_player.Weapon, "knife", knife);
+            string folder = System.IO.Path.Combine(Application.temporaryCachePath, "run-log-" + System.Guid.NewGuid().ToString("N"));
+            try
+            {
+                _director.Store = new SaveStore(System.IO.Path.Combine(folder, SaveStore.FileName));
+                _director.Begin(1);
+                yield return null;
+                _player.Weapon.EquipKnife();
+                yield return null;
+                _player.Body.ApplyDamage(100000);
+                yield return null;
+                var lines = System.IO.File.ReadAllLines(System.IO.Path.Combine(folder, RunLog.FileName));
+                Assert.AreEqual(1, lines.Length);
+                StringAssert.DoesNotContain("Knife", lines[0]);
+                StringAssert.Contains("\t무기 ", lines[0]);
+            }
+            finally
+            {
+                if (System.IO.Directory.Exists(folder)) System.IO.Directory.Delete(folder, true);
+                Object.Destroy(knife);
+            }
+        }
+
         [Test]
         public void Last_result_is_reset_when_play_starts()
         {

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Colony.Game
 {
     // 쏘는 방식: 곧게 한 발(소총), 여러 알갱이(산탄총), 포물선으로 날아가 터지는 탄(유탄 발사기).
-    public enum WeaponKind { Hitscan, Pellets, Grenade }
+    public enum WeaponKind { Hitscan, Pellets, Grenade, Melee }   // Melee는 칼: 탄약 없이 눈앞을 벤다
 
     // 무기 하나의 조정 가능한 수치. Inspector에서 고친다.
     [CreateAssetMenu(menuName = "Colony/Weapon Tuning")]
