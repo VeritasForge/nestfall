@@ -10,7 +10,7 @@ namespace Colony.Game
     // 전체 지도(6단계): 판에서 M을 누르는 동안만 화면 위에 뜬다(메뉴가 열리거나 쓰러지면 닫힌다). 시간은 멈추지 않는다.
     // 위: 구역 칸 줄("1✓ 2✓ 3● 4 … 9 둥지 중심" — 지나온 구역은 흐리게 ✓, 지금은 밝게 ●, 남은 구역은 숫자만).
     // 아래: 지금 구역 전체를 북쪽이 위로, 화면에 맞춘 축척으로 — 벽·기둥·상자(ZoneMap, 둥근 것은 원), 출구 문(닫힘 주황, 열림 초록),
-    // 나(화살표, 보는 쪽), 적(빨강), 무기 상자(노랑), 기록(하늘색).
+    // 나(화살표, 보는 쪽), 적(빨강), 무기 상자(노랑), 기록(하늘색), 바닥의 탄약(연두).
     // 글꼴(Noto Sans KR)에 굵은 체크(✔)가 없어 ✓를 쓴다.
     public sealed class MapScreen : MonoBehaviour
     {
@@ -27,8 +27,9 @@ namespace Colony.Game
         static readonly Color EnemyColor = new Color(1f, 0.25f, 0.2f);
         static readonly Color MarkerColor = new Color(1f, 0.88f, 0.25f);
         static readonly Color RecordColor = new Color(0.45f, 0.85f, 1f);
+        static readonly Color AmmoColor = new Color(0.55f, 1f, 0.55f);
         static readonly Vector2 ExitSize = new Vector2(3.2f, 1.2f);   // 미터
-        const float MeSize = 30f, EnemySize = 16f, MarkerSize = 20f;
+        const float MeSize = 30f, EnemySize = 16f, MarkerSize = 20f, AmmoSize = 12f;
 
         [SerializeField] Player player;
         [SerializeField] RunDirector run;
@@ -44,6 +45,7 @@ namespace Colony.Game
         readonly List<Image> _enemies = new List<Image>();
         readonly List<Image> _markers = new List<Image>();
         readonly List<Image> _records = new List<Image>();
+        readonly List<Image> _ammo = new List<Image>();
         ZoneLayout _drawn;
         int _drawnDepth;
         int _wallCount;
@@ -55,6 +57,7 @@ namespace Colony.Game
         public string StripText { get; private set; } = "";
         public int WallCount => _wallCount;
         public int RoundCount => _roundCount;
+        public int AmmoCount { get; private set; }
 
         // 구역 칸 줄(글자만). depth는 1부터, zoneCount보다 크면 둥지 중심에 있다.
         public static string Strip(int depth, int zoneCount)
@@ -164,7 +167,7 @@ namespace Colony.Game
 
         Vector2 ToMap(Vector3 world) => (new Vector2(world.x, world.z) - _origin) * _scale;
 
-        // 매 프레임 움직이는 것: 나, 적, 출구 문 색, 무기 상자·기록.
+        // 매 프레임 움직이는 것: 나, 적, 출구 문 색, 무기 상자·기록·탄약.
         void UpdateMoving()
         {
             var me = player.transform;
@@ -175,6 +178,12 @@ namespace Colony.Game
 
             int used = 0;
             var encounter = _drawn.Encounter;
+            if (encounter != null)
+                foreach (var pickup in encounter.Pickups)
+                    Dot(_ammo, used++, pickup.transform.position, AmmoSize, AmmoColor);
+            Hide(_ammo, used);
+            AmmoCount = used;
+            used = 0;
             if (encounter != null)
                 foreach (var enemy in encounter.Enemies)
                     if (enemy != null) Dot(_enemies, used++, enemy.transform.position, EnemySize, EnemyColor);

@@ -31,12 +31,24 @@ namespace Colony.Game
         int _spawnedThisWave;
         readonly Queue<Kind> _queue = new Queue<Kind>();
         readonly List<Enemy> _enemies = new List<Enemy>();
+        readonly List<AmmoPickup> _pickups = new List<AmmoPickup>();
+        static readonly Predicate<AmmoPickup> Gone = pickup => pickup == null;
         readonly List<Transform> _candidates = new List<Transform>();
 
         public int Wave => _waves.Count == 0 ? 0 : _waveIndex + 1;   // 1부터
         public int WaveCount => _waves.Count;
         public int Alive => _enemies.Count;
         public IReadOnlyList<Enemy> Enemies => _enemies;   // 살아 있는 적(레이더가 읽는다). 죽으면 바로 빠진다
+
+        // 바닥에 남은 탄약(전체 지도가 읽는다). 주워 사라진 것은 읽을 때 뺀다.
+        public IReadOnlyList<AmmoPickup> Pickups
+        {
+            get
+            {
+                _pickups.RemoveAll(Gone);
+                return _pickups;
+            }
+        }
         public bool IsCleared { get; private set; }
         public event Action ZoneCleared;   // 한 번만
         public event Action<Enemy> EnemyKilled;
@@ -192,6 +204,7 @@ namespace Colony.Game
             Vector3 position = enemy.transform.position + Vector3.up * PickupHeight;
             AmmoPickup pickup = Instantiate(_ammoPickup, position, Quaternion.identity, transform);
             pickup.Init(_weapon);
+            _pickups.Add(pickup);
         }
     }
 }

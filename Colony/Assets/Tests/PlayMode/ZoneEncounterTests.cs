@@ -210,10 +210,13 @@ namespace Colony.Game.Tests
             yield return null;
             Assert.AreEqual(1, Pickups().Count);
             var pickup = Pickups()[0];
+            Assert.AreEqual(1, _encounter.Pickups.Count);              // 전체 지도가 읽는 목록
+            Assert.AreSame(pickup, _encounter.Pickups[0]);
             MovePlayer(new Vector3(pickup.transform.position.x, 0.1f, pickup.transform.position.z));
             yield return new WaitForSeconds(0.3f);
             Assert.AreEqual(84, ammo.Reserve);
             Assert.AreEqual(0, Pickups().Count);
+            Assert.AreEqual(0, _encounter.Pickups.Count);
         }
 
         [UnityTest]
