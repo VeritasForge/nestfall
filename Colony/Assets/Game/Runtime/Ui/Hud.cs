@@ -115,6 +115,7 @@ namespace Colony.Game
         readonly List<Vector2> _recordPoints = new List<Vector2>();
         IReadOnlyList<Transform> _recordMarkers = new Transform[0];
         Sprite _dotSprite;
+        Sprite _roundSprite;                                // 둥근 기둥을 그리는 원
         GameObject _noticePlate;
         TMP_Text _notice;
         float _markerLeft;
@@ -160,10 +161,11 @@ namespace Colony.Game
         public Vector2 RecordMarker(int index) => _recordPoints[index];   // 레이더 반경을 1로 잰 위치
         public Vector2 RadarMarker(int index) => _markerPoints[index];   // 레이더 반경을 1로 잰 위치
         public int MinimapWallCount => _mapRects.Count;
+        public int MinimapRoundCount { get; private set; }
         public bool MinimapExitVisible => _mapExit != null && _mapExit.gameObject.activeSelf;
         public float MinimapRotation { get; private set; }   // 지도가 돈 각도(= 내가 보는 쪽, 도)
 
-        // 미니맵(6단계): 이 구역의 벽·기둥·상자와 출구 문을 레이더 원 안에 그린다. null이면 지운다.
+        // 미니맵(6단계): 이 구역의 벽·기둥·상자(둥근 것은 원)와 출구 문을 레이더 원 안에 그린다. null이면 지운다.
         public void SetMapZone(ZoneLayout zone)
         {
             Build();
@@ -171,11 +173,14 @@ namespace Colony.Game
             _mapRects.Clear();
             if (zone != null) _mapRects.AddRange(ZoneMap.Footprints(zone));
             var center = new Vector2(0.5f, 0.5f);
+            MinimapRoundCount = 0;
             for (int i = 0; i < _mapRects.Count; i++)
             {
                 if (i == _mapWalls.Count)
                     _mapWalls.Add(Box("Wall" + (i + 1), _map, center, center, Vector2.zero, Vector2.one, MapWallColor));
                 PlaceOnMap(_mapWalls[i].rectTransform, _mapRects[i]);
+                _mapWalls[i].sprite = _mapRects[i].Round ? _roundSprite : null;
+                if (_mapRects[i].Round) MinimapRoundCount++;
                 if (!_mapWalls[i].gameObject.activeSelf) _mapWalls[i].gameObject.SetActive(true);
             }
             HideUnused(_mapWalls, _mapRects.Count);
@@ -621,6 +626,7 @@ namespace Colony.Game
             Box("HalfRange", _radar, center, center, Vector2.zero, new Vector2(RadarSize * 0.5f, RadarSize * 0.5f), RadarLineColor).sprite = RingSprite(64, 0.05f);
             Box("Me", _radar, center, center, Vector2.zero, new Vector2(18f, 22f), TextColor).sprite = TriangleSprite(32);
             _dotSprite = DiscSprite(32);
+            _roundSprite = DiscSprite(64);
 
             // 오른쪽 위: 샘플
             var topRight = new Vector2(1f, 1f);

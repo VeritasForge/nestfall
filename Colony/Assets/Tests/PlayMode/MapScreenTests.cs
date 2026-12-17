@@ -141,12 +141,16 @@ namespace Colony.Game.Tests
         [UnityTest]
         public IEnumerator Map_draws_the_current_zone()
         {
+            var pillar = GameObject.CreatePrimitive(PrimitiveType.Cylinder);   // 둥근 기둥은 원으로
+            pillar.transform.SetParent(_director.CurrentZone.transform);
+            pillar.transform.position = _director.CurrentZone.Entry.position + new Vector3(2f, 1f, 4f);
             Press(_keyboard.mKey);
             yield return null;
             yield return null;
             int walls = ZoneMap.Footprints(_director.CurrentZone).Count;
             Assert.Greater(walls, 0);
             Assert.AreEqual(walls, _map.WallCount);
+            Assert.AreEqual(1, _map.RoundCount);
             Assert.AreEqual("1● 2 3 둥지 중심", _map.StripText);
             Release(_keyboard.mKey);
         }

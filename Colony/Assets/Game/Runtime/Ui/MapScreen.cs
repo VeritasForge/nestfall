@@ -9,7 +9,7 @@ namespace Colony.Game
 {
     // 전체 지도(6단계): 판에서 M을 누르는 동안만 화면 위에 뜬다(메뉴가 열리거나 쓰러지면 닫힌다). 시간은 멈추지 않는다.
     // 위: 구역 칸 줄("1✓ 2✓ 3● 4 … 9 둥지 중심" — 지나온 구역은 흐리게 ✓, 지금은 밝게 ●, 남은 구역은 숫자만).
-    // 아래: 지금 구역 전체를 북쪽이 위로, 화면에 맞춘 축척으로 — 벽·기둥·상자(ZoneMap), 출구 문(닫힘 주황, 열림 초록),
+    // 아래: 지금 구역 전체를 북쪽이 위로, 화면에 맞춘 축척으로 — 벽·기둥·상자(ZoneMap, 둥근 것은 원), 출구 문(닫힘 주황, 열림 초록),
     // 나(화살표, 보는 쪽), 적(빨강), 무기 상자(노랑), 기록(하늘색).
     // 글꼴(Noto Sans KR)에 굵은 체크(✔)가 없어 ✓를 쓴다.
     public sealed class MapScreen : MonoBehaviour
@@ -39,6 +39,7 @@ namespace Colony.Game
         Image _exit;
         Image _me;
         Sprite _dot;
+        Sprite _round;
         readonly List<Image> _walls = new List<Image>();
         readonly List<Image> _enemies = new List<Image>();
         readonly List<Image> _markers = new List<Image>();
@@ -46,12 +47,14 @@ namespace Colony.Game
         ZoneLayout _drawn;
         int _drawnDepth;
         int _wallCount;
+        int _roundCount;
         Vector2 _origin;
         float _scale = 1f;
 
         public bool Showing { get; private set; }
         public string StripText { get; private set; } = "";
         public int WallCount => _wallCount;
+        public int RoundCount => _roundCount;
 
         // 구역 칸 줄(글자만). depth는 1부터, zoneCount보다 크면 둥지 중심에 있다.
         public static string Strip(int depth, int zoneCount)
@@ -130,10 +133,13 @@ namespace Colony.Game
             _scale = Mathf.Min(AreaSize.x / extent.x, AreaSize.y / extent.y) * AreaPadding;
 
             var center = new Vector2(0.5f, 0.5f);
+            _roundCount = 0;
             for (int i = 0; i < rects.Count; i++)
             {
                 if (i == _walls.Count) _walls.Add(Box("Wall" + (i + 1), _content, center, center, Vector2.zero, Vector2.one, WallColor));
                 Place(_walls[i].rectTransform, rects[i].Center, rects[i].Size * _scale, rects[i].Yaw);
+                _walls[i].sprite = rects[i].Round ? _round : null;
+                if (rects[i].Round) _roundCount++;
                 _walls[i].gameObject.SetActive(true);
             }
             for (int i = rects.Count; i < _walls.Count; i++) _walls[i].gameObject.SetActive(false);
@@ -220,6 +226,7 @@ namespace Colony.Game
             _me = Box("Me", _content, center, center, Vector2.zero, new Vector2(MeSize * 0.8f, MeSize), MeColor);
             _me.sprite = Hud.TriangleSprite(32);
             _dot = Hud.DiscSprite(32);
+            _round = Hud.DiscSprite(64);
             _canvas.SetActive(false);
         }
     }

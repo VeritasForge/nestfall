@@ -70,6 +70,43 @@ namespace Colony.Game.Tests
             Assert.AreEqual(new Vector2(1f, 2f), rects[0].Size);
         }
 
+        static GameObject Round(ZoneLayout zone, PrimitiveType type, Vector3 center, Vector3 scale)
+        {
+            var part = GameObject.CreatePrimitive(type);
+            part.transform.SetParent(zone.transform);
+            part.transform.position = center;
+            part.transform.localScale = scale;
+            return part;
+        }
+
+        [Test]
+        public void Footprints_read_round_pillars_and_skip_creatures()
+        {
+            var zone = MakeZone(0f);
+            Round(zone, PrimitiveType.Cylinder, new Vector3(-7f, 2f, 12f), new Vector3(2.5f, 2f, 2.5f));   // 보스 구역 기둥
+            Round(zone, PrimitiveType.Sphere, new Vector3(8f, 1.3f, 34.4f), new Vector3(2.6f, 2.6f, 1.6f)); // 둥지 구멍
+            Round(zone, PrimitiveType.Sphere, new Vector3(0f, 6f, 0f), new Vector3(1f, 1f, 1f));            // 천장 장식은 빠진다
+            Round(zone, PrimitiveType.Capsule, new Vector3(3f, 1f, 3f), Vector3.one).AddComponent<Damageable>(); // 적 몸은 빠진다
+
+            var rects = ZoneMap.Footprints(zone);
+            Assert.AreEqual(2, rects.Count);
+            Assert.IsTrue(rects[0].Round);
+            Assert.AreEqual(new Vector2(-7f, 12f), rects[0].Center);
+            Assert.AreEqual(2.5f, rects[0].Size.x, 0.01f);
+            Assert.AreEqual(2.5f, rects[0].Size.y, 0.01f);
+            Assert.IsTrue(rects[1].Round);
+            Assert.AreEqual(2.6f, rects[1].Size.x, 0.01f);
+            Assert.AreEqual(1.6f, rects[1].Size.y, 0.01f);
+        }
+
+        [Test]
+        public void Footprints_boxes_are_not_round()
+        {
+            var zone = MakeZone(0f);
+            Box(zone, "Wall", new Vector3(0f, 1.5f, 0f), new Vector3(4f, 3f, 0.5f));
+            Assert.IsFalse(ZoneMap.Footprints(zone)[0].Round);
+        }
+
         Hud MakeHud(out Player player, Vector3 at)
         {
             player = TestRig.MakePlayer(_root.transform, at);
@@ -97,6 +134,11 @@ namespace Colony.Game.Tests
             Assert.Greater(walls, 0);
             Assert.AreEqual(walls, hud.MinimapWallCount);
             Assert.IsTrue(hud.MinimapExitVisible);
+            Assert.AreEqual(0, hud.MinimapRoundCount);
+            Round(zone, PrimitiveType.Cylinder, zone.PlayerStart.position + new Vector3(2f, 1f, 2f), Vector3.one);
+            hud.SetMapZone(zone);
+            Assert.AreEqual(walls + 1, hud.MinimapWallCount);
+            Assert.AreEqual(1, hud.MinimapRoundCount);
             hud.SetMapZone(null);
             Assert.AreEqual(0, hud.MinimapWallCount);
             Assert.IsFalse(hud.MinimapExitVisible);
