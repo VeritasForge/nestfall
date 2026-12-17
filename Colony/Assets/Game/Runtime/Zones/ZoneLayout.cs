@@ -26,10 +26,14 @@ namespace Colony.Game
         public Transform PlayerStart => playerStart;
         public ZoneEncounter Encounter => encounter;
 
+        // 모양이 바뀔 때마다 1씩 는다(미니맵·전체 지도가 보고 다시 그린다).
+        public int ShapeVersion { get; private set; }
+
         // 다음 구역이 통로 끝에 붙으면 통로 끝을 막던 판을 치운다.
         public void OpenCorridor()
         {
             if (corridorCap != null) corridorCap.SetActive(false);
+            ShapeVersion++;
         }
     }
 }

@@ -139,6 +139,19 @@ namespace Colony.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Map_redraws_when_the_corridor_opens()
+        {
+            Press(_keyboard.mKey);
+            yield return null;
+            yield return null;
+            int walls = _map.WallCount;
+            _director.CurrentZone.OpenCorridor();
+            yield return null;
+            Assert.AreEqual(walls - 1, _map.WallCount);
+            Release(_keyboard.mKey);
+        }
+
+        [UnityTest]
         public IEnumerator Map_draws_the_current_zone()
         {
             var pillar = GameObject.CreatePrimitive(PrimitiveType.Cylinder);   // 둥근 기둥은 원으로

@@ -145,6 +145,19 @@ namespace Colony.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Minimap_drops_the_corridor_cap_when_the_corridor_opens()
+        {
+            var zone = TestRig.MakeZone(_root.transform);
+            var hud = MakeHud(out _, zone.PlayerStart.position);
+            hud.SetMapZone(zone);
+            yield return null;
+            int walls = hud.MinimapWallCount;
+            zone.OpenCorridor();                       // 다음 구역이 붙어 통로 끝 판이 치워진다
+            yield return null;
+            Assert.AreEqual(walls - 1, hud.MinimapWallCount);
+        }
+
+        [UnityTest]
         public IEnumerator Minimap_turns_with_the_player()
         {
             var zone = TestRig.MakeZone(_root.transform);

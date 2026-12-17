@@ -104,6 +104,7 @@ namespace Colony.Game
         RectTransform _map;
         Image _mapExit;
         ZoneLayout _mapZone;
+        int _mapVersion;
         readonly List<Image> _mapWalls = new List<Image>();
         readonly List<MapRect> _mapRects = new List<MapRect>();
         readonly List<Image> _radarDots = new List<Image>();
@@ -170,6 +171,7 @@ namespace Colony.Game
         {
             Build();
             _mapZone = zone;
+            _mapVersion = zone != null ? zone.ShapeVersion : 0;
             _mapRects.Clear();
             if (zone != null) _mapRects.AddRange(ZoneMap.Footprints(zone));
             var center = new Vector2(0.5f, 0.5f);
@@ -214,6 +216,11 @@ namespace Colony.Game
             float yaw = _player.transform.eulerAngles.y;
             MinimapRotation = yaw;
             if (_mapZone == null) return;
+            if (_mapZone.ShapeVersion != _mapVersion)
+            {
+                SetMapZone(_mapZone);                      // 통로가 열리는 등 모양이 바뀌었다(SetMapZone이 여기를 다시 부른다)
+                return;
+            }
             var rotation = Quaternion.Euler(0f, 0f, yaw);
             var me = _player.transform.position;
             _map.localRotation = rotation;

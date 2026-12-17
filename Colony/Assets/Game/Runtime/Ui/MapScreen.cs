@@ -48,6 +48,7 @@ namespace Colony.Game
         readonly List<Image> _ammo = new List<Image>();
         ZoneLayout _drawn;
         int _drawnDepth;
+        int _drawnVersion;
         int _wallCount;
         int _roundCount;
         Vector2 _origin;
@@ -95,7 +96,7 @@ namespace Colony.Game
                 _canvas.SetActive(show);
             }
             if (!show) return;
-            if (run.CurrentZone != _drawn || run.Depth != _drawnDepth) Redraw();
+            if (run.CurrentZone != _drawn || run.Depth != _drawnDepth || _drawn.ShapeVersion != _drawnVersion) Redraw();
             UpdateMoving();
         }
 
@@ -104,6 +105,7 @@ namespace Colony.Game
             var zone = run.CurrentZone;
             _drawn = zone;
             _drawnDepth = run.Depth;
+            _drawnVersion = zone.ShapeVersion;
             int zoneCount = run.Plan.ZoneOrder.Count;
             StripText = Strip(run.Depth, zoneCount);
             _strip.text = StripRich(run.Depth, zoneCount);
