@@ -45,6 +45,7 @@ namespace Colony.Core
             Entry("fps arms (rigged only)", "para", "https://opengameart.org/content/fps-arms-rigged-only", "CC0", "주먹"),
             Entry("RPG Audio", "Kenney", "https://kenney.nl/assets/rpg-audio", "CC0", "칼 소리"),
             Entry("Swishes Sound Pack", "artisticdude", "https://opengameart.org/content/swishes-sound-pack", "CC0", "던지는 소리"),
+            Entry("underwater or space engine rumble", "gmason", "https://opengameart.org/content/underwater-or-space-engine-rumble", "CC0", "수송선 엔진 소리"),
             Entry("Sci-fi Sounds, Impact Sounds, Interface Sounds", "Kenney", "https://kenney.nl/assets", "CC0", "효과음"),
             Entry("80 CC0 creature SFX, 80 CC0 creature SFX #2", "rubberduck", "https://opengameart.org/content/80-cc0-creature-sfx", "CC0", "괴물 소리"),
             Entry("Steam release sounds", "bart", "https://opengameart.org/content/steam-release-sounds", "CC0", "증기 소리"),
