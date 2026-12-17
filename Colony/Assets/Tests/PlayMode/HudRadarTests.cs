@@ -80,6 +80,21 @@ namespace Colony.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Dot_sits_where_the_minimap_draws_that_spot()
+        {
+            yield return new WaitForSeconds(0.3f);
+            // 미니맵은 1m를 6픽셀(레이더 반지름 120픽셀 = 20m)로 그린다. 10m 앞의 적 점도 같은 자리(위로 60픽셀)여야 벽과 맞는다.
+            Vector2 pixels = _hud.RadarDotPixels(0);
+            Assert.AreEqual(0f, pixels.x, 1f);
+            Assert.AreEqual(60f, pixels.y, 1f);
+            foreach (var enemy in _encounter.Enemies) enemy.transform.position = new Vector3(0f, 0f, 30f);   // 반경 밖
+            yield return null;
+            pixels = _hud.RadarDotPixels(0);
+            Assert.LessOrEqual(pixels.magnitude, 120f - 7f + 0.01f, "반경 밖이면 원 안쪽 가장자리에 붙는다");
+            Assert.Greater(pixels.y, 100f);
+        }
+
+        [UnityTest]
         public IEnumerator Turning_the_player_turns_the_radar()
         {
             yield return new WaitForSeconds(0.3f);

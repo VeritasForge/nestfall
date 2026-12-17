@@ -235,6 +235,7 @@ namespace Colony.Game
 
         public int RadarDotCount => _radarPoints.Count;
         public Vector2 RadarDot(int index) => _radarPoints[index];   // 레이더 반경을 1로 잰 위치
+        public Vector2 RadarDotPixels(int index) => _radarDots[index].rectTransform.anchoredPosition;
         public bool ZoneVisible => _zonePlate.activeSelf;
         public string ZoneText => _zone.text;
         public int ZonePipCount => _zonePips.Length;
@@ -322,7 +323,11 @@ namespace Colony.Game
                 dots.Add(dot);
             }
             Image image = dots[index];
-            image.rectTransform.anchoredPosition = point * (RadarSize * 0.5f - size * 0.5f);
+            // 미니맵과 같은 축척(반지름 = 레이더 반경)으로 놓아 점이 벽과 맞게 한다. 점이 원 밖으로 삐져나가지 않게 가장자리에서만 안으로 당긴다.
+            Vector2 pixels = point * (RadarSize * 0.5f);
+            float rim = RadarSize * 0.5f - size * 0.5f;
+            if (pixels.magnitude > rim) pixels = pixels.normalized * rim;
+            image.rectTransform.anchoredPosition = pixels;
             Color color = inside ? near : far;
             if (image.color != color) image.color = color;
             if (!image.gameObject.activeSelf) image.gameObject.SetActive(true);
