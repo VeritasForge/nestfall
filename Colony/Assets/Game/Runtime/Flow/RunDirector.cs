@@ -63,6 +63,7 @@ namespace Colony.Game
 
         public RunPlan Plan { get; private set; }
         public int Depth { get; private set; }           // 1부터. 둥지 중심은 구역 수 + 1
+        [SerializeField] DropSequence drop;                  // 없으면(검사) 강하 장면 없이 시작한다
         public ZoneLayout CurrentZone { get; private set; }
         public IReadOnlyList<Transform> Markers => _markers;             // 지금 있는 무기 상자 표시(전체 지도가 읽는다)
         public IReadOnlyList<Transform> RecordMarkers => _recordMarkers; // 아직 줍지 않은 기록 표시
@@ -126,7 +127,11 @@ namespace Colony.Game
             Prepare(CurrentZone);
             if (hud != null) hud.SetMapZone(CurrentZone);
             ShowZone(cleared: 0);
-            if (loadout.AdvanceSupply) OfferSupplies(null);   // 첫 구역에 들어가기 전에 한 장
+            // 강하 장면 뒤에 선발 보급 카드(첫 구역에 들어가기 전에 한 장). 카드를 장면 아래에 먼저 띄우면
+            // 장면을 넘기는 클릭·숫자 키가 보이지 않는 카드를 골라 버린다.
+            Action supply = loadout.AdvanceSupply ? () => OfferSupplies(null) : (Action)null;
+            if (drop != null) drop.Play(supply);
+            else supply?.Invoke();
         }
 
         // 체력·대시를 늘리고, 들고 시작하는 무기를 준 뒤 소총을 손에 든다. 첫 구역(무기 상자)을 만들기 전에 불러야 한다.

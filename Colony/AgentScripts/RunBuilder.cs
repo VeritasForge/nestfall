@@ -127,11 +127,13 @@ public static class RunBuilder
         var drop = new GameObject("Drop").AddComponent<DropSequence>();
         var dropSo = new SerializedObject(drop);
         dropSo.FindProperty("player").objectReferenceValue = player;
-        dropSo.FindProperty("run").objectReferenceValue = director;
         dropSo.FindProperty("starfield").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/Art/Space/Starfield.png");
         dropSo.FindProperty("planet").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/Art/Space/PlanetDisc.png");
         dropSo.FindProperty("rumble").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Game/Audio/Ambience/EngineHum.wav");
         dropSo.ApplyModifiedPropertiesWithoutUndo();
+        var directorSo = new SerializedObject(director);
+        directorSo.FindProperty("drop").objectReferenceValue = drop;
+        directorSo.ApplyModifiedPropertiesWithoutUndo();
 
         // 전체 지도(6단계): M을 누르는 동안.
         var map = new GameObject("Map").AddComponent<MapScreen>();

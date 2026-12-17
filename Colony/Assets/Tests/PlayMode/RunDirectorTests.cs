@@ -748,6 +748,35 @@ namespace Colony.Game.Tests
             Assert.IsNull(_director.NextZone);
         }
 
+        // 강하 장면이 있으면 선발 보급 카드는 장면이 끝난 뒤에 뜬다(장면을 넘기는 클릭·숫자 키가 보이지 않는 카드를 고르지 않게).
+        [UnityTest]
+        public IEnumerator Advance_supply_waits_for_the_drop()
+        {
+            var holder = new GameObject("Drop");
+            holder.SetActive(false);
+            holder.transform.SetParent(_root.transform);
+            var drop = holder.AddComponent<DropSequence>();
+            TestRig.SetField(drop, "player", _player);
+            holder.SetActive(true);
+            TestRig.SetField(_director, "drop", drop);
+            _director.Begin(1, WithUnlocks(UnlockId.AdvanceSupply));
+            yield return null;
+            Assert.IsTrue(drop.Playing);
+            Assert.IsFalse(_supplies.IsOpen);
+            drop.Skip();
+            float end = Time.realtimeSinceStartup + 1f;
+            while (drop.Playing && Time.realtimeSinceStartup < end) yield return null;
+            yield return null;
+            Assert.IsFalse(drop.Playing);
+            Assert.IsTrue(_supplies.IsOpen);
+            Assert.AreEqual(0f, Time.timeScale);
+            Assert.IsFalse(_player.ControlEnabled);
+            _supplies.Choose(0);
+            yield return null;
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsTrue(_player.ControlEnabled);
+        }
+
         [UnityTest]
         public IEnumerator Reroll_draws_new_cards_once()
         {

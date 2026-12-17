@@ -5,9 +5,10 @@ using static Colony.Game.UiParts;
 
 namespace Colony.Game
 {
-    // 강하 장면(6단계): 판을 시작할 때마다 강하정의 둥근 창 너머로 행성이 다가오다 쿵 하고 내리고, 검은 화면이 걷히며 구역 1이 시작된다.
+    // 강하 장면(6단계): 판을 시작할 때마다(RunDirector.Begin이 부른다) 강하정의 둥근 창 너머로 행성이 다가오다 쿵 하고 내리고, 검은 화면이 걷히며 구역 1이 시작된다.
     // 그동안 시간을 멈추고(timeScale 0) 조작을 끈다. 움직임은 실제 시간으로 잰다. 클릭·Space·Esc → 걷히는 단계로 바로(0.3초).
-    // 끝나면 장면 전의 시간·조작 상태로 돌아간다(선발 보급 카드가 이미 떠 있었으면 그대로 둔다).
+    // 끝나면 장면 전의 시간·조작 상태로 돌아간 뒤 onDone을 부른다(판은 여기서 선발 보급 카드를 띄운다).
+    // 꺼져 있으면(Disabled) 장면 없이 onDone을 바로 부른다.
     // 확인 스크립트(playcheck.sh)는 Disabled를 켜 장면 없이 돌린다.
     public sealed class DropSequence : MonoBehaviour
     {
@@ -22,7 +23,6 @@ namespace Colony.Game
         static readonly Color FrameColor = new Color(0.16f, 0.17f, 0.18f, 1f);
 
         [SerializeField] Player player;
-        [SerializeField] RunDirector run;
         [SerializeField] Texture starfield;
         [SerializeField] Texture planet;
         [SerializeField] AudioClip rumble;
@@ -43,7 +43,7 @@ namespace Colony.Game
         float _revealSeconds;
         float _savedTimeScale;
         bool _savedControl;
-        bool _autoDone;
+        System.Action _onDone;
 
         public static bool Disabled { get; set; }
         public bool Playing { get; private set; }
@@ -72,9 +72,15 @@ namespace Colony.Game
             if (Playing) Time.timeScale = _savedTimeScale;   // 장면이 바뀌어도 시간이 멈춘 채 남지 않게
         }
 
-        public void Play()
+        public void Play(System.Action onDone = null)
         {
-            if (Playing || Disabled) return;
+            if (Playing) return;
+            if (Disabled)
+            {
+                onDone?.Invoke();
+                return;
+            }
+            _onDone = onDone;
             Build();
             _savedTimeScale = Time.timeScale;
             _savedControl = player == null || player.ControlEnabled;
@@ -111,11 +117,6 @@ namespace Colony.Game
 
         void Update()
         {
-            if (!_autoDone && run != null && run.CurrentZone != null)
-            {
-                _autoDone = true;
-                Play();                                          // 판이 시작된 다음 프레임에 한 번
-            }
             if (!Playing) return;
             float t = Time.realtimeSinceStartup - _phaseAt;
             switch (_phase)
@@ -192,6 +193,9 @@ namespace Colony.Game
             _canvas.SetActive(false);
             Time.timeScale = _savedTimeScale;
             if (player != null) player.SetControlEnabled(_savedControl);
+            var done = _onDone;
+            _onDone = null;
+            done?.Invoke();
         }
 
         void Build()
