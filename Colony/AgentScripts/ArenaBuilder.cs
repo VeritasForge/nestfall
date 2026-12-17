@@ -127,7 +127,78 @@ public static class ArenaBuilder
         return prefab;
     }
 
-    // 6단계에 더한 것을 지금 있는 플레이어 프리팹에 잇는다(프리팹 전체를 다시 만들지 않고): 수류탄 수치, 칼.
+    const string ArmsModelPath = "Assets/Game/Art/Models/Arms/FpsArms.fbx";
+    const string FistMaterialPath = "Assets/Game/Art/Models/Arms/FistSuit.mat";
+    const string FistViewPath = "Assets/Game/Prefabs/Views/FistView.prefab";
+    static readonly Vector3 FistHandAt = new Vector3(0.12f, -0.1f, 0.55f);   // 다 뻗었을 때 손의 자리(카메라 기준)
+    static readonly Color FistSuitColor = new Color(0.02f, 0.022f, 0.026f);  // 어두운 전투복 색(텍스처 없이). 눈 가까이의 조명을 세게 받으므로 아주 어둡게
+
+    // 눈에 보이는 주먹(F)의 프리팹(6단계). 모델: para "fps arms (rigged only)"(CC0, 양팔이 아래로 늘어진 자세).
+    // 팔이 앞을 보게 눕히고(-90도), 화면 오른쪽 아래에서 나오도록 모델의 왼팔을 쓰고 오른팔은 크기 0으로 접어 숨긴다.
+    // 손가락 뼈 세 마디를 70·90·60도, 엄지를 35·45·45도 접어 주먹을 만든다(캡처를 보며 맞춘 값).
+    static GameObject BuildFistView()
+    {
+        EnsureFolder("Assets/Game/Prefabs/Views");
+        var root = new GameObject("FistView");
+        var arm = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(ArmsModelPath), root.transform);
+        arm.name = "Arm";
+        arm.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+        Transform Bone(string name)
+        {
+            foreach (var t in arm.GetComponentsInChildren<Transform>(true))
+                if (t.name == name) return t;
+            throw new System.InvalidOperationException("팔 모델에 뼈가 없다: " + name);
+        }
+        foreach (string finger in new[] { "index", "middle", "ring", "pinky" })
+        {
+            Bone("f_" + finger + ".01.L").localRotation *= Quaternion.AngleAxis(70f, Vector3.right);
+            Bone("f_" + finger + ".02.L").localRotation *= Quaternion.AngleAxis(90f, Vector3.right);
+            Bone("f_" + finger + ".03.L").localRotation *= Quaternion.AngleAxis(60f, Vector3.right);
+        }
+        Bone("thumb.01.L").localRotation *= Quaternion.Euler(35f, 0f, 0f);
+        Bone("thumb.02.L").localRotation *= Quaternion.AngleAxis(45f, Vector3.right);
+        Bone("thumb.03.L").localRotation *= Quaternion.AngleAxis(45f, Vector3.right);
+        Bone("clavicle.R").localScale = Vector3.zero;
+        Bone("hand.R.control").localScale = Vector3.zero;
+        arm.transform.localPosition += FistHandAt - root.transform.InverseTransformPoint(Bone("hand.L").position);
+
+        var material = AssetDatabase.LoadAssetAtPath<Material>(FistMaterialPath);
+        if (material == null)
+        {
+            material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            AssetDatabase.CreateAsset(material, FistMaterialPath);
+        }
+        material.color = FistSuitColor;
+        material.SetFloat("_Smoothness", 0.1f);
+        EditorUtility.SetDirty(material);
+        foreach (var skin in arm.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            skin.sharedMaterial = material;
+            skin.updateWhenOffscreen = true;   // 뼈를 접고 숨겨서 원래 경계와 달라졌다
+            skin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+        var fist = new SerializedObject(root.AddComponent<FistView>());
+        fist.FindProperty("model").objectReferenceValue = arm.transform;
+        fist.ApplyModifiedPropertiesWithoutUndo();
+        var prefab = PrefabUtility.SaveAsPrefabAsset(root, FistViewPath);
+        Object.DestroyImmediate(root);
+        return prefab;
+    }
+
+    // 플레이어의 눈(View) 아래에 주먹을 놓는다(이미 있으면 새로).
+    static void PlaceFist(Transform playerRoot)
+    {
+        Transform view = null;
+        foreach (var t in playerRoot.GetComponentsInChildren<Transform>(true))
+            if (t.GetComponent<Camera>() != null) view = t;
+        var old = view.Find("FistView");
+        if (old != null) Object.DestroyImmediate(old.gameObject);
+        var fist = (GameObject)PrefabUtility.InstantiatePrefab(BuildFistView(), view);
+        fist.name = "FistView";
+        foreach (var t in fist.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = playerRoot.gameObject.layer;
+    }
+
+    // 6단계에 더한 것을 지금 있는 플레이어 프리팹에 잇는다(프리팹 전체를 다시 만들지 않고): 수류탄 수치, 칼, 주먹.
     // BuildPlayer도 같은 연결을 한다.
     public static string WireStage6()
     {
@@ -137,6 +208,7 @@ public static class ArenaBuilder
         weapon.FindProperty("handGrenade").objectReferenceValue = grenade;
         weapon.FindProperty("knife").objectReferenceValue = KnifeAsset();
         weapon.ApplyModifiedPropertiesWithoutUndo();
+        PlaceFist(root.transform);
         PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
         PrefabUtility.UnloadPrefabContents(root);
         AssetDatabase.SaveAssets();
@@ -208,6 +280,7 @@ public static class ArenaBuilder
         weaponSo.FindProperty("hitMask").intValue = ~(1 << playerLayer);
         weaponSo.ApplyModifiedPropertiesWithoutUndo();
 
+        PlaceFist(body.transform);
         EnsureFolder("Assets/Game/Prefabs");
         PrefabUtility.SaveAsPrefabAsset(body, PlayerPrefabPath);
         Object.DestroyImmediate(body);

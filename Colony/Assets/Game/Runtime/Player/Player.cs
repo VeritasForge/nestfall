@@ -70,6 +70,8 @@ namespace Colony.Game
             _views = gunView != null ? gunView.GetComponent<WeaponViews>() : null;
             if (_views != null) _views.Bind(Weapon);   // 손에 든 총 모델이 지금 무기를 따라 바뀐다
             Weapon.AimSpreadScale = feel != null ? feel.aimSpreadScale : 0.5f;
+            var fist = GetComponentInChildren<FistView>(true);
+            if (fist != null) fist.Bind(Weapon);       // F를 누르면 주먹이 보인다
             Weapon.Fired += OnFired;
             Body.Damaged += OnDamaged;
             Explosion.Detonated += OnExplosion;
