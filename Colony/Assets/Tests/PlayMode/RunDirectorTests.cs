@@ -176,7 +176,7 @@ namespace Colony.Game.Tests
         }
 
         // 검사용 둥지 중심: 검사 구역에 보스전(체력이 적고 공격하지 않는 보스, 출현 지점이 둥지 구멍)을 붙인 것.
-        static ZoneLayout MakeNestCore(Transform parent, BossTuning tuning)
+        internal static ZoneLayout MakeNestCore(Transform parent, BossTuning tuning)
         {
             var core = TestRig.MakeZone(parent);
             core.name = "Nest Core";
@@ -775,7 +775,7 @@ namespace Colony.Game.Tests
 
         // ── 3단계: 기록 조각 ──
 
-        static RecordPickup MakeRecordTemplate(Transform parent)
+        internal static RecordPickup MakeRecordTemplate(Transform parent)
         {
             var record = new GameObject("Record Template");
             record.transform.SetParent(parent);

@@ -39,6 +39,7 @@ namespace Colony.Game
         public bool Invulnerable { get; set; }   // 켜져 있으면 피해를 받지 않는다(보스를 쓰러뜨린 뒤)
         public bool Armed => _armed;             // 총을 쓰는지(수송선에서는 꺼짐)
         public bool IsAiming { get; private set; } // 조준 모드(오른쪽 버튼을 누르는 동안): 시야가 좁아지고 마우스·걷기가 느려진다
+        public bool MapHeld => _armed && _controlEnabled && !_menuOpen && _controls != null && _controls.MapHeld;   // 판에서 M을 누르는 동안(전체 지도)
         public bool MenuOpen => _menuOpen;       // 마우스로 고르는 화면(안내 글, 장비, 보급품, 시작 화면, 멈춤 메뉴)이 열려 있다
         public bool MenuClosedThisFrame => Time.frameCount == _menuClosedFrame;   // 이번 프레임에 화면이 닫혔다(닫은 Esc를 다시 읽지 않게)
 

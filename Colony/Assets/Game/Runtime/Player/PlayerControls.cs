@@ -20,6 +20,7 @@ namespace Colony.Game
         readonly InputAction _sensitivityUp;
         readonly InputAction _aim;
         readonly InputAction _grenade;
+        readonly InputAction _map;
 
         public PlayerControls()
         {
@@ -42,6 +43,7 @@ namespace Colony.Game
             _sensitivityUp = new InputAction("SensitivityUp", InputActionType.Button, "<Keyboard>/equals");
             _aim = new InputAction("Aim", InputActionType.Button, "<Mouse>/rightButton");
             _grenade = new InputAction("Grenade", InputActionType.Button, "<Keyboard>/g");
+            _map = new InputAction("Map", InputActionType.Button, "<Keyboard>/m");
         }
 
         // 이 입력들의 실제 키·버튼 경로(합성 바인딩의 W·A·S·D 포함). 조작법 화면과 맞는지 검사가 본다.
@@ -50,7 +52,7 @@ namespace Colony.Game
             get
             {
                 var actions = new List<InputAction>
-                    { _move, _look, _jump, _dash, _fire, _reload, _melee, _sensitivityDown, _sensitivityUp, _aim, _grenade };
+                    { _move, _look, _jump, _dash, _fire, _reload, _melee, _sensitivityDown, _sensitivityUp, _aim, _grenade, _map };
                 actions.AddRange(_weaponKeys);
                 foreach (var action in actions)
                     foreach (var binding in action.bindings)
@@ -67,6 +69,7 @@ namespace Colony.Game
         public bool MeleePressed => _melee.WasPressedThisFrame();
         public bool AimHeld => _aim.IsPressed();                    // 마우스 오른쪽 버튼(조준 모드)
         public bool GrenadePressed => _grenade.WasPressedThisFrame();
+        public bool MapHeld => _map.IsPressed();                    // M을 누르는 동안 전체 지도
         // 이번 프레임에 누른 무기 숫자 키(1~3은 총, 4는 칼). 없으면 0.
         public int WeaponKeyPressed
         {
@@ -86,7 +89,7 @@ namespace Colony.Game
             _move.Enable(); _look.Enable(); _jump.Enable(); _dash.Enable();
             _fire.Enable(); _reload.Enable(); _melee.Enable();
             _sensitivityDown.Enable(); _sensitivityUp.Enable();
-            _aim.Enable(); _grenade.Enable();
+            _aim.Enable(); _grenade.Enable(); _map.Enable();
             foreach (var key in _weaponKeys) key.Enable();
         }
 
@@ -95,7 +98,7 @@ namespace Colony.Game
             _move.Disable(); _look.Disable(); _jump.Disable(); _dash.Disable();
             _fire.Disable(); _reload.Disable(); _melee.Disable();
             _sensitivityDown.Disable(); _sensitivityUp.Disable();
-            _aim.Disable(); _grenade.Disable();
+            _aim.Disable(); _grenade.Disable(); _map.Disable();
             foreach (var key in _weaponKeys) key.Disable();
         }
 
@@ -104,7 +107,7 @@ namespace Colony.Game
             _move.Dispose(); _look.Dispose(); _jump.Dispose(); _dash.Dispose();
             _fire.Dispose(); _reload.Dispose(); _melee.Dispose();
             _sensitivityDown.Dispose(); _sensitivityUp.Dispose();
-            _aim.Dispose(); _grenade.Dispose();
+            _aim.Dispose(); _grenade.Dispose(); _map.Dispose();
             foreach (var key in _weaponKeys) key.Dispose();
         }
     }

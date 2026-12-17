@@ -751,7 +751,7 @@ namespace Colony.Game
         }
 
         // 가장자리가 부드러운 꽉 찬 원.
-        static Sprite DiscSprite(int size)
+        internal static Sprite DiscSprite(int size)
         {
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
             var pixels = new Color32[size * size];
@@ -770,7 +770,7 @@ namespace Colony.Game
         }
 
         // 위를 가리키는 삼각형. 레이더 가운데의 '나'.
-        static Sprite TriangleSprite(int size)
+        internal static Sprite TriangleSprite(int size)
         {
             // 넓은 아랫줄이 위 끝으로 번져 보이지 않게 가장자리를 반복하지 않는다.
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };

@@ -102,11 +102,11 @@ public static class RunBuilder
         return "Run menus: Settings, Controls, Pause";
     }
 
-    // 설정(SettingsScreen)·조작법(MessageScreen "Controls")·멈춤 메뉴(PauseMenu)·강하 장면(DropSequence)을 열린 판 장면에 놓고 판 흐름에 잇는다.
+    // 설정(SettingsScreen)·조작법(MessageScreen "Controls")·멈춤 메뉴(PauseMenu)·강하 장면(DropSequence)·전체 지도(MapScreen)를 열린 판 장면에 놓고 판 흐름에 잇는다.
     // 이미 있으면 지우고 새로 놓는다.
     static void PlaceMenus()
     {
-        foreach (var name in new[] { "Settings", "Controls", "Pause", "Drop" })
+        foreach (var name in new[] { "Settings", "Controls", "Pause", "Drop", "Map" })
         {
             var old = GameObject.Find(name);
             if (old != null) Object.DestroyImmediate(old);
@@ -132,6 +132,13 @@ public static class RunBuilder
         dropSo.FindProperty("planet").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/Art/Space/PlanetDisc.png");
         dropSo.FindProperty("rumble").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Game/Audio/Ambience/EngineHum.wav");
         dropSo.ApplyModifiedPropertiesWithoutUndo();
+
+        // 전체 지도(6단계): M을 누르는 동안.
+        var map = new GameObject("Map").AddComponent<MapScreen>();
+        var mapSo = new SerializedObject(map);
+        mapSo.FindProperty("player").objectReferenceValue = player;
+        mapSo.FindProperty("run").objectReferenceValue = director;
+        mapSo.ApplyModifiedPropertiesWithoutUndo();
     }
 
     const string AtmospherePath = "Assets/Game/Tuning/Atmosphere.asset";

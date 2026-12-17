@@ -2,7 +2,7 @@ using NUnit.Framework;
 
 namespace Colony.Core.Tests
 {
-    // 조작법 한 장: 5단계 설계 4절의 표에 6단계의 조준·수류탄·칼·주먹·더블 점프를 더한 14줄, 화면에는 한 줄에 두 항목씩 7줄(지도 M은 3묶음에서 더한다).
+    // 조작법 한 장: 5단계 설계 4절의 표에 6단계의 조준·수류탄·칼·주먹·더블 점프를 더하고 지도(M)까지 15줄, 화면에는 한 줄에 두 항목씩 8줄.
     public class ControlsTextTests
     {
         [Test]
@@ -12,14 +12,14 @@ namespace Colony.Core.Tests
             {
                 ("이동", "W A S D"), ("둘러보기", "마우스"), ("사격", "왼쪽 클릭"), ("조준", "오른쪽 클릭"), ("재장전", "R"), ("수류탄", "G"),
                 ("대시", "Shift"), ("점프", "Space (공중에서 한 번 더)"), ("주먹", "F"), ("칼", "4"), ("무기 바꾸기", "1 · 2 · 3"),
-                ("사용", "E"), ("마우스 감도", "- / ="), ("멈춤", "Esc"),
+                ("사용", "E"), ("지도", "M"), ("마우스 감도", "- / ="), ("멈춤", "Esc"),
             }, ControlsText.Rows);
         }
 
         [Test]
-        public void Body_is_seven_lines()
+        public void Body_is_eight_lines()
         {
-            Assert.AreEqual(7, ControlsText.Body.Split('\n').Length);
+            Assert.AreEqual(8, ControlsText.Body.Split('\n').Length);
         }
 
         [Test]

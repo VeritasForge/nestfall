@@ -64,6 +64,8 @@ namespace Colony.Game
         public RunPlan Plan { get; private set; }
         public int Depth { get; private set; }           // 1부터. 둥지 중심은 구역 수 + 1
         public ZoneLayout CurrentZone { get; private set; }
+        public IReadOnlyList<Transform> Markers => _markers;             // 지금 있는 무기 상자 표시(전체 지도가 읽는다)
+        public IReadOnlyList<Transform> RecordMarkers => _recordMarkers; // 아직 줍지 않은 기록 표시
         public ZoneLayout NextZone { get; private set; } // 지금 구역을 정리한 뒤 통로 끝에 붙은 구역
         public float Elapsed { get; private set; }       // 판을 시작한 뒤 흐른 시간(멈춘 시간 제외)
         public bool IsComplete { get; private set; }
