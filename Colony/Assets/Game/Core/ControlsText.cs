@@ -5,7 +5,8 @@ namespace Colony.Core
 {
     // 조작법 한 장(처음 켰을 때 출동 안내 다음, 멈춤 메뉴의 "조작법"). 표는 설계 4절 그대로이고,
     // 키는 게임의 실제 입력 설정(PlayerControls, 단말기의 E, 멈춤 메뉴의 Esc)과 같아야 한다.
-    // 화면에는 한 줄에 두 항목씩(둘째 항목은 가운데부터) 왼쪽 맞춤으로 6줄을 놓는다(TextMesh Pro 태그).
+    // 화면에는 한 줄에 두 항목씩(둘째 항목은 가운데부터) 왼쪽 맞춤으로 7줄을 놓는다(TextMesh Pro 태그).
+    // 6단계에 조준(오른쪽 클릭)·수류탄(G)·칼(4)·주먹(F)·더블 점프를 더했다.
     public static class ControlsText
     {
         public const string Title = "조작법";
@@ -13,12 +14,15 @@ namespace Colony.Core
         public static readonly IReadOnlyList<(string Action, string Keys)> Rows = new[]
         {
             ("이동", "W A S D"),
-            ("조준", "마우스"),
+            ("둘러보기", "마우스"),
             ("사격", "왼쪽 클릭"),
+            ("조준", "오른쪽 클릭"),
             ("재장전", "R"),
+            ("수류탄", "G"),
             ("대시", "Shift"),
-            ("점프", "Space"),
-            ("근접 공격", "F"),
+            ("점프", "Space (공중에서 한 번 더)"),
+            ("주먹", "F"),
+            ("칼", "4"),
             ("무기 바꾸기", "1 · 2 · 3"),
             ("사용", "E"),
             ("마우스 감도", "- / ="),
@@ -29,7 +33,7 @@ namespace Colony.Core
 
         static string MakeBody()
         {
-            var text = new StringBuilder("<align=left><line-height=125%>");
+            var text = new StringBuilder("<align=left><line-height=108%>");
             for (int i = 0; i < Rows.Count; i += 2)
             {
                 if (i > 0) text.Append('\n');

@@ -62,5 +62,22 @@ namespace Colony.Core.Tests
             StringAssert.Contains("개발 도움   Claude", text);
             StringAssert.Contains("글꼴   Noto Sans KR (SIL Open Font License 1.1)", text);
         }
+
+        // 6단계에 넣은 재료(칼, 팔, 칼 소리, 던지는 소리)가 출처 목록에 있고, 만든 사람 이름이 제작진 장(CC0 재료 줄)에 나온다.
+        [Test]
+        public void Stage6_assets_are_credited()
+        {
+            var urls = new System.Collections.Generic.List<string>();
+            foreach (var credit in Credits.All) urls.Add(credit.Url);
+            foreach (string url in new[]
+            {
+                "https://3dmodelscc0.itch.io/free-cc0-melee-weapons-pack", "https://opengameart.org/content/fps-arms-rigged-only",
+                "https://kenney.nl/assets/rpg-audio", "https://opengameart.org/content/swishes-sound-pack",
+            })
+                CollectionAssert.Contains(urls, url);
+            string text = string.Join("\n", Credits.Pages());
+            foreach (string author in new[] { "3dmodelscc0", "para", "Kenney", "artisticdude" })
+                StringAssert.Contains(author, text);
+        }
     }
 }
