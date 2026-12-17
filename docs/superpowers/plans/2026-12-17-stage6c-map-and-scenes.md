@@ -1,0 +1,220 @@
+# 6단계 3묶음: 지도와 연출 — 구현 계획
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** 아이 의견 중 지도(미니맵·전체 지도), 우주가 보이는 수송선(창문·엔진 소리·계기판 불빛), 인트로(이야기 장면·강하 장면)를 넣고 앱을 새로 만든다.
+
+**Architecture:** 우주 그림(별, 행성)은 편집기 스크립트가 코드로 만든 PNG다(외부 재료 없음). 수송선 창밖에는 별 돔과 행성 구를 놓고 행성은 전용 셰이더로 스스로 빛을 계산한다(수송선 조명에 영향 없음). 인트로·강하 장면은 화면(UI) 위에 별·행성 그림을 움직여 만든다. 미니맵은 지금 레이더 자리에 구역의 상자 충돌체를 위에서 본 사각형으로 그린다. 전체 지도는 M을 누르는 동안 뜨는 화면이다.
+
+**Tech Stack:** Unity 6000.7.0f1, URP 17.7, C#, HLSL(URP Unlit 셰이더 하나), uGUI + TextMesh Pro, Unity Test Framework, Unity CLI.
+
+**Spec:** `docs/superpowers/specs/2026-12-16-stage6-kid-feedback-design.md` (항목 3, 9, 11과 "조작법 화면")
+
+**갈래:** `stage6-kid-feedback`. 실행은 도우미가 직접(인라인).
+
+## Global Constraints
+
+- Unity 6000.7.0f1, URP. Jay의 Mac. 적 20마리·보스전 초당 60장.
+- 화면 글자(설계·Jay 결정): `인트로 다시 보기`, 조작법 `지도 — M`, `둘러보기 — 마우스`(확정). 인트로 글은 지금 출동 안내 글(`Story.Briefing`)을 장면마다 나눠 쓴다. 그 밖의 새 이름이 화면에 필요하면 후보를 보여 Jay가 고른다.
+- 수치(설계): 강하 장면 3~5초, 클릭·Space·Esc로 바로 건너뜀. 인트로 4~5장, 클릭·Space로 다음, Esc로 전체 건너뛰기. 전체 지도는 M을 누르는 동안만, 게임은 멈추지 않는다. 창문은 북쪽 벽 강하정 양옆 둘.
+- 재료: 엔진 소리 = gmason "underwater or space engine rumble"의 `deep_rumble.ogg`(CC0, OpenGameArt, 받아 둠). 행성 무늬는 **코드로 만든다**(Jay가 고른 Solar System Scope의 Makemake 그림은 사이트가 명령줄·자동 브라우저 내려받기를 막아 받지 못했다 — Jay가 브라우저로 한 번 받아 주면 바꿀 수 있다. 이 경로를 계획·보고에 남긴다).
+- 정적 값은 SubsystemRegistration에서 되돌린다. 검사는 Jay의 저장 파일·PlayerPrefs에 쓰지 않는다. 재생 확인은 `playcheck.sh`로만 — 인트로·강하 장면을 건너뛰게 한다.
+- 고친 뒤 `recompile.sh` 먼저. 글꼴 자산 둘은 커밋에서 뺀다. Task마다 커밋·push. 커밋 끝줄 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+
+## Review Focus
+
+1. 보급품 카드(선발 보급 해금)가 판 시작에 바로 뜨는 판에서 강하 장면이 끝나면, 카드 화면이 열린 채 시간이 흐르거나 조작이 켜지면 안 된다(장면 전의 상태로 돌아간다). (Task 4 `Drop_restores_a_supply_screen_state`)
+2. 강하 장면·인트로 중에 Esc가 멈춤 메뉴를 열면 안 되고, 끝난 뒤의 Esc는 메뉴를 연다. (Task 3 `Intro_blocks_the_pause_menu`, Task 4 `Drop_blocks_the_pause_menu`)
+3. 시작 화면의 "인트로 다시 보기"를 본 뒤 시작 화면으로 돌아오고, 진행(출동 수)은 바뀌지 않는다. (Task 3 `Title_intro_returns_to_title`)
+4. 미니맵은 구역이 바뀔 때마다(다음 구역에 들어감, 보스 구역) 새 구역의 벽을 그리고, 바닥·천장은 그리지 않는다. (Task 5 `Footprints_skip_floor_and_ceiling`, `Minimap_follows_the_current_zone`)
+5. M을 누른 채 메뉴가 열리거나 쓰러지면 전체 지도가 닫힌다. (Task 6 `Map_hides_in_menus_and_after_death`)
+
+---
+
+### Task 1: 우주 그림과 엔진 소리
+
+**Files:**
+- Create: `Colony/AgentScripts/SpaceArt.cs`(편집기 스크립트), `Colony/Assets/Game/Art/Space/`(`Starfield.png`, `PlanetSurface.png`, `PlanetGlow.png`, `PlanetDisc.png`), `Colony/Assets/Game/Audio/Ambience/EngineHum.wav`
+- Modify: `Colony/Assets/Game/Core/Credits.cs`, `Colony/Assets/Tests/EditMode/CreditsTests.cs`
+
+**Interfaces:**
+- Produces: `SpaceArt.MakeTextures()` — 씨앗 고정(같은 그림이 다시 나온다):
+  - `Starfield.png` 2048×1024(등장방형): 짙은 남색 바탕, 별 약 2500개(밝기·크기·색 조금씩 다르게), 옅은 보라·청색 성운
+  - `PlanetSurface.png` 1024×512(등장방형): 분홍빛 붉은 바위(3차원 잡음으로 이음매 없이), 어두운 분지·밝은 산등성이
+  - `PlanetGlow.png` 1024×512: 초록 둥지 빛 무리(점점이 모인 곳 6~10개) — 행성 셰이더의 빛남 지도
+  - `PlanetDisc.png` 1024×1024(투명 배경): 위 두 그림으로 그린 구(왼쪽 위에서 빛, 테두리 대기 빛, 어두운 쪽에도 초록 빛) — 화면(인트로·강하)에 쓴다
+- `SpaceArt.MakeEngineHum()` — `deep_rumble.ogg`(84.6초)에서 20초를 잘라 끝 2초를 앞과 겹쳐(크로스페이드) 이음매 없이 도는 `EngineHum.wav`
+- `Credits`: `"underwater or space engine rumble" — gmason (CC0)`, 엔진 소리
+
+- [ ] **Step 1: 실패하는 검사** — `CreditsTests.Stage6_assets_are_credited`에 `https://opengameart.org/content/underwater-or-space-engine-rumble`와 `gmason`
+- [ ] **Step 2: 실패 확인**
+- [ ] **Step 3: 구현** — 스크립트를 돌려 그림·소리를 만들고 출처를 넣는다.
+- [ ] **Step 4: 확인** — PNG 네 장을 `Read`로 본다(별이 고르게, 행성이 이음매 없이, 원반이 구로 보이게). `afinfo EngineHum.wav` → 20.0초. `run-tests.sh all` → `failed=0`.
+- [ ] **Step 5: 커밋·push** — `"우주 그림(코드로 만든 별·행성)과 엔진 소리"`
+
+---
+
+### Task 2: 우주가 보이는 수송선
+
+**Files:**
+- Create: `Colony/Assets/Game/Art/Space/Planet.shader`, `Colony/Assets/Game/Runtime/Art/Spin.cs`, `Colony/Assets/Game/Runtime/Audio/ShipAmbience.cs`
+- Modify: `Colony/AgentScripts/ShipBuilder.cs`(`AddWindows` 진입점과 `BuildShipScene`에서도 부름), 수송선 장면(빌더로; 뒤에 `DressingBuilder.DressShip`)
+- Test: `Colony/Assets/Tests/PlayMode/ShipAmbienceTests.cs`(새), `SpinTests`(같은 파일)
+
+**Interfaces:**
+- `Planet.shader`("Colony/Planet", URP Unlit 한 패스): `_MainTex`(표면), `_GlowTex`(둥지 빛), `_GlowColor`, `_LightDir`(월드, 고정), `_RimColor`. 표면은 물체 공간 법선으로 등장방형 좌표를 얻고, 밝기는 월드 법선·`_LightDir`의 램버트 + 테두리 빛. 장면의 조명을 쓰지 않는다.
+- `Spin : MonoBehaviour` — `degreesPerSecond`(기본 0.6) 만큼 자기 위축으로 돈다.
+- `ShipAmbience : MonoBehaviour` — `AudioSource`(반복, 2D) 볼륨 = `baseVolume(0.35) × SoundBoard.SfxVolume`, 매 프레임 따라감. `Start`에서 재생.
+- `ShipBuilder.AddWindows()`: 수송선 장면의 `Wall North`를 지우고 강하정 양옆(x ±1.8~±5.2, 높이 1.0~2.8m)에 창 구멍을 남긴 벽 조각(`Wall North …` — 꾸밈이 Hull 재질을 입힌다)·창틀(`Window Frame …`)·유리(옅은 청색 반투명)를 놓는다. 창밖: 별 돔(반지름 400, 안쪽 면, Unlit + `Starfield`), 행성 구(반지름 70, 북쪽 230m 앞·조금 아래·오른쪽, `Planet` 셰이더, `Spin`). 벽에 계기판 불빛 8개(작은 빛나는 판 + `Pulse`, 조명 없음). `Ship Ambience`(`ShipAmbience` + `EngineHum`).
+
+- [ ] **Step 1: 실패하는 검사**
+
+```csharp
+Ambience_volume_follows_the_effects_volume   // SfxVolume 1 → 소리 0.35; 0.4 → 0.14; 0 → 0
+Ambience_loops                               // AudioSource.loop, isPlaying
+Spin_turns_slowly                            // 1초 뒤 y각이 0.6도 안팎(오차 0.2)
+```
+
+- [ ] **Step 2: 실패 확인** — 뼈대 뒤 FAIL.
+- [ ] **Step 3: 구현과 장면 갱신** — 셰이더·컴포넌트, `ShipBuilder.AddWindows` 실행, `DressingBuilder.DressShip` 실행.
+- [ ] **Step 4: 확인** — 캡처: 수송선에서 북쪽을 본 화면(창밖에 별과 행성), 시작 화면(배경에 우주). `playcheck.sh ship.cs`, `menus.cs` → 기대 출력. `run-tests.sh all` → `failed=0`.
+- [ ] **Step 5: 커밋·push** — `"수송선 창문으로 보이는 우주, 엔진 소리, 계기판 불빛"`
+
+---
+
+### Task 3: 이야기 인트로와 "인트로 다시 보기"
+
+**Files:**
+- Create: `Colony/Assets/Game/Runtime/Ui/IntroScreen.cs`
+- Modify: `Colony/Assets/Game/Core/Story.cs`(`IntroPages`), `Runtime/Ship/ShipDirector.cs`, `Runtime/Ui/TitleScreen.cs`, `Colony/AgentScripts/ShipBuilder.cs`(놓기), `Colony/AgentScripts/playcheck.sh`, `Colony/AgentScripts/checks/menus.cs`
+- Test: `Colony/Assets/Tests/EditMode/StoryTests.cs`, `Colony/Assets/Tests/PlayMode/IntroScreenTests.cs`(새), `ShipTests.cs`, `TitleScreenTests.cs`
+
+**Interfaces:**
+- `Story.IntroPages` — `IReadOnlyList<IntroPage>`, `IntroPage { string Text; IntroShot Shot; }`, `enum IntroShot { FarPlanet, CloseUp, Nest, Ship }`. 글 넷은 `Story.Briefing`의 네 줄 그대로(나눠 씀). 첫 장 위에 제목 `Story.BriefingTitle`.
+- `IntroScreen : MonoBehaviour`(캔버스 30, 클릭 받음) — 직렬화 `Texture starfield`, `Texture planet`. `Show(Action onDone)`, `Next()`, `Skip()`, `bool IsOpen`, `int PageIndex`, `int PageCount`, `string PageText`. 클릭·Space → `Next`(장마다 0.4초 뒤부터), 마지막 장에서 `Next` → 끝, Esc → `Skip`(곧 끝). 장면: 별 배경이 천천히 흐르고, 행성 원반의 크기·자리가 장면마다 다르다(멀리 작게 → 가까이 크게 → 초록 빛이 보이게 → 어둠 속 수송선 쪽), 글은 아래쪽 판에 서서히 나타난다. 끝나면 한 번만 `onDone`.
+- `ShipDirector`: 직렬화 `IntroScreen intro`(없으면 지금처럼 출동 안내 글). 처음 출동이면 인트로 → 조작법. 시작 화면 `Choice.Intro` → 인트로를 보이고 끝나면 시작 화면으로(진행을 읽지 않는다).
+- `TitleScreen`: `enum Choice { Start, Settings, Quit, Intro }`(뒤에 더함), 화면 순서는 시작·설정·인트로 다시 보기·나가기, `ButtonText(Choice.Intro) == "인트로 다시 보기"`.
+- `playcheck.sh`: 시작을 누른 뒤 열린 인트로가 있으면 `Skip()`.
+
+- [ ] **Step 1: 실패하는 검사**
+
+```csharp
+// StoryTests
+Intro_pages_split_the_briefing         // IntroPages 4장, 글을 "\n"으로 이으면 Story.Briefing
+// IntroScreenTests (InputTestFixture)
+Click_moves_to_the_next_page           // Show → PageIndex 0; 0.5초 뒤 클릭 → 1
+Esc_skips_the_whole_intro              // Esc → !IsOpen, onDone 1번
+Last_page_click_finishes_once          // 끝까지 넘김 → onDone 1번, 다시 Next해도 그대로
+Press_right_after_a_page_is_ignored    // 넘긴 직후 클릭 → 같은 장
+// ShipTests
+First_launch_shows_intro_then_controls // intro 연결, 출동 0 → intro.IsOpen; Skip → message "조작법"
+Intro_blocks_the_pause_menu            // 인트로 중 Esc → 멈춤 메뉴 안 열림
+Title_intro_returns_to_title           // Choose(Intro) → intro.IsOpen; Skip → title.IsOpen, 진행을 읽지 않음(loads 0)
+// TitleScreenTests
+Shows_four_choices                     // "시작", "설정", "인트로 다시 보기", "나가기"
+```
+
+- [ ] **Step 2: 실패 확인**
+- [ ] **Step 3: 구현** — 수송선 장면에 인트로를 놓고(`ShipBuilder.AddMenus`에 더함) 연결.
+- [ ] **Step 4: 확인** — 캡처: 인트로 네 장(각 장면), 시작 화면(버튼 넷). `playcheck.sh menus.cs`(인트로 건너뜀 → 조작법), `ship.cs`, `loop.cs` → 엔딩까지. `run-tests.sh all` → `failed=0`.
+- [ ] **Step 5: 커밋·push** — `"이야기 인트로(처음 출동, 시작 화면에서 다시 보기)"`
+
+---
+
+### Task 4: 강하 장면
+
+**Files:**
+- Create: `Colony/Assets/Game/Runtime/Ui/DropSequence.cs`
+- Modify: `Colony/AgentScripts/RunBuilder.cs`(놓기), `Colony/AgentScripts/playcheck.sh`
+- Test: `Colony/Assets/Tests/PlayMode/DropSequenceTests.cs`(새)
+
+**Interfaces:**
+- `DropSequence : MonoBehaviour`(캔버스 70, 클릭 받지 않음) — 직렬화 `Player player`, `RunDirector run`, `Texture starfield`, `Texture planet`, `AudioClip rumble`. `static bool Disabled`(확인 스크립트가 켬; SubsystemRegistration에서 끔). `bool Playing`, `void Play()`, `void Skip()`.
+- 판이 시작되면(`run.CurrentZone`이 생긴 다음 프레임) 자동으로 `Play`: 지금 `Time.timeScale`과 `player.ControlEnabled`를 기억하고 timeScale 0, 조작 끔. 실제 시간으로 3.2초 동안 둥근 창 너머 행성 원반이 작게에서 크게 다가오고 화면이 점점 흔들리며 낮은 소리(`rumble`, 시간 정지와 상관없이 재생) → 쿵(흰 번쩍임, `SoundBoard.Play2D(Explosion)`, 크게 흔들림) → 0.4초 검게 → 0.5초에 걸쳐 걷히며 구역 1. 끝나면 기억한 값으로 되돌린다. 클릭·Space·Esc → 걷히는 단계로 바로(0.3초).
+
+- [ ] **Step 1: 실패하는 검사**
+
+```csharp
+Drop_plays_then_returns_control        // Play → Playing, timeScale 0, !ControlEnabled; 실제 5초 안에 끝나고 timeScale 1, ControlEnabled
+Any_key_skips_quickly                  // Play 0.3초 뒤 Space → 1초 안에 끝남
+Disabled_flag_skips_the_drop           // Disabled = true → 판이 시작돼도 Playing 아님
+Drop_restores_a_supply_screen_state    // Play 전 timeScale 0·SetMenuOpen(true)(카드 화면) → 끝난 뒤에도 timeScale 0·!ControlEnabled
+Drop_blocks_the_pause_menu             // 장면 중 Esc → 멈춤 메뉴 안 열림
+```
+
+- [ ] **Step 2: 실패 확인**
+- [ ] **Step 3: 구현** — 판 장면에 놓기(`RunBuilder.AddMenus`에 더함), `playcheck.sh`가 `DropSequence.Disabled = true`.
+- [ ] **Step 4: 확인** — 캡처 셋(다가오는 중, 쿵 직전, 걷히는 중) — `PLAYCHECK_EXTRA`로 `Disabled = false` 뒤 `Play()`. `playcheck.sh loop.cs` → 엔딩까지. `run-tests.sh all` → `failed=0`.
+- [ ] **Step 5: 커밋·push** — `"강하 장면(판을 시작할 때마다, 아무 키로 건너뜀)"`
+
+---
+
+### Task 5: 미니맵
+
+**Files:**
+- Create: `Colony/Assets/Game/Runtime/Ui/ZoneMap.cs`
+- Modify: `Colony/Assets/Game/Runtime/Ui/Hud.cs`, `Colony/Assets/Game/Runtime/Flow/RunDirector.cs`
+- Test: `Colony/Assets/Tests/PlayMode/ZoneMapTests.cs`(새), `HudTests.cs` 또는 `HudRadarTests.cs`
+
+**Interfaces:**
+- `ZoneMap.Footprints(ZoneLayout zone) → List<MapRect>`; `struct MapRect { Vector2 Center; Vector2 Size; float Yaw; }`(월드 xz, 도). 구역 아래 충돌체 중 트리거가 아닌 `BoxCollider`에서, 구역 바닥 높이(`zone.Entry.position.y`) 기준으로 윗면이 0.6m보다 높고 아랫면이 2.5m보다 낮은 것(벽·기둥·상자 — 바닥·천장은 뺀다).
+- `Hud.SetMapZone(ZoneLayout zone)` — 그 구역의 사각형을 미니맵에 그린다(레이더 원 안, 둥글게 가림). 지도는 내 위치가 가운데, 내가 보는 쪽이 위(지금 레이더와 같은 축척 20m = 반지름). `Hud.MinimapWallCount`, `Hud.MinimapExitVisible`, `Hud.MinimapRotation`. 출구 문은 색 있는 표시(닫힘 주황, 열림 초록).
+- `RunDirector`: 구역에 들어갈 때(`OnZoneEntered`)와 판 시작 때 `hud.SetMapZone(CurrentZone)`.
+
+- [ ] **Step 1: 실패하는 검사**
+
+```csharp
+Footprints_skip_floor_and_ceiling     // 바닥(0.2m 두께)·벽(4m)·천장(6m 높이) 상자 셋인 구역 → 벽 하나, 중심·크기 맞음
+Footprints_keep_rotation              // y축 30도 돌린 상자 → Yaw 30
+Minimap_draws_the_zone_walls          // SetMapZone → MinimapWallCount == 벽 수, MinimapExitVisible
+Minimap_turns_with_the_player         // 플레이어가 90도 돌면 MinimapRotation 90
+Minimap_follows_the_current_zone      // (RunDirectorTests) 다음 구역에 들어가면 그 구역의 벽 수로 바뀐다
+```
+
+- [ ] **Step 2: 실패 확인**
+- [ ] **Step 3: 구현**
+- [ ] **Step 4: 확인** — 캡처: 구역 1·4·보스 구역의 미니맵. `run-tests.sh all` → `failed=0`.
+- [ ] **Step 5: 커밋·push** — `"미니맵(지금 방의 벽, 출구 문, 적, 무기 상자·기록)"`
+
+---
+
+### Task 6: 전체 지도(M), 조작법·안내 파일
+
+**Files:**
+- Create: `Colony/Assets/Game/Runtime/Ui/MapScreen.cs`
+- Modify: `Runtime/Player/PlayerControls.cs`, `Runtime/Player/Player.cs`, `Runtime/Flow/RunDirector.cs`(표시 목록 공개), `Colony/AgentScripts/RunBuilder.cs`(놓기), `Core/ControlsText.cs`, `docs/release/열기 전에 읽어 주세요.txt`
+- Test: `Colony/Assets/Tests/PlayMode/MapScreenTests.cs`(새), `ControlsTextTests.cs`, `PlayerControlsTests.cs`
+
+**Interfaces:**
+- `PlayerControls.MapHeld`(`<Keyboard>/m`). `Player.MapHeld` — 총을 쓰고, 조작이 켜져 있고, 화면이 없고, M을 누르는 동안.
+- `MapScreen : MonoBehaviour`(캔버스 15, 클릭 받지 않음) — 직렬화 `Player player`, `RunDirector run`. `bool Showing`, `string StripText`(예: `"1✔ 2✔ 3● 4 5 6 7 8 9 둥지 중심"`), `int WallCount`. 위: 구역 9칸과 둥지 중심(지나옴 흐리게 ✔, 지금 밝게, 남음 테두리만). 아래: 지금 구역 전체(북쪽이 위, 화면에 맞춰 축척), 나(화살표, 방향), 출구 문, 적, 무기 상자·기록.
+- `RunDirector.Markers`, `RunDirector.RecordMarkers`(지금 있는 표시 목록을 읽기 전용으로).
+- 조작법 `("지도", "M")` → 15줄(화면 8줄), 안내 파일 조작 줄에 `지도 M`.
+
+- [ ] **Step 1: 실패하는 검사**
+
+```csharp
+// MapScreenTests (InputTestFixture)
+Map_shows_only_while_m_is_held        // M 누름 → Showing; 뗌 → !Showing
+Map_hides_in_menus_and_after_death    // 누른 채 SetMenuOpen(true) → !Showing; SetControlEnabled(false) → !Showing
+Strip_marks_past_current_and_left     // 깊이 3 → StripText "1✔ 2✔ 3● 4 5 6 7 8 9 둥지 중심"
+Map_draws_the_current_zone            // WallCount == ZoneMap.Footprints(CurrentZone).Count
+// ControlsTextTests: 표에 ("지도", "M"), 8줄
+// PlayerControlsTests: "<Keyboard>/m"
+```
+
+- [ ] **Step 2: 실패 확인**
+- [ ] **Step 3: 구현** — 판 장면에 놓기.
+- [ ] **Step 4: 확인** — 캡처: 전체 지도(구역 1, 구역 5), 조작법 한 장. `run-tests.sh all` → `failed=0`.
+- [ ] **Step 5: 커밋·push** — `"전체 지도(M을 누르는 동안), 조작법·안내 파일에 지도"`
+
+---
+
+## 끝내기 전 전체 확인
+
+- [ ] `run-tests.sh all` → `failed=0`
+- [ ] `playcheck.sh`로 `menus.cs`, `ship.cs`, `loop.cs`, `boss.cs` → 기대 출력, `consoleErrors":0`
+- [ ] 성능: `BenchBuild.Build` 뒤 `bench.sh`, `bench.sh -bench-boss` → 초당 59 안팎(수송선은 측정 대상이 아니지만, 창밖 셰이더가 판에 없는지 확인)
+- [ ] 브랜치 검토(새 리뷰어, Review Focus를 넘김). Critical·Important는 실패하는 검사부터 써서 고친다
+- [ ] `ReleaseBuild.Build`로 앱을 새로 만든다
+- [ ] 이 계획 끝에 "3묶음을 마치며"
