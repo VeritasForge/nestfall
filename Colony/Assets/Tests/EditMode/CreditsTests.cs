@@ -71,13 +71,13 @@ namespace Colony.Core.Tests
             foreach (var credit in Credits.All) urls.Add(credit.Url);
             foreach (string url in new[]
             {
-                "https://3dmodelscc0.itch.io/free-cc0-melee-weapons-pack", "https://opengameart.org/content/fps-arms-rigged-only",
+                "https://3dmodelscc0.itch.io/free-cc0-melee-weapons-pack", "https://grab3d.com/models/characters/space-marine/",
                 "https://kenney.nl/assets/rpg-audio", "https://opengameart.org/content/swishes-sound-pack",
                 "https://opengameart.org/content/underwater-or-space-engine-rumble",
             })
                 CollectionAssert.Contains(urls, url);
             string text = string.Join("\n", Credits.Pages());
-            foreach (string author in new[] { "3dmodelscc0", "para", "Kenney", "artisticdude", "gmason" })
+            foreach (string author in new[] { "3dmodelscc0", "Grab3D", "Kenney", "artisticdude", "gmason" })
                 StringAssert.Contains(author, text);
         }
     }

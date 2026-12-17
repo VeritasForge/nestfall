@@ -134,56 +134,188 @@ public static class ArenaBuilder
         return prefab;
     }
 
-    const string ArmsModelPath = "Assets/Game/Art/Models/Arms/FpsArms.fbx";
-    const string FistMaterialPath = "Assets/Game/Art/Models/Arms/FistSuit.mat";
     const string FistViewPath = "Assets/Game/Prefabs/Views/FistView.prefab";
-    static readonly Vector3 FistHandAt = new Vector3(0.12f, -0.1f, 0.55f);   // 다 뻗었을 때 손의 자리(카메라 기준)
-    static readonly Color FistSuitColor = new Color(0.02f, 0.022f, 0.026f);  // 어두운 전투복 색(텍스처 없이). 눈 가까이의 조명을 세게 받으므로 아주 어둡게
+    static readonly Vector3 FistHandAt = new Vector3(0.12f, -0.1f, 0.55f);   // 다 뻗었을 때 주먹의 자리(카메라 기준)
+    static readonly Vector3 FistElbowFrom = new Vector3(0.38f, -0.45f, 0.1f); // 팔이 들어오는 쪽(카메라 기준) — 주먹에서 이쪽으로 팔이 뻗는다
+    const float FistRoll = 0f;                                                // 팔 축을 따라 돌리는 각도(주먹 등이 위로 오게)
 
-    // 눈에 보이는 주먹(F)의 프리팹(6단계). 모델: para "fps arms (rigged only)"(CC0, 양팔이 아래로 늘어진 자세).
-    // 팔이 앞을 보게 눕히고(-90도), 화면 오른쪽 아래에서 나오도록 모델의 왼팔을 쓰고 오른팔은 크기 0으로 접어 숨긴다.
-    // 손가락 뼈 세 마디를 70·90·60도, 엄지를 35·45·45도 접어 주먹을 만든다(캡처를 보며 맞춘 값).
+    // 주먹 팔 모델(6단계, 2026-12-18 교체): Grab3D "Space Marine"(CC0, 만든 이가 AI 도구 Meshy로 만들었다고 밝힘)의 왼팔.
+    // 원본(리그 판 FBX 22MB, https://grab3d.com/dl/space-marine-rigged/space-marine-rigged.fbx)은 git에 넣지 않고
+    // Assets/_Import/Marine/에 받아 둔 뒤 이 함수로 왼팔(위팔·아래팔·손 뼈가 주로 움직이는 삼각형)만 떼어 굳은 메시로 저장한다.
+    // 원본에 손가락 뼈는 없지만 왼손이 이미 주먹 모양(장갑 마디 보호대 포함)이다.
+    // 메시의 원점은 주먹 가운데, +Z는 팔꿈치 → 주먹 방향이다. 재질: 색·노멀 그림 + 금속·매끈함 그림(원본의 금속·거칠기를 합침).
+    const string MarineSourcePath = "Assets/_Import/Marine/space-marine-rigged.fbx";
+    const string MarineSourceTextures = "Assets/_Import/Marine/Textures/space-marine-rigged_";
+    const string MarineArmFolder = "Assets/Game/Art/Models/MarineArm";
+    // 눈 바로 앞이라 눈 옆의 빛(View Light)을 아주 세게 받는다. 반사광(주변 반사·하이라이트)을 켜 두면 색과 상관없이 회색으로 바래므로 끄고,
+    // 색을 낮춰 밝은 수송선과 어두운 구역 모두에서 검은 장갑·옅은 회색 갑옷으로 보이게 한다(두 곳의 캡처를 보며 맞춘 값).
+    static readonly Color MarineArmTint = new Color(0.19f, 0.2f, 0.22f);
+
+    public static string BuildMarineArm()
+    {
+        EnsureFolder(MarineArmFolder);
+        var temp = (GameObject)Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(MarineSourcePath));
+        try
+        {
+            var skin = temp.GetComponentInChildren<SkinnedMeshRenderer>();
+            var source = skin.sharedMesh;
+            var keepBones = new HashSet<int>();
+            Transform elbow = null, hand = null;
+            for (int i = 0; i < skin.bones.Length; i++)
+            {
+                string name = skin.bones[i].name;
+                if (name == "LeftArm" || name == "LeftForeArm" || name == "LeftHand") keepBones.Add(i);
+                if (name == "LeftForeArm") elbow = skin.bones[i];
+                if (name == "LeftHand") hand = skin.bones[i];
+            }
+            int handBone = System.Array.IndexOf(skin.bones, hand);
+            var baked = new Mesh();
+            skin.BakeMesh(baked, true);
+            var toWorld = skin.transform.localToWorldMatrix;
+            var bakedVerts = baked.vertices;
+            var bakedNormals = baked.normals;
+            var bakedTangents = baked.tangents;
+            var uvs = source.uv;
+            var weights = source.boneWeights;
+            int Dominant(int v) => weights[v].boneIndex0;   // Unity는 무게가 큰 순서로 넣는다
+
+            // 주먹 가운데 = 손 뼈가 주로 움직이는 점들의 평균
+            var fist = Vector3.zero;
+            int handCount = 0;
+            for (int v = 0; v < bakedVerts.Length; v++)
+                if (Dominant(v) == handBone) { fist += toWorld.MultiplyPoint3x4(bakedVerts[v]); handCount++; }
+            fist /= Mathf.Max(1, handCount);
+            var axis = (fist - elbow.position).normalized;
+            var frame = Quaternion.Inverse(Quaternion.LookRotation(axis, Vector3.forward));
+
+            var map = new Dictionary<int, int>();
+            var verts = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var tangents = new List<Vector4>();
+            var newUvs = new List<Vector2>();
+            var tris = new List<int>();
+            var sourceTris = source.triangles;
+            int Map(int v)
+            {
+                if (map.TryGetValue(v, out int at)) return at;
+                at = verts.Count;
+                map[v] = at;
+                verts.Add(frame * (toWorld.MultiplyPoint3x4(bakedVerts[v]) - fist));
+                normals.Add(frame * toWorld.MultiplyVector(bakedNormals[v]).normalized);
+                var t = bakedTangents.Length > v ? bakedTangents[v] : new Vector4(1f, 0f, 0f, 1f);
+                var tw = frame * toWorld.MultiplyVector(new Vector3(t.x, t.y, t.z)).normalized;
+                tangents.Add(new Vector4(tw.x, tw.y, tw.z, t.w));
+                newUvs.Add(uvs[v]);
+                return at;
+            }
+            for (int i = 0; i < sourceTris.Length; i += 3)
+            {
+                int a = sourceTris[i], b = sourceTris[i + 1], c = sourceTris[i + 2];
+                if (!keepBones.Contains(Dominant(a)) || !keepBones.Contains(Dominant(b)) || !keepBones.Contains(Dominant(c))) continue;
+                tris.Add(Map(a)); tris.Add(Map(b)); tris.Add(Map(c));
+            }
+            var mesh = new Mesh { name = "MarineArm" };
+            if (verts.Count > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.SetVertices(verts);
+            mesh.SetNormals(normals);
+            mesh.SetTangents(tangents);
+            mesh.SetUVs(0, newUvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            Object.DestroyImmediate(baked);
+            string meshPath = MarineArmFolder + "/MarineArm.asset";
+            AssetDatabase.DeleteAsset(meshPath);
+            AssetDatabase.CreateAsset(mesh, meshPath);
+            MarineArmMaterial();
+            AssetDatabase.SaveAssets();
+            return $"팔 메시: 꼭짓점 {verts.Count}, 삼각형 {tris.Count / 3}, 크기 {mesh.bounds.size}, 주먹-팔꿈치 {Vector3.Distance(fist, elbow.position):0.00}m";
+        }
+        finally
+        {
+            Object.DestroyImmediate(temp);
+        }
+    }
+
+    // 색·노멀 그림은 복사하고, 금속(R)·매끈함(A = 1 - 거칠기) 그림을 하나로 합쳐 URP Lit 재질을 만든다.
+    static Material MarineArmMaterial()
+    {
+        string color = MarineArmFolder + "/MarineArm_Color.jpg";
+        string normal = MarineArmFolder + "/MarineArm_Normal.jpg";
+        string metal = MarineArmFolder + "/MarineArm_MetalSmooth.png";
+        AssetDatabase.CopyAsset(MarineSourceTextures + "basecolor.jpg", color);
+        AssetDatabase.CopyAsset(MarineSourceTextures + "normal.jpg", normal);
+        var normalImporter = (TextureImporter)AssetImporter.GetAtPath(normal);
+        normalImporter.textureType = TextureImporterType.NormalMap;
+        normalImporter.SaveAndReimport();
+
+        Texture2D Read(string path)
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.sRGBTexture = false;
+            importer.SaveAndReimport();
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            var rt = RenderTexture.GetTemporary(texture.width, texture.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+            Graphics.Blit(texture, rt);
+            var previous = RenderTexture.active;
+            RenderTexture.active = rt;
+            var read = new Texture2D(texture.width, texture.height, TextureFormat.RGBA32, false, true);
+            read.ReadPixels(new Rect(0, 0, texture.width, texture.height), 0, 0);
+            RenderTexture.active = previous;
+            RenderTexture.ReleaseTemporary(rt);
+            return read;
+        }
+        var metallic = Read(MarineSourceTextures + "metallic-roughness_metallic.jpg");
+        var roughness = Read(MarineSourceTextures + "metallic-roughness_roughness.jpg");
+        var a = metallic.GetPixels32();
+        var r = roughness.GetPixels32();
+        for (int i = 0; i < a.Length; i++) a[i] = new Color32(a[i].r, 0, 0, (byte)(255 - r[i].r));
+        metallic.SetPixels32(a);
+        System.IO.File.WriteAllBytes(metal, metallic.EncodeToPNG());
+        Object.DestroyImmediate(metallic);
+        Object.DestroyImmediate(roughness);
+        AssetDatabase.ImportAsset(metal);
+        var metalImporter = (TextureImporter)AssetImporter.GetAtPath(metal);
+        metalImporter.sRGBTexture = false;
+        metalImporter.SaveAndReimport();
+
+        string path = MarineArmFolder + "/MarineArm.mat";
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material == null)
+        {
+            material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            AssetDatabase.CreateAsset(material, path);
+        }
+        material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(color));
+        material.SetColor("_BaseColor", MarineArmTint);
+        material.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(normal));
+        material.EnableKeyword("_NORMALMAP");
+        material.SetTexture("_MetallicGlossMap", AssetDatabase.LoadAssetAtPath<Texture2D>(metal));
+        material.EnableKeyword("_METALLICSPECGLOSSMAP");
+        material.SetFloat("_Smoothness", 0.5f);
+        material.SetFloat("_EnvironmentReflections", 0f);
+        material.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+        material.SetFloat("_SpecularHighlights", 0f);
+        material.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+        EditorUtility.SetDirty(material);
+        return material;
+    }
+
+    // 눈에 보이는 주먹(F)의 프리팹(6단계). 팔 모델은 BuildMarineArm이 만든 것.
+    // 주먹이 FistHandAt에 오고, 팔이 FistElbowFrom 쪽(화면 오른쪽 아래)에서 뻗어 오게 돌린다.
+    // 팔 모델은 꺼 둔 채 저장한다(재생 전 에디터 화면에 보이지 않게). 켜고 끄는 것은 FistView가 한다.
     static GameObject BuildFistView()
     {
         EnsureFolder("Assets/Game/Prefabs/Views");
         var root = new GameObject("FistView");
-        var arm = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(ArmsModelPath), root.transform);
-        arm.name = "Arm";
-        arm.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-        Transform Bone(string name)
-        {
-            foreach (var t in arm.GetComponentsInChildren<Transform>(true))
-                if (t.name == name) return t;
-            throw new System.InvalidOperationException("팔 모델에 뼈가 없다: " + name);
-        }
-        foreach (string finger in new[] { "index", "middle", "ring", "pinky" })
-        {
-            Bone("f_" + finger + ".01.L").localRotation *= Quaternion.AngleAxis(70f, Vector3.right);
-            Bone("f_" + finger + ".02.L").localRotation *= Quaternion.AngleAxis(90f, Vector3.right);
-            Bone("f_" + finger + ".03.L").localRotation *= Quaternion.AngleAxis(60f, Vector3.right);
-        }
-        Bone("thumb.01.L").localRotation *= Quaternion.Euler(35f, 0f, 0f);
-        Bone("thumb.02.L").localRotation *= Quaternion.AngleAxis(45f, Vector3.right);
-        Bone("thumb.03.L").localRotation *= Quaternion.AngleAxis(45f, Vector3.right);
-        Bone("clavicle.R").localScale = Vector3.zero;
-        Bone("hand.R.control").localScale = Vector3.zero;
-        arm.transform.localPosition += FistHandAt - root.transform.InverseTransformPoint(Bone("hand.L").position);
-
-        var material = AssetDatabase.LoadAssetAtPath<Material>(FistMaterialPath);
-        if (material == null)
-        {
-            material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            AssetDatabase.CreateAsset(material, FistMaterialPath);
-        }
-        material.color = FistSuitColor;
-        material.SetFloat("_Smoothness", 0.1f);
-        EditorUtility.SetDirty(material);
-        foreach (var skin in arm.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-        {
-            skin.sharedMaterial = material;
-            skin.updateWhenOffscreen = true;   // 뼈를 접고 숨겨서 원래 경계와 달라졌다
-            skin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        }
+        var arm = new GameObject("Arm");
+        arm.transform.SetParent(root.transform, false);
+        arm.AddComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(MarineArmFolder + "/MarineArm.asset");
+        var renderer = arm.AddComponent<MeshRenderer>();
+        renderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(MarineArmFolder + "/MarineArm.mat");
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        arm.transform.localPosition = FistHandAt;
+        arm.transform.localRotation = Quaternion.LookRotation(FistHandAt - FistElbowFrom, Vector3.up) * Quaternion.AngleAxis(FistRoll, Vector3.forward);
+        arm.SetActive(false);
         var fist = new SerializedObject(root.AddComponent<FistView>());
         fist.FindProperty("model").objectReferenceValue = arm.transform;
         fist.ApplyModifiedPropertiesWithoutUndo();

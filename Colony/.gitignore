@@ -139,3 +139,7 @@ crashlytics-build.properties
 
 # 받은 외부 재료의 원본(줄여서 Assets/Game/Art, Audio로 들여온다). 공개 저장소에 원본을 올리지 않는다.
 Imports/
+
+# 외부에서 받은 원본 모델(크고, 빌더가 필요한 부분만 떼어 Assets/Game에 저장한다)
+/[Aa]ssets/_Import/
+/[Aa]ssets/_Import.meta
