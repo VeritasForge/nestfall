@@ -55,6 +55,12 @@ namespace Colony.Game
         const float RadarMarkerSize = 18f;                 // 무기 상자 같은 표시는 적 점보다 크고 노랗다
         static readonly Color RadarMarkerColor = new Color(1f, 0.88f, 0.25f);
         static readonly Color RadarFarMarkerColor = new Color(1f, 0.88f, 0.25f, 0.5f);
+        const float MapScale = RadarSize * 0.5f / RadarRange;     // 미니맵 1m가 몇 픽셀인지(레이더와 같은 축척)
+        const float MapMinPixels = 2f;
+        static readonly Vector2 MapExitSize = new Vector2(3.2f, 1.2f);
+        static readonly Color MapWallColor = new Color(0.78f, 0.84f, 0.9f, 0.5f);
+        static readonly Color MapExitClosedColor = new Color(1f, 0.55f, 0.15f, 0.95f);
+        static readonly Color MapExitOpenColor = new Color(0.3f, 1f, 0.45f, 0.95f);
         static readonly Color RecordMarkerColor = new Color(0.4f, 0.85f, 1f);          // 기록 조각은 하늘색
         static readonly Color RecordFarMarkerColor = new Color(0.4f, 0.85f, 1f, 0.5f);
 
@@ -95,6 +101,11 @@ namespace Colony.Game
         Image[] _markerBars;
         Image _vignette;
         RectTransform _radar;
+        RectTransform _map;
+        Image _mapExit;
+        ZoneLayout _mapZone;
+        readonly List<Image> _mapWalls = new List<Image>();
+        readonly List<MapRect> _mapRects = new List<MapRect>();
         readonly List<Image> _radarDots = new List<Image>();
         readonly List<Vector2> _radarPoints = new List<Vector2>();
         readonly List<Image> _markerDots = new List<Image>();
@@ -148,6 +159,68 @@ namespace Colony.Game
         public float BossFill => _bossFill.anchorMax.x;
         public Vector2 RecordMarker(int index) => _recordPoints[index];   // 레이더 반경을 1로 잰 위치
         public Vector2 RadarMarker(int index) => _markerPoints[index];   // 레이더 반경을 1로 잰 위치
+        public int MinimapWallCount => _mapRects.Count;
+        public bool MinimapExitVisible => _mapExit != null && _mapExit.gameObject.activeSelf;
+        public float MinimapRotation { get; private set; }   // 지도가 돈 각도(= 내가 보는 쪽, 도)
+
+        // 미니맵(6단계): 이 구역의 벽·기둥·상자와 출구 문을 레이더 원 안에 그린다. null이면 지운다.
+        public void SetMapZone(ZoneLayout zone)
+        {
+            Build();
+            _mapZone = zone;
+            _mapRects.Clear();
+            if (zone != null) _mapRects.AddRange(ZoneMap.Footprints(zone));
+            var center = new Vector2(0.5f, 0.5f);
+            for (int i = 0; i < _mapRects.Count; i++)
+            {
+                if (i == _mapWalls.Count)
+                    _mapWalls.Add(Box("Wall" + (i + 1), _map, center, center, Vector2.zero, Vector2.one, MapWallColor));
+                PlaceOnMap(_mapWalls[i].rectTransform, _mapRects[i]);
+                if (!_mapWalls[i].gameObject.activeSelf) _mapWalls[i].gameObject.SetActive(true);
+            }
+            HideUnused(_mapWalls, _mapRects.Count);
+            var exit = zone != null ? zone.ExitDoor : null;
+            _mapExit.gameObject.SetActive(exit != null);
+            if (exit != null)
+            {
+                var spot = exit.transform.position;
+                PlaceOnMap(_mapExit.rectTransform, new MapRect
+                {
+                    Center = new Vector2(spot.x, spot.z),
+                    Size = MapExitSize,
+                    Yaw = exit.transform.eulerAngles.y,
+                });
+                _mapExit.transform.SetAsLastSibling();
+            }
+            UpdateMinimap();
+        }
+
+        static void PlaceOnMap(RectTransform rect, MapRect place)
+        {
+            rect.anchoredPosition = place.Center * MapScale;
+            rect.sizeDelta = Vector2.Max(place.Size * MapScale, new Vector2(MapMinPixels, MapMinPixels));
+            rect.localEulerAngles = new Vector3(0f, 0f, -place.Yaw);   // 월드 y 회전은 위에서 보면 시계 방향
+        }
+
+        // 내 자리가 가운데, 내가 보는 쪽이 위가 되게 지도 전체를 옮기고 돌린다(레이더 점과 같은 축).
+        void UpdateMinimap()
+        {
+            if (_player == null) return;
+            float yaw = _player.transform.eulerAngles.y;
+            MinimapRotation = yaw;
+            if (_mapZone == null) return;
+            var rotation = Quaternion.Euler(0f, 0f, yaw);
+            var me = _player.transform.position;
+            _map.localRotation = rotation;
+            _map.anchoredPosition = -(Vector2)(rotation * new Vector3(me.x * MapScale, me.z * MapScale, 0f));
+            var exit = _mapZone.ExitDoor;
+            if (exit != null)
+            {
+                Color color = exit.IsOpen ? MapExitOpenColor : MapExitClosedColor;
+                if (_mapExit.color != color) _mapExit.color = color;
+            }
+        }
+
         public int RadarDotCount => _radarPoints.Count;
         public Vector2 RadarDot(int index) => _radarPoints[index];   // 레이더 반경을 1로 잰 위치
         public bool ZoneVisible => _zonePlate.activeSelf;
@@ -181,6 +254,7 @@ namespace Colony.Game
             if (_player == null) return;
             Refresh();
             UpdateBossBar();
+            UpdateMinimap();
             UpdateRadar();
             FadeEffects(Time.deltaTime);
         }
@@ -536,6 +610,13 @@ namespace Colony.Game
             radar.sprite = DiscSprite(128);
             radar.gameObject.AddComponent<Canvas>();
             _radar = radar.rectTransform;
+            // 미니맵: 원 모양으로 가린 판 안에서 지도 전체가 돈다(점·테두리보다 아래).
+            var mapView = Box("MapView", _radar, center, center, Vector2.zero, new Vector2(RadarSize, RadarSize), Color.white);
+            mapView.sprite = DiscSprite(128);
+            mapView.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            _map = Rect("Map", mapView.transform, center, center, Vector2.zero, Vector2.zero);
+            _mapExit = Box("Exit", _map, center, center, Vector2.zero, Vector2.one, MapExitClosedColor);
+            _mapExit.gameObject.SetActive(false);
             Box("Edge", _radar, center, center, Vector2.zero, new Vector2(RadarSize, RadarSize), RadarLineColor).sprite = RingSprite(128, 0.03f);
             Box("HalfRange", _radar, center, center, Vector2.zero, new Vector2(RadarSize * 0.5f, RadarSize * 0.5f), RadarLineColor).sprite = RingSprite(64, 0.05f);
             Box("Me", _radar, center, center, Vector2.zero, new Vector2(18f, 22f), TextColor).sprite = TriangleSprite(32);

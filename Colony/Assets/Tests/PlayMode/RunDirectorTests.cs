@@ -254,6 +254,27 @@ namespace Colony.Game.Tests
             Assert.AreEqual(1, _hud.ZonePipsLit);
         }
 
+        // 미니맵은 판 시작에 첫 구역을, 다음 구역에 들어가면 그 구역을 그린다.
+        [UnityTest]
+        public IEnumerator Minimap_follows_the_current_zone()
+        {
+            _director.Begin(1);
+            yield return null;
+            var first = _director.CurrentZone;
+            Assert.AreEqual(ZoneMap.Footprints(first).Count, _hud.MinimapWallCount);
+            yield return Enter(first);
+            yield return ClearCurrentZone();
+            var next = _director.NextZone;
+            var pillar = GameObject.CreatePrimitive(PrimitiveType.Cube);       // 다음 구역만 기둥이 하나 더 있다
+            pillar.transform.SetParent(next.transform, false);
+            pillar.transform.localPosition = new Vector3(3f, 1.5f, 6f);
+            pillar.transform.localScale = new Vector3(1f, 3f, 1f);
+            int nextWalls = ZoneMap.Footprints(next).Count;
+            Assert.AreNotEqual(nextWalls, _hud.MinimapWallCount);
+            yield return Enter(next);
+            Assert.AreEqual(nextWalls, _hud.MinimapWallCount);
+        }
+
         [UnityTest]
         public IEnumerator Entering_the_next_zone_locks_behind_and_removes_the_previous()
         {

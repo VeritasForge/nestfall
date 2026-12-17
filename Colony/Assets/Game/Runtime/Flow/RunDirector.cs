@@ -122,6 +122,7 @@ namespace Colony.Game
             PlacePlayer(CurrentZone.PlayerStart);
             ApplyAtmosphere(Atmosphere.For(1, ZoneCount));   // 시작 자리도 첫 구역 안이다
             Prepare(CurrentZone);
+            if (hud != null) hud.SetMapZone(CurrentZone);
             ShowZone(cleared: 0);
             if (loadout.AdvanceSupply) OfferSupplies(null);   // 첫 구역에 들어가기 전에 한 장
         }
@@ -270,7 +271,11 @@ namespace Colony.Game
             }
             zone.EntryDoor.Close();
             zone.Encounter.ZoneCleared += OnZoneCleared;
-            if (hud != null) hud.SetEncounter(zone.Encounter);
+            if (hud != null)
+            {
+                hud.SetEncounter(zone.Encounter);
+                hud.SetMapZone(zone);
+            }
             ApplyAtmosphere(Atmosphere.For(Depth, ZoneCount));
             if (Depth > ZoneCount)
             {
