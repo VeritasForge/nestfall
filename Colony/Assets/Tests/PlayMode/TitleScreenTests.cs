@@ -31,10 +31,11 @@ namespace Colony.Game.Tests
         void Open() => _title.Show(choice => { _chosen++; _last = choice; });
 
         [Test]
-        public void Shows_three_choices()
+        public void Shows_four_choices()
         {
             Assert.AreEqual("시작", _title.ButtonText(TitleScreen.Choice.Start));
             Assert.AreEqual("설정", _title.ButtonText(TitleScreen.Choice.Settings));
+            Assert.AreEqual("인트로 다시 보기", _title.ButtonText(TitleScreen.Choice.Intro));
             Assert.AreEqual("나가기", _title.ButtonText(TitleScreen.Choice.Quit));
         }
 

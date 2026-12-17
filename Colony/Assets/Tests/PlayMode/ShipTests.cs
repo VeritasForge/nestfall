@@ -470,6 +470,59 @@ namespace Colony.Game.Tests
             pause.Close();
         }
 
+        IntroScreen WireIntro()
+        {
+            var intro = new GameObject("Intro").AddComponent<IntroScreen>();
+            intro.transform.SetParent(_root.transform);
+            TestRig.SetField(_ship, "intro", intro);
+            return intro;
+        }
+
+        // 처음 출동: 이야기 인트로 → 조작법.
+        [UnityTest]
+        public IEnumerator First_launch_shows_intro_then_controls()
+        {
+            var intro = WireIntro();
+            _ship.Begin(new Progress(), null);
+            yield return null;
+            Assert.IsTrue(intro.IsOpen);
+            Assert.IsFalse(_message.IsOpen);
+            Assert.IsTrue(_ship.ScreenOpen);
+            intro.Skip();
+            yield return null;
+            Assert.IsTrue(_message.IsOpen);
+            Assert.AreEqual(ControlsText.Title, _message.TitleText);
+        }
+
+        [UnityTest]
+        public IEnumerator Intro_blocks_the_pause_menu()
+        {
+            var intro = WireIntro();
+            var pause = MakeShipPause();
+            _ship.Begin(new Progress(), null);
+            yield return new WaitForSecondsRealtime(0.3f);      // 뜨자마자 누른 Esc는 인트로가 무시한다
+            yield return Tap(_keyboard.escapeKey);              // 인트로를 건너뛰는 Esc
+            Assert.IsFalse(intro.IsOpen);
+            Assert.IsFalse(pause.IsOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator Title_intro_returns_to_title()
+        {
+            var intro = WireIntro();
+            int loads = 0;
+            _ship.Open(() => { loads++; return new Progress(); }, null);
+            yield return null;
+            _title.Choose(TitleScreen.Choice.Intro);
+            yield return null;
+            Assert.IsTrue(intro.IsOpen);
+            Assert.IsFalse(_title.IsOpen);
+            intro.Skip();
+            yield return null;
+            Assert.IsTrue(_title.IsOpen);
+            Assert.AreEqual(0, loads);
+        }
+
         [UnityTest]
         public IEnumerator Waking_after_dying_at_the_nest_core()
         {

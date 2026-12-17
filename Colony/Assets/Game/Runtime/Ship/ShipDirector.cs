@@ -33,6 +33,7 @@ namespace Colony.Game
         [SerializeField] RecordsScreen records;
         [SerializeField] TitleScreen title;               // 없으면(검사) 시작 화면 없이 바로 시작한다
         [SerializeField] SettingsScreen settings;
+        [SerializeField] IntroScreen intro;               // 없으면(검사) 처음 출동에 출동 안내 글을 보인다
         [SerializeField] bool autoStart = true;           // 검사에서는 끄고 Begin을 직접 부른다
 
         int _closedFrame = -1;
@@ -104,6 +105,10 @@ namespace Colony.Game
                 case TitleScreen.Choice.Quit:
                     QuitAction?.Invoke();
                     break;
+                case TitleScreen.Choice.Intro:              // 인트로 다시 보기: 끝나면 시작 화면으로(진행은 읽지 않는다)
+                    if (intro != null) intro.Show(ShowTitle);
+                    else ShowTitle();
+                    break;
             }
         }
 
@@ -138,6 +143,11 @@ namespace Colony.Game
             podTerminal.Used += Launch;
 
             if (lastResult != null) OpenMessage(WakeTitle(), WakeBody(lastResult));
+            else if (progress.Sorties == 0 && intro != null)
+            {
+                OpenScreen();                                   // 처음 출동: 이야기 인트로 → 조작법
+                intro.Show(() => OpenMessage(ControlsText.Title, ControlsText.Body));
+            }
             else if (progress.Sorties == 0)
                 OpenMessage(Story.BriefingTitle, Story.Briefing, () => OpenMessage(ControlsText.Title, ControlsText.Body));
             else OpenMessage(WakeTitle(), StandBy);

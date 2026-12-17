@@ -24,5 +24,17 @@ namespace Colony.Core.Tests
             Assert.LessOrEqual(Story.EndingPages.Count, 6);
             foreach (var page in Story.EndingPages) Assert.IsNotEmpty(page);
         }
+
+        // 이야기 인트로: 출동 안내 글의 네 줄을 장면 네 장에 나눠 담는다.
+        [Test]
+        public void Intro_pages_split_the_briefing()
+        {
+            Assert.AreEqual(4, Story.IntroPages.Count);
+            var lines = new System.Collections.Generic.List<string>();
+            foreach (var page in Story.IntroPages) lines.Add(page.Text);
+            Assert.AreEqual(Story.Briefing, string.Join("\n", lines));
+            CollectionAssert.AreEqual(new[] { IntroShot.FarPlanet, IntroShot.CloseUp, IntroShot.Nest, IntroShot.Ship },
+                System.Linq.Enumerable.Select(Story.IntroPages, page => page.Shot));
+        }
     }
 }

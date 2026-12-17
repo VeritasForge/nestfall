@@ -318,7 +318,7 @@ public static class ShipBuilder
     // 멈춤 메뉴의 조작법은 수송선의 안내 글 화면(Message)에 띄운다. 이미 있으면 지우고 새로 놓는다.
     static void PlaceMenus()
     {
-        foreach (var name in new[] { "Title", "Settings", "Pause" })
+        foreach (var name in new[] { "Title", "Settings", "Pause", "Intro" })
         {
             var old = GameObject.Find(name);
             if (old != null) Object.DestroyImmediate(old);
@@ -329,7 +329,13 @@ public static class ShipBuilder
         var title = new GameObject("Title").AddComponent<TitleScreen>();
         var settings = new GameObject("Settings").AddComponent<SettingsScreen>();
         var pause = new GameObject("Pause").AddComponent<PauseMenu>();
+        var intro = new GameObject("Intro").AddComponent<IntroScreen>();
+        var introSo = new SerializedObject(intro);
+        introSo.FindProperty("starfield").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/Art/Space/Starfield.png");
+        introSo.FindProperty("planet").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/Art/Space/PlanetDisc.png");
+        introSo.ApplyModifiedPropertiesWithoutUndo();
         var so = new SerializedObject(director);
+        so.FindProperty("intro").objectReferenceValue = intro;
         so.FindProperty("title").objectReferenceValue = title;
         so.FindProperty("settings").objectReferenceValue = settings;
         so.ApplyModifiedPropertiesWithoutUndo();

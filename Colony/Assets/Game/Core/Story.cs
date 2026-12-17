@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Colony.Core
@@ -24,6 +25,19 @@ namespace Colony.Core
             "마지막 신호는 지하 깊은 갱도에서 온 짧은 구조 요청 하나뿐이었다.\n" +
             "해병 대원은 식민지로 강하해 무슨 일이 있었는지 확인하고, 길을 막는 것은 모두 소탕한다.\n" +
             "대원이 쓰러지면 궤도의 수송선에서 다음 대원이 이어서 투입된다.";
+
+        // 이야기 인트로(6단계): 출동 안내 글의 네 줄을 장면 네 장에 나눠 담는다. 장면 그림은 IntroScreen이 Shot에 맞춰 그린다.
+        public static readonly IReadOnlyList<IntroPage> IntroPages = MakeIntroPages();
+
+        static IReadOnlyList<IntroPage> MakeIntroPages()
+        {
+            var shots = new[] { IntroShot.FarPlanet, IntroShot.CloseUp, IntroShot.Nest, IntroShot.Ship };
+            var lines = Briefing.Split('\n');
+            var pages = new IntroPage[lines.Length];
+            for (int i = 0; i < lines.Length; i++)
+                pages[i] = new IntroPage { Text = lines[i], Shot = shots[Math.Min(i, shots.Length - 1)] };
+            return pages;
+        }
 
         const string Supervisor = "채굴 감독 한서진";
         const string Geologist = "지질 기술자 오민재";
@@ -110,5 +124,14 @@ namespace Colony.Core
         {
             return new RecordEntry { Id = id, Title = title, Author = author, Body = body };
         }
+    }
+
+    // 인트로 장면의 그림: 멀리 보이는 행성, 가까이 다가간 행성, 초록 빛이 보이는 행성, 궤도의 수송선 쪽(어둠).
+    public enum IntroShot { FarPlanet, CloseUp, Nest, Ship }
+
+    public sealed class IntroPage
+    {
+        public string Text;
+        public IntroShot Shot;
     }
 }

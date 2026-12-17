@@ -6,15 +6,16 @@ using static Colony.Game.UiParts;
 
 namespace Colony.Game
 {
-    // 시작 화면: 수송선 장면 위에 어두운 막과 제목 NESTFALL, 버튼 시작·설정·나가기. 앱을 켤 때(에디터에서는 ▶) 한 번만 뜬다.
+    // 시작 화면: 수송선 장면 위에 어두운 막과 제목 NESTFALL, 버튼 시작·설정·인트로 다시 보기·나가기. 앱을 켤 때(에디터에서는 ▶) 한 번만 뜬다.
     // 클릭으로 고르고, 뜬 지 0.4초 안의 클릭은 무시한다. 고르면 닫고 한 번만 알린다(설정에서 돌아오면 수송선이 다시 띄운다).
     public sealed class TitleScreen : MonoBehaviour
     {
-        public enum Choice { Start, Settings, Quit }
+        public enum Choice { Start, Settings, Quit, Intro }
 
         const float InputDelaySeconds = 0.4f;
         const string Heading = "N E S T F A L L";   // 글자 사이를 띄운 제목(글꼴의 자간 조정 때문에 간격을 공백으로 준다)
-        static readonly string[] Labels = { "시작", "설정", "나가기" };
+        static readonly string[] Labels = { "시작", "설정", "나가기", "인트로 다시 보기" };   // Choice 순서
+        static readonly Choice[] Order = { Choice.Start, Choice.Settings, Choice.Intro, Choice.Quit };   // 화면 위에서 아래로
         static readonly Vector2 ButtonSize = new Vector2(420f, 80f);
         static readonly Color BackdropColor = new Color(0f, 0f, 0f, 0.75f);
         static readonly Color ButtonColor = new Color(0.25f, 0.27f, 0.3f, 1f);
@@ -81,10 +82,10 @@ namespace Colony.Game
                 130f, TextAlignmentOptions.Center, HeadingColor);
             heading.text = Heading;
             heading.fontStyle = FontStyles.Bold;
-            for (int i = 0; i < Labels.Length; i++)
+            for (int i = 0; i < Order.Length; i++)
             {
-                var choice = (Choice)i;
-                var background = Box(Labels[i], root, center, center, new Vector2(0f, -40f - i * (ButtonSize.y + 24f)), ButtonSize, ButtonColor);
+                var choice = Order[i];
+                var background = Box(Labels[(int)choice], root, center, center, new Vector2(0f, -40f - i * (ButtonSize.y + 24f)), ButtonSize, ButtonColor);
                 background.raycastTarget = true;
                 var button = background.gameObject.AddComponent<Button>();
                 button.targetGraphic = background;
@@ -92,7 +93,7 @@ namespace Colony.Game
                 button.onClick.AddListener(() => Press(choice));
                 var text = Label("Text", background.transform, center, center, Vector2.zero, ButtonSize, 40f,
                     TextAlignmentOptions.Center, TextColor);
-                text.text = Labels[i];
+                text.text = Labels[(int)choice];
             }
             _canvas.SetActive(false);
         }
