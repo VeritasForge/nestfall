@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
+using UnityEngine.TestTools.Constraints;
 
 namespace Colony.Game.Tests
 {
@@ -148,6 +149,20 @@ namespace Colony.Game.Tests
             _director.CurrentZone.OpenCorridor();
             yield return null;
             Assert.AreEqual(walls - 1, _map.WallCount);
+            Release(_keyboard.mKey);
+        }
+
+        [UnityTest]
+        public IEnumerator Open_map_does_not_make_garbage_each_frame()
+        {
+            Press(_keyboard.mKey);
+            yield return null;
+            yield return null;
+            var update = typeof(MapScreen).GetMethod("UpdateMoving",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var step = (System.Action)System.Delegate.CreateDelegate(typeof(System.Action), _map, update);
+            step();                                                       // 점 그림을 처음 만드는 것은 빼고 잰다
+            Assert.That(() => step(), UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());
             Release(_keyboard.mKey);
         }
 

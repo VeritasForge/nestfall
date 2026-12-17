@@ -178,25 +178,33 @@ namespace Colony.Game
             var exit = _drawn.ExitDoor;
             if (exit != null) _exit.color = exit.IsOpen ? ExitOpenColor : ExitClosedColor;
 
+            // 목록은 인터페이스(IReadOnlyList)라 foreach가 매 프레임 쓰레기를 만든다 — 번호로 돈다.
             int used = 0;
             var encounter = _drawn.Encounter;
             if (encounter != null)
-                foreach (var pickup in encounter.Pickups)
-                    Dot(_ammo, used++, pickup.transform.position, AmmoSize, AmmoColor);
+            {
+                var pickups = encounter.Pickups;
+                for (int i = 0; i < pickups.Count; i++) Dot(_ammo, used++, pickups[i].transform.position, AmmoSize, AmmoColor);
+            }
             Hide(_ammo, used);
             AmmoCount = used;
             used = 0;
             if (encounter != null)
-                foreach (var enemy in encounter.Enemies)
-                    if (enemy != null) Dot(_enemies, used++, enemy.transform.position, EnemySize, EnemyColor);
+            {
+                var enemies = encounter.Enemies;
+                for (int i = 0; i < enemies.Count; i++)
+                    if (enemies[i] != null) Dot(_enemies, used++, enemies[i].transform.position, EnemySize, EnemyColor);
+            }
             Hide(_enemies, used);
             used = 0;
-            foreach (var marker in run.Markers)
-                if (marker != null) Dot(_markers, used++, marker.position, MarkerSize, MarkerColor);
+            var markers = run.Markers;
+            for (int i = 0; i < markers.Count; i++)
+                if (markers[i] != null) Dot(_markers, used++, markers[i].position, MarkerSize, MarkerColor);
             Hide(_markers, used);
             used = 0;
-            foreach (var record in run.RecordMarkers)
-                if (record != null) Dot(_records, used++, record.position, MarkerSize, RecordColor);
+            var records = run.RecordMarkers;
+            for (int i = 0; i < records.Count; i++)
+                if (records[i] != null) Dot(_records, used++, records[i].position, MarkerSize, RecordColor);
             Hide(_records, used);
         }
 
