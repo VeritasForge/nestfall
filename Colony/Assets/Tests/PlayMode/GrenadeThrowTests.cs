@@ -107,19 +107,23 @@ namespace Colony.Game.Tests
             Assert.AreEqual(0, _player.Weapon.AddGrenades(1));
         }
 
-        // 화면이 열려 있는 동안: G·오른쪽 버튼이 수류탄을 던지거나 조준하지 않는다.
+        // 화면이 열려 있는 동안: G·F·오른쪽 버튼이 수류탄을 던지거나 주먹을 내지르거나 조준하지 않는다.
         [UnityTest]
         public IEnumerator Keys_do_nothing_while_a_menu_is_open()
         {
             yield return null;
+            int punches = 0;
+            _player.Weapon.MeleeSwung += () => punches++;
             _player.SetMenuOpen(true);
             yield return null;
             yield return Tap(_keyboard.gKey);
+            yield return Tap(_keyboard.fKey);
             Press(_mouse.rightButton);
             yield return null;
             yield return null;
             Assert.AreEqual(2, _player.Weapon.Grenades);
             Assert.AreEqual(0, _thrown);
+            Assert.AreEqual(0, punches);
             Assert.IsFalse(_player.IsAiming);
             Release(_mouse.rightButton);
             _player.SetMenuOpen(false);

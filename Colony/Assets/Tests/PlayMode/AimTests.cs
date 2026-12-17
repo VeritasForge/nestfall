@@ -119,5 +119,54 @@ namespace Colony.Game.Tests
             Assert.Greater(normal, 1f);
             Assert.AreEqual(normal, slowed, normal * 0.05f);
         }
+
+        [UnityTest]
+        public IEnumerator Drawing_the_knife_or_dying_ends_aim()
+        {
+            var knife = ScriptableObject.CreateInstance<WeaponTuning>();
+            knife.kind = WeaponKind.Melee;
+            TestRig.SetField(_player.Weapon, "knife", knife);
+            Press(_mouse.rightButton);
+            yield return new WaitForSeconds(0.2f);
+            Assert.IsTrue(_player.IsAiming);
+            _player.Weapon.EquipKnife();
+            yield return null;
+            yield return null;
+            Assert.IsFalse(_player.IsAiming);
+            Assert.AreEqual(1f, _player.Motor.SpeedScale, 0.001f);
+            Assert.AreEqual(1f, _player.Look.SensitivityScale, 0.001f);
+            _player.Weapon.Equip(0);
+            yield return new WaitForSeconds(0.4f);                // 총 바꾸기 지연이 지나면 다시 조준
+            Assert.IsTrue(_player.IsAiming);
+            _player.SetControlEnabled(false);                     // 쓰러짐·엔딩
+            yield return null;
+            yield return null;
+            Assert.IsFalse(_player.IsAiming);
+            Assert.AreEqual(1f, _player.Motor.SpeedScale, 0.001f);
+            Release(_mouse.rightButton);
+            Object.Destroy(knife);
+        }
+
+        // 조준한 채 시간이 멈추는 화면(보급품, 멈춤 메뉴)이 열려도 시야는 평소로 돌아온다.
+        [UnityTest]
+        public IEnumerator Fov_returns_while_time_is_stopped()
+        {
+            Press(_mouse.rightButton);
+            yield return new WaitForSeconds(0.4f);
+            Assert.AreEqual(_player.Feel.aimFov, _camera.fieldOfView, 0.5f);
+            _player.SetMenuOpen(true);
+            Time.timeScale = 0f;
+            try
+            {
+                yield return new WaitForSecondsRealtime(0.4f);
+                Assert.AreEqual(_baseFov, _camera.fieldOfView, 0.5f);
+            }
+            finally
+            {
+                Time.timeScale = 1f;
+                _player.SetMenuOpen(false);
+                Release(_mouse.rightButton);
+            }
+        }
     }
 }

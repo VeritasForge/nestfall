@@ -230,17 +230,17 @@ MonoBehaviour:
     - {fileID: 8300000, guid: a63c8ff4ccb0143d9aa3f234ee60e1e6, type: 3}
     - {fileID: 8300000, guid: de370fc1334e841e99b0a1e9c8f179d8, type: 3}
     - {fileID: 8300000, guid: d7bba78401ff04e4c89ae8c88b396012, type: 3}
-    volume: 0.8
+    volume: 0.5
     pitch: 1
-    pitchJitter: 0.05
-    maxPerFrame: 4
+    pitchJitter: 0.08
+    maxPerFrame: 1
     maxDistance: 30
   - cue: 23
     clips:
     - {fileID: 8300000, guid: 6fd5080dc472f43a6aa29fb91aa1226a, type: 3}
     - {fileID: 8300000, guid: d5c0240db41f74815bccce11e920c662, type: 3}
-    volume: 0.8
+    volume: 0.45
     pitch: 1
-    pitchJitter: 0.05
-    maxPerFrame: 4
+    pitchJitter: 0.1
+    maxPerFrame: 1
     maxDistance: 30

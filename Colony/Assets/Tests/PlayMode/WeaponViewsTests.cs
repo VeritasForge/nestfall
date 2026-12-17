@@ -96,5 +96,33 @@ namespace Colony.Game.Tests
             yield return null;
             Assert.IsTrue(_views.Current.activeInHierarchy);
         }
+
+        // 칼을 휘두르는 중에 총으로 바꾸면 총은 비틀리지 않고 제자세로 나온다(최종 검토에서 찾음).
+        [UnityTest]
+        public IEnumerator Switching_away_mid_swing_keeps_the_gun_straight()
+        {
+            var knife = ScriptableObject.CreateInstance<WeaponTuning>();
+            knife.kind = WeaponKind.Melee;
+            knife.shotsPerSecond = 1f / 0.35f;
+            knife.range = 2.4f;
+            knife.viewModel = MakeView("KnifeView", 0.2f);
+            TestRig.SetField(_player.Weapon, "knife", knife);
+            _player.SetArmed(true);
+            yield return null;
+            var rifleRest = _views.Current.transform.localRotation;
+            _player.Weapon.EquipKnife();
+            yield return new WaitForSeconds(0.3f);
+            _player.Weapon.SetFireHeld(true);                     // 한 번 벤다
+            yield return null;
+            _player.Weapon.SetFireHeld(false);
+            Assert.IsTrue(_views.Swinging);
+            _player.Weapon.Equip(0);                              // 휘두르는 중에 소총으로
+            yield return null;
+            yield return null;
+            Assert.IsTrue(IsCopyOf(_views.Current, "View0"));
+            Assert.AreEqual(0f, Quaternion.Angle(rifleRest, _views.Current.transform.localRotation), 0.5f);
+            Assert.IsFalse(_views.Swinging);
+            Object.Destroy(knife);
+        }
     }
 }

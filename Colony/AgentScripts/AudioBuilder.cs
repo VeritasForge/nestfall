@@ -45,6 +45,8 @@ public static class AudioBuilder
             { SoundCue.Pickup, (0.6f, 1f, 0.03f, 2) },
             { SoundCue.Steam, (0.35f, 1f, 0.1f, 1) },
             { SoundCue.Footstep, (0.25f, 1f, 0.08f, 1) },
+            { SoundCue.Throw, (0.5f, 1f, 0.08f, 1) },             // 6단계: 수류탄 던지기
+            { SoundCue.KnifeSlash, (0.45f, 1f, 0.1f, 1) },        // 6단계: 칼 베기(총소리 0.35~0.55와 맞춤)
             { SoundCue.UiClick, (0.5f, 1f, 0.02f, 1) },
         };
 

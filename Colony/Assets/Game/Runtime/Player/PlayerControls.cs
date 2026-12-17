@@ -104,6 +104,7 @@ namespace Colony.Game
             _move.Dispose(); _look.Dispose(); _jump.Dispose(); _dash.Dispose();
             _fire.Dispose(); _reload.Dispose(); _melee.Dispose();
             _sensitivityDown.Dispose(); _sensitivityUp.Dispose();
+            _aim.Dispose(); _grenade.Dispose();
             foreach (var key in _weaponKeys) key.Dispose();
         }
     }

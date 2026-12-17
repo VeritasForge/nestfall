@@ -31,7 +31,11 @@ namespace Colony.Game
 
         void ApplySwing()
         {
-            if (Current == null || !_restRotations.TryGetValue(Current, out Quaternion rest)) return;
+            if (Current == null || !_restRotations.TryGetValue(Current, out Quaternion rest))
+            {
+                _swingLeft = 0f;                     // 보일 모델이 없으면 휘두르기를 쌓아 두지 않는다
+                return;
+            }
             if (_swingLeft <= 0f)
             {
                 Current.transform.localRotation = rest;
@@ -79,7 +83,8 @@ namespace Colony.Game
         {
             Sync();
             ApplySwing();
-            _aimBlend = Mathf.MoveTowards(_aimBlend, _aiming ? 1f : 0f, Time.deltaTime / AimSeconds);
+            // 실제 시간으로 잰다: 조준한 채 시간이 멈추는 화면(보급품, 멈춤 메뉴)이 열려도 총이 제자리로 돌아온다.
+            _aimBlend = Mathf.MoveTowards(_aimBlend, _aiming ? 1f : 0f, Time.unscaledDeltaTime / AimSeconds);
             if (Current == null || !_restPositions.TryGetValue(Current, out Vector3 rest)) return;
             // 총구가 화면 가운데(카메라 정면)의 바로 아래에 오게 옆으로 옮기고, 조금 올리고 당긴다.
             // 총 자리는 절반 크기(scale 0.5)라, 카메라 기준 거리를 이 오브젝트의 크기로 나눠 모델의 자리 값으로 바꾼다.
@@ -101,7 +106,13 @@ namespace Colony.Game
         {
             _synced = true;
             _shown = tuning;
-            if (Current != null) Current.SetActive(false);
+            if (Current != null)
+            {
+                // 휘두르던 모델은 제자세로 돌려 놓고 넣는다(다음에 꺼낼 때, 그리고 새로 든 총이 비틀리지 않게).
+                if (_restRotations.TryGetValue(Current, out Quaternion rest)) Current.transform.localRotation = rest;
+                Current.SetActive(false);
+            }
+            _swingLeft = 0f;
             Current = null;
             Muzzle = transform;
             if (tuning != null && tuning.viewModel != null)

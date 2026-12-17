@@ -14,6 +14,8 @@ namespace Colony.Game
         PlayerMotor _motor;
         float _baseFov;
         bool _aiming;
+        float _aimFovNow;       // 조준에 따른 시야(평소 ↔ 조준 시야, 실제 시간으로 움직인다)
+        float _dashFovNow;      // 대시로 넓어진 만큼(게임 시간으로 움직인다)
         float _recoil;
         float _shakeLeft;
         Vector2 _shake;
@@ -24,6 +26,8 @@ namespace Colony.Game
             _camera = camera;
             _motor = motor;
             if (camera != null) _baseFov = camera.fieldOfView;
+            _aimFovNow = _baseFov;
+            _dashFovNow = 0f;
         }
 
         // 조준 모드: 시야를 FeelTuning.aimFov로 좁힌다(확대). 풀면 원래 시야로 돌아온다.
@@ -63,11 +67,13 @@ namespace Colony.Game
 
             if (_camera != null && _motor != null)
             {
-                float target = (_aiming ? _feel.aimFov : _baseFov) + (_motor.IsDashing ? _feel.dashFovBoost : 0f);
+                // 조준과 대시를 따로 움직여 더한다: 대시의 넓어짐은 전처럼 0.1초, 조준은 aimSeconds.
+                // 조준은 실제 시간으로 — 조준한 채 시간이 멈추는 화면이 열려도 시야가 평소로 돌아온다.
                 float dashRate = Mathf.Max(Mathf.Abs(_feel.dashFovBoost), 0.01f) / FovChangeSeconds;
                 float aimRate = Mathf.Abs(_baseFov - _feel.aimFov) / Mathf.Max(0.01f, _feel.aimSeconds);
-                float rate = Mathf.Max(dashRate, aimRate);
-                _camera.fieldOfView = Mathf.MoveTowards(_camera.fieldOfView, target, rate * dt);
+                _dashFovNow = Mathf.MoveTowards(_dashFovNow, _motor.IsDashing ? _feel.dashFovBoost : 0f, dashRate * dt);
+                _aimFovNow = Mathf.MoveTowards(_aimFovNow, _aiming ? _feel.aimFov : _baseFov, aimRate * Time.unscaledDeltaTime);
+                _camera.fieldOfView = _aimFovNow + _dashFovNow;
             }
         }
 
