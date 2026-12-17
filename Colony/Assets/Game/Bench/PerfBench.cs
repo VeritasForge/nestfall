@@ -32,6 +32,7 @@ namespace Colony.Bench
             string save = System.IO.Path.Combine(Application.temporaryCachePath, "bench-progress.json");
             if (System.IO.File.Exists(save)) System.IO.File.Delete(save);
             SaveStore.Default = new SaveStore(save);
+            DropSequence.Disabled = true;    // 판을 시작할 때의 강하 장면(시간 멈춤) 없이 바로 전투를 잰다
             foreach (var tuning in Resources.FindObjectsOfTypeAll<EncounterTuning>())
                 tuning.maxAlive = Math.Max(tuning.maxAlive, Enemies);
             var player = FindAnyObjectByType<Player>();
