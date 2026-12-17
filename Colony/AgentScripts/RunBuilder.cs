@@ -102,11 +102,11 @@ public static class RunBuilder
         return "Run menus: Settings, Controls, Pause";
     }
 
-    // 설정(SettingsScreen)·조작법(MessageScreen "Controls")·멈춤 메뉴(PauseMenu)를 열린 판 장면에 놓고 판 흐름에 잇는다.
+    // 설정(SettingsScreen)·조작법(MessageScreen "Controls")·멈춤 메뉴(PauseMenu)·강하 장면(DropSequence)을 열린 판 장면에 놓고 판 흐름에 잇는다.
     // 이미 있으면 지우고 새로 놓는다.
     static void PlaceMenus()
     {
-        foreach (var name in new[] { "Settings", "Controls", "Pause" })
+        foreach (var name in new[] { "Settings", "Controls", "Pause", "Drop" })
         {
             var old = GameObject.Find(name);
             if (old != null) Object.DestroyImmediate(old);
@@ -122,6 +122,16 @@ public static class RunBuilder
         so.FindProperty("controls").objectReferenceValue = controls;
         so.FindProperty("run").objectReferenceValue = director;
         so.ApplyModifiedPropertiesWithoutUndo();
+
+        // 강하 장면(6단계): 판을 시작할 때마다.
+        var drop = new GameObject("Drop").AddComponent<DropSequence>();
+        var dropSo = new SerializedObject(drop);
+        dropSo.FindProperty("player").objectReferenceValue = player;
+        dropSo.FindProperty("run").objectReferenceValue = director;
+        dropSo.FindProperty("starfield").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/Art/Space/Starfield.png");
+        dropSo.FindProperty("planet").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/Art/Space/PlanetDisc.png");
+        dropSo.FindProperty("rumble").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Game/Audio/Ambience/EngineHum.wav");
+        dropSo.ApplyModifiedPropertiesWithoutUndo();
     }
 
     const string AtmospherePath = "Assets/Game/Tuning/Atmosphere.asset";

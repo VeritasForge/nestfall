@@ -16,12 +16,15 @@ unity command job wait --project-path "$PROJECT" -- --condition '{"member":"Unit
 perl -e 'select(undef,undef,undef,0.5)'
 # Jay의 저장 파일을 쓰지 않게: 저장 위치를 임시 파일(매번 처음 상태)로 바꾸고, 이미 시작한 판에도 알린다.
 # 수송선의 시작 화면이 떠 있으면 저장 위치를 바꾼 뒤에 "시작"을 눌러 넘긴다(그래서 수송선은 임시 진행을 읽는다).
-# 처음 출동의 이야기 인트로는 건너뛴다(확인 스크립트는 그다음의 조작법 글부터 본다).
+# 처음 출동의 이야기 인트로는 건너뛴다(확인 스크립트는 그다음의 조작법 글부터 본다). 판의 강하 장면도 끄고 이미 돌고 있으면 멈춘다
+# (Disabled는 재생 중 장면이 바뀌어도 남고, 재생을 시작할 때마다 되돌아간다).
 # 이 값은 재생을 시작할 때마다 되돌아가므로(SaveStore.ResetOnPlay) Jay의 다음 플레이에는 남지 않는다.
 SAVE_LINE=$(unity command script eval --project-path "$PROJECT" -- --code '
 var path = System.IO.Path.Combine(UnityEngine.Application.temporaryCachePath, "playcheck-progress.json");
 if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
 var temp = new Colony.Game.SaveStore(path);
+Colony.Game.DropSequence.Disabled = true;
+foreach (var drop in UnityEngine.Object.FindObjectsByType<Colony.Game.DropSequence>(UnityEngine.FindObjectsSortMode.None)) drop.Stop();
 Colony.Game.SaveStore.Default = temp;
 foreach (var run in UnityEngine.Object.FindObjectsByType<Colony.Game.RunDirector>(UnityEngine.FindObjectsSortMode.None)) run.Store = temp;
 foreach (var ship in UnityEngine.Object.FindObjectsByType<Colony.Game.ShipDirector>(UnityEngine.FindObjectsSortMode.None)) ship.Store = temp;
