@@ -238,6 +238,88 @@ public static class AssetImport
         return name;
     }
 
+    const string KnifeFolder = WeaponsFolder + "/CombatKnife";
+    const int KnifeTextureSize = 1024;   // 화면에 작게 보이는 칼이라 1024로 충분하다
+
+    // 칼(6단계)의 재질: .glb 안의 텍스처(2048, 압축 안 됨 — 앱이 65MB 커졌다)를 1024 PNG로 꺼내 압축하고,
+    // 총들처럼 URP Lit 재질을 만든다. glTF의 금속·거칠기 지도(B = 금속, G = 거칠기)는 URP의 마스크(R = 금속, A = 매끄러움)로 바꾼다.
+    // 이미 꺼낸 PNG가 있으면 다시 만들지 않는다.
+    public static string MakeKnifeMaterial()
+    {
+        Texture2D Embedded(string suffix)
+        {
+            foreach (var o in AssetDatabase.LoadAllAssetsAtPath(KnifeFolder + "/CombatKnife.glb"))
+                if (o is Texture2D t && t.name.EndsWith(suffix)) return t;
+            throw new System.InvalidOperationException("칼 모델에 텍스처가 없다: " + suffix);
+        }
+        string colorPath = KnifeFolder + "/CombatKnife_Color.png";
+        string normalPath = KnifeFolder + "/CombatKnife_Normal.png";
+        string maskPath = KnifeFolder + "/CombatKnife_MetallicSmoothness.png";
+        if (AssetDatabase.LoadAssetAtPath<Texture2D>(colorPath) == null)
+            Extract(Embedded("Base_Color"), colorPath, true, null);
+        if (AssetDatabase.LoadAssetAtPath<Texture2D>(normalPath) == null)
+            Extract(Embedded("Normal"), normalPath, false, null);
+        if (AssetDatabase.LoadAssetAtPath<Texture2D>(maskPath) == null)
+            Extract(Embedded("Roughness"), maskPath, false, c => new Color(c.b, 0f, 0f, 1f - c.g));
+        SetSmallTexture(colorPath, TextureImporterType.Default, true);
+        SetSmallTexture(normalPath, TextureImporterType.NormalMap, false);
+        SetSmallTexture(maskPath, TextureImporterType.Default, false);
+
+        string path = KnifeFolder + "/CombatKnife.mat";
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material == null)
+        {
+            material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            AssetDatabase.CreateAsset(material, path);
+        }
+        material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(colorPath));
+        material.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(normalPath));
+        material.SetTexture("_MetallicGlossMap", AssetDatabase.LoadAssetAtPath<Texture2D>(maskPath));
+        material.SetFloat("_Metallic", 1f);
+        material.SetFloat("_Smoothness", 1f);
+        material.EnableKeyword("_NORMALMAP");
+        material.EnableKeyword("_METALLICSPECGLOSSMAP");
+        EditorUtility.SetDirty(material);
+        AssetDatabase.SaveAssets();
+        return "칼 재질: " + path;
+    }
+
+    // GPU로 줄여 그린 뒤 읽어 PNG로 쓴다(원본 텍스처가 읽기 금지여도 된다). sRGB면 색 공간을 유지한다.
+    static void Extract(Texture2D source, string path, bool sRGB, System.Func<Color, Color> remap)
+    {
+        var rt = RenderTexture.GetTemporary(KnifeTextureSize, KnifeTextureSize, 0, RenderTextureFormat.ARGB32,
+            sRGB ? RenderTextureReadWrite.sRGB : RenderTextureReadWrite.Linear);
+        Graphics.Blit(source, rt);
+        var previous = RenderTexture.active;
+        RenderTexture.active = rt;
+        var copy = new Texture2D(KnifeTextureSize, KnifeTextureSize, TextureFormat.RGBA32, false, !sRGB);
+        copy.ReadPixels(new Rect(0, 0, KnifeTextureSize, KnifeTextureSize), 0, 0);
+        copy.Apply();
+        RenderTexture.active = previous;
+        RenderTexture.ReleaseTemporary(rt);
+        if (remap != null)
+        {
+            var pixels = copy.GetPixels();
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = remap(pixels[i]);
+            copy.SetPixels(pixels);
+            copy.Apply();
+        }
+        File.WriteAllBytes(path, copy.EncodeToPNG());
+        Object.DestroyImmediate(copy);
+        AssetDatabase.ImportAsset(path);
+    }
+
+    static void SetSmallTexture(string path, TextureImporterType type, bool sRGB)
+    {
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        if (importer == null) throw new System.InvalidOperationException("텍스처가 없다: " + path);
+        importer.textureType = type;
+        importer.sRGBTexture = sRGB;
+        importer.maxTextureSize = KnifeTextureSize;
+        importer.textureCompression = TextureImporterCompression.Compressed;
+        importer.SaveAndReimport();
+    }
+
     static void SetTexture(string path, TextureImporterType type, bool sRGB)
     {
         var importer = (TextureImporter)AssetImporter.GetAtPath(path);

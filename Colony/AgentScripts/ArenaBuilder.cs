@@ -81,6 +81,7 @@ public static class ArenaBuilder
     const string KnifeTuningPath = "Assets/Game/Tuning/Knife.asset";
     const string KnifeModelPath = "Assets/Game/Art/Models/Weapons/CombatKnife/CombatKnife.glb";
     const string KnifeViewPath = "Assets/Game/Prefabs/Views/KnifeView.prefab";
+    const string KnifeMaterialPath = "Assets/Game/Art/Models/Weapons/CombatKnife/CombatKnife.mat";
 
     // 칼(4번 키)의 수치와 손에 든 모습(6단계). 수치 자산이 이미 있으면 값은 건드리지 않고 모습만 새로 잇는다.
     // 모델: 3dmodelscc0 "Combat Knife"(CC0). 원본은 길이 0.3m이고 긴 쪽이 모델의 위아래(Y)라, 앞을 보게 눕혀 든다.
@@ -119,8 +120,14 @@ public static class ArenaBuilder
         model.transform.localRotation = Quaternion.Euler(KnifeModelTurn) * model.transform.localRotation;
         model.transform.localScale = model.transform.localScale * KnifeViewScale;
         model.transform.localPosition = Vector3.zero;
+        // 재질은 AssetImport.MakeKnifeMaterial이 만든 1024 압축 텍스처의 URP Lit(.glb 안의 2048 무압축 재질 대신 — 앱 크기).
+        var knifeMaterial = AssetDatabase.LoadAssetAtPath<Material>(KnifeMaterialPath);
+        if (knifeMaterial == null) throw new System.InvalidOperationException("칼 재질이 없다: AssetImport.MakeKnifeMaterial을 먼저 돌린다");
         foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
+        {
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.sharedMaterial = knifeMaterial;
+        }
         root.SetActive(false);   // 보기 모델은 WeaponViews가 켠다
         var prefab = PrefabUtility.SaveAsPrefabAsset(root, KnifeViewPath);
         Object.DestroyImmediate(root);

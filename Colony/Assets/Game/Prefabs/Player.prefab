@@ -375,7 +375,7 @@ Transform:
   m_Children:
   - {fileID: 1409438448182230663}
   - {fileID: 6409182235856615258}
-  - {fileID: 183920719838005888}
+  - {fileID: 5475436071314049750}
   m_Father: {fileID: 2156297189216935679}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!20 &1997945666024221890
@@ -539,7 +539,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Colony.Game::Colony.Game.MuzzleFlash
   flashLight: {fileID: 0}
   gun: {fileID: 6409182235856615258}
---- !u!1001 &4370719801623021206
+--- !u!1001 &8491018625955530432
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -860,8 +860,8 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 141194019c55f4bf49618888f5082d5b, type: 3}
---- !u!4 &183920719838005888 stripped
+--- !u!4 &5475436071314049750 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4479533977233181718, guid: 141194019c55f4bf49618888f5082d5b, type: 3}
-  m_PrefabInstance: {fileID: 4370719801623021206}
+  m_PrefabInstance: {fileID: 8491018625955530432}
   m_PrefabAsset: {fileID: 0}

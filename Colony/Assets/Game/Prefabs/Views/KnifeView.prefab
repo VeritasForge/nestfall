@@ -48,6 +48,10 @@ PrefabInstance:
       propertyPath: m_CastShadows
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2851468999438042153, guid: f4f27a614aae946dbb367818d328b700, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 67b5437e842f04f0b83ec882d45fa33f, type: 2}
     - target: {fileID: 3303545040129080473, guid: f4f27a614aae946dbb367818d328b700, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.016
