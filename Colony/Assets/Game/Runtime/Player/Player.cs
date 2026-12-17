@@ -158,8 +158,11 @@ namespace Colony.Game
             SetCursorLocked(!open);
             if (open) return;
             _menuClosedFrame = Time.frameCount;
-            _fireGate.Allow(false, true, true);
+            HoldFireUntilReleased();
         }
+
+        // 지금 누르고 있는 사격 버튼은 뗄 때까지 사격으로 치지 않는다(화면을 넘긴 클릭이 그대로 총을 쏘지 않게).
+        public void HoldFireUntilReleased() => _fireGate.Allow(false, true, true);
 
         // 총을 쓰는지. 수송선에서는 끈다: 총 모형을 숨기고 사격·재장전·근접·무기 키를 듣지 않는다.
         public void SetArmed(bool armed)

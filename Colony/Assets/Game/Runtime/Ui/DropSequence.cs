@@ -192,7 +192,11 @@ namespace Colony.Game
             _audio.Stop();
             _canvas.SetActive(false);
             Time.timeScale = _savedTimeScale;
-            if (player != null) player.SetControlEnabled(_savedControl);
+            if (player != null)
+            {
+                player.SetControlEnabled(_savedControl);
+                player.HoldFireUntilReleased();             // 넘기는 클릭을 누른 채면 착지하자마자 쏘지 않게
+            }
             var done = _onDone;
             _onDone = null;
             done?.Invoke();

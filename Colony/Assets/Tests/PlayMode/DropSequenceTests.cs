@@ -12,6 +12,7 @@ namespace Colony.Game.Tests
     public class DropSequenceTests : InputTestFixture
     {
         Keyboard _keyboard;
+        Mouse _mouse;
         GameObject _root;
         Player _player;
         DropSequence _drop;
@@ -20,7 +21,7 @@ namespace Colony.Game.Tests
         {
             base.Setup();
             _keyboard = InputSystem.AddDevice<Keyboard>();
-            InputSystem.AddDevice<Mouse>();
+            _mouse = InputSystem.AddDevice<Mouse>();
             DropSequence.ResetOnPlay();
             _root = new GameObject("TestRoot");
             _player = TestRig.MakePlayer(_root.transform, Vector3.zero);
@@ -68,6 +69,30 @@ namespace Colony.Game.Tests
             Assert.IsFalse(_drop.Playing, "5초 안에 끝난다");
             Assert.AreEqual(1f, Time.timeScale);
             Assert.IsTrue(_player.ControlEnabled);
+        }
+
+        [UnityTest]
+        public IEnumerator Click_that_skipped_does_not_fire_until_released()
+        {
+            Cursor.lockState = CursorLockMode.Locked;               // 사격 입력은 마우스가 잡혀 있을 때만 받는다
+            yield return null;
+            if (Cursor.lockState != CursorLockMode.Locked) Assert.Ignore("이 환경에서는 마우스를 잠글 수 없어 사격 입력을 볼 수 없다");
+            int fired = 0;
+            _player.Weapon.Fired += () => fired++;
+            _drop.Play();
+            yield return new WaitForSecondsRealtime(0.3f);
+            Press(_mouse.leftButton);                               // 넘기는 클릭을 누른 채로
+            yield return WaitUntilDone(1f);
+            Assert.IsFalse(_drop.Playing);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(0, fired, "넘긴 클릭은 사격이 아니다");
+            Release(_mouse.leftButton);
+            yield return null;
+            Press(_mouse.leftButton);
+            yield return null;
+            yield return null;
+            Release(_mouse.leftButton);
+            Assert.AreEqual(1, fired, "뗐다가 다시 누르면 쏜다");
         }
 
         [UnityTest]
