@@ -31,6 +31,6 @@ sys.exit(0 if d.get("status") == "completed" and s.get("total", 0) > 0 and s.get
 '
 CODE=$?
 unity status --until-ready --project-path "$PROJECT" >/dev/null 2>&1
-# 검사·재생 중 글꼴에 쌓인 글자를 에디터 안에서 비워, 글꼴 파일을 git의 판과 같게 둔다(FontCleanup.cs).
-unity command script run --file "$(dirname "$0")/FontCleanup.cs" --entry FontCleanup.Clear --project-path "$PROJECT" --format json 2>/dev/null | grep -o 'fonts:[^"]*'
+# 검사·재생 중 글꼴에 쌓인 글자를 에디터 안에서 비워, 글꼴 파일을 git의 판과 같게 둔다(Assets/Game/Editor/FontCleanup.cs).
+unity command script eval --project-path "$PROJECT" --format json -- --code 'return Colony.EditorTools.FontCleanup.ClearAll();' 2>/dev/null | grep -o 'fonts:[^"]*'
 exit $CODE

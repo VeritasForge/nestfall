@@ -1,0 +1,11 @@
+{
+    "name": "Colony.Editor",
+    "rootNamespace": "Colony.EditorTools",
+    "references": [
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": true
+}

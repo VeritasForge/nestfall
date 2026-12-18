@@ -3,6 +3,8 @@
     "rootNamespace": "Colony.Core.Tests",
     "references": [
         "Colony.Core",
+        "Colony.Editor",
+        "Unity.TextMeshPro",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
