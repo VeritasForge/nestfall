@@ -62,6 +62,11 @@ namespace Colony.Bench
 
             float giveUp = Time.realtimeSinceStartup + GiveUpSeconds;
             while (encounter.Alive < Enemies && Time.realtimeSinceStartup < giveUp) yield return null;
+            // 적이 다 나오지 않았으면 결과 줄에 무효라고 적고, 원인을 찾을 수 있게 그때의 상태를 함께 남긴다.
+            string invalid = encounter.Alive < Enemies
+                ? $" | 측정 무효: 적 {encounter.Alive}/{Enemies}마리만 나옴(시간 배율 {Time.timeScale}, 웨이브 {encounter.Wave}, 깊이 {director.Depth}, " +
+                  $"보급 화면 {FindAnyObjectByType<SupplyScreen>()?.IsOpen}, 멈춤 메뉴 {FindAnyObjectByType<PauseMenu>()?.IsOpen}, 조작 {player.ControlEnabled})"
+                : "";
             yield return new WaitForSecondsRealtime(GatherSeconds);
             // 모든 적의 체력 막대가 보이도록 한 번씩 살짝 맞힌다(가장 무거운 화면). 죽으면 목록에서 빠지므로 뒤에서부터.
             for (int i = encounter.Enemies.Count - 1; i >= 0; i--) encounter.Enemies[i].GetComponent<Damageable>().ApplyDamage(1);
@@ -73,7 +78,7 @@ namespace Colony.Bench
 
             Debug.Log($"COLONY_BENCH 적 {Enemies}마리(떼 {wave.Swarmers}, 점액 {spitters}, 큰 것 {brutes}) 기준, " +
                       $"화면 {Screen.width}x{Screen.height}, 주사율 {Screen.currentResolution.refreshRateRatio.value:F0}Hz | "
-                      + $"vSync 켬: {synced} | vSync 끔: {unsynced}");
+                      + $"vSync 켬: {synced} | vSync 끔: {unsynced}{invalid}");
             Application.Quit();
         }
 
