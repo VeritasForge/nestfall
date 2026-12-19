@@ -8,7 +8,7 @@ using UnityEngine.TestTools;
 namespace Colony.Game.Tests
 {
     // 칼: 4번 키로 꺼내는, 늘 가지고 있는 근접 무기. 사격 버튼을 누르고 있으면 0.35초마다 눈앞 2.4m 안의 적을 모두 벤다.
-    // 탄약·재장전·조준이 없고, 총 칸 목록(1·2·3)과 탄약 규칙에는 들어가지 않는다. F 주먹은 칼을 들어도 그대로다.
+    // 탄약·재장전·조준이 없고, 총 칸 목록(1·2·3)과 탄약 규칙에는 들어가지 않는다. 칼을 들고 F(근접 공격)를 누르면 칼로 벤다.
     public class KnifeTests : InputTestFixture
     {
         Keyboard _keyboard;
@@ -146,15 +146,22 @@ namespace Colony.Game.Tests
             Object.Destroy(shotgun);
         }
 
+        // 칼을 들고 F를 누르면 총으로 때리는 대신 칼로 벤다(클릭과 같은 베기, 같은 간격).
         [UnityTest]
-        public IEnumerator Fist_still_works_with_the_knife_out()
+        public IEnumerator Melee_key_slashes_with_the_knife_out()
         {
-            int swings = 0;
-            _player.Weapon.MeleeSwung += () => swings++;
+            int bashes = 0;
+            _player.Weapon.MeleeSwung += () => bashes++;
             _player.Weapon.EquipKnife();
             yield return null;
             _player.Weapon.RequestMelee();
-            Assert.AreEqual(1, swings);
+            Assert.AreEqual(0, _slashed, "칼을 꺼내는 동안에는 베지 못한다");
+            yield return new WaitForSeconds(0.3f);
+            _player.Weapon.RequestMelee();
+            Assert.AreEqual(1, _slashed);
+            _player.Weapon.RequestMelee();                              // 베는 간격(0.35초) 안이라 무시된다
+            Assert.AreEqual(1, _slashed);
+            Assert.AreEqual(0, bashes, "총으로 때리는 동작은 나오지 않는다");
         }
 
         // 화면이 열려 있으면 4를 눌러도 칼을 꺼내지 않는다.

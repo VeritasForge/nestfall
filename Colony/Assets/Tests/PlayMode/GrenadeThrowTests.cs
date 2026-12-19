@@ -107,7 +107,7 @@ namespace Colony.Game.Tests
             Assert.AreEqual(0, _player.Weapon.AddGrenades(1));
         }
 
-        // 화면이 열려 있는 동안: G·F·오른쪽 버튼이 수류탄을 던지거나 주먹을 내지르거나 조준하지 않는다.
+        // 화면이 열려 있는 동안: G·F·오른쪽 버튼이 수류탄을 던지거나 근접 공격을 하거나 조준하지 않는다.
         [UnityTest]
         public IEnumerator Keys_do_nothing_while_a_menu_is_open()
         {

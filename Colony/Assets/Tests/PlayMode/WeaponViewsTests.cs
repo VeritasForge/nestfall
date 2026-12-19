@@ -125,6 +125,31 @@ namespace Colony.Game.Tests
             Object.Destroy(knife);
         }
 
+        // 총을 들고 근접 공격(F)을 하면 총 모델이 제자리에서 벗어나 휘둘렀다가(자리와 방향이 함께) 제자리로 돌아온다.
+        [UnityTest]
+        public IEnumerator Melee_swings_the_held_gun_and_returns()
+        {
+            _player.SetArmed(true);
+            yield return null;
+            var view = _views.Current.transform;
+            var restPosition = view.localPosition;
+            var restRotation = view.localRotation;
+            _player.Weapon.RequestMelee();
+            float farthest = 0f, mostTurned = 0f;
+            float until = Time.time + 0.6f;
+            while (Time.time < until)
+            {
+                farthest = Mathf.Max(farthest, Vector3.Distance(restPosition, view.localPosition));
+                mostTurned = Mathf.Max(mostTurned, Quaternion.Angle(restRotation, view.localRotation));
+                yield return null;
+            }
+            Assert.Greater(farthest, 0.1f, "총이 앞으로 나간다");
+            Assert.Greater(mostTurned, 30f, "총이 돈다");
+            Assert.IsFalse(_views.Swinging);
+            Assert.AreEqual(0f, Vector3.Distance(restPosition, view.localPosition), 0.001f, "끝나면 제자리");
+            Assert.AreEqual(0f, Quaternion.Angle(restRotation, view.localRotation), 0.5f);
+        }
+
         // 휘두르는 길(SwingPath)이 있는 모델(칼을 쥔 팔)은 휘두르는 동안 그 길을 따라 자리와 방향이 함께 움직이고, 끝나면 제자리로 돌아온다.
         [UnityTest]
         public IEnumerator Swing_follows_the_views_path_and_returns()

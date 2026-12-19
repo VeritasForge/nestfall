@@ -89,7 +89,7 @@ namespace Colony.Game
         public event Action<WeaponSlot> Equipped;
         public event Action ReloadStarted;
         public event Action DryFired;      // 탄창도 예비도 비었는데 쏘려 함(누를 때마다 한 번)
-        public event Action MeleeSwung;
+        public event Action MeleeSwung;                      // 총으로 때린 순간(맞았든 아니든)
 
         WeaponTuning Tuning => Current?.Tuning;
         float DamageMultiplier => _stats != null ? _stats.DamageMultiplier : 1f;
@@ -208,11 +208,18 @@ namespace Colony.Game
             else _reloadLeft = ReloadSeconds;
         }
 
-        // 카메라 앞 meleeRange 안에서 가장 가까운 대상(나 말고)을 때린다. 탄약과 무관하게 항상 쓸 수 있다.
-        // 근접 강화는 거리와 피해를 늘린다.
+        // 근접 공격(F). 총을 들었으면 총으로 때린다: 카메라 앞 meleeRange 안에서 가장 가까운 대상(나 말고)을 때린다.
+        // 탄약과 무관하게 항상 쓸 수 있고, 근접 강화는 거리와 피해를 늘린다.
+        // 칼을 들었으면 칼로 벤다(클릭과 같은 베기, 같은 간격). 꺼내는 동안에는 베지 못한다.
         public void RequestMelee()
         {
-            if (_player == null || !_meleeGap.TryStart()) return;
+            if (_player == null) return;
+            if (KnifeOut && KnifeSlot != null)
+            {
+                if (_switchLeft <= 0f && KnifeSlot.FireGap.TryStart()) Slash();
+                return;
+            }
+            if (!_meleeGap.TryStart()) return;
             MeleeSwung?.Invoke();
 
             Transform aim = _aimCamera.transform;
