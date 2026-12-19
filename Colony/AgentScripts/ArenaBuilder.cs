@@ -111,16 +111,17 @@ public static class ArenaBuilder
     static readonly Vector3 KnifeElbowAt = new Vector3(0.44f, -0.36f, 0.10f);   // 팔꿈치(카메라 기준)
     static readonly Vector3 KnifeHandAt = new Vector3(0.18f, -0.24f, 0.44f);    // 손(카메라 기준)
     const float KnifeArmRoll = -25f;                                            // 팔 축을 따라 돌리는 각도(칼날이 화면 가운데 위를 향하게)
-    // 휘두르기(SwingPath): 제자리 → 오른쪽 위로 살짝 치켜듦 → 칼날을 눕혀 왼쪽 아래로 벰(앞으로 내밀며 둥글게) → 제자리.
+    // 휘두르기(SwingPath): 제자리 → 안쪽(화면 왼쪽)으로 당김, 칼날이 왼쪽으로 눕는다 → 앞으로 내밀며 바깥쪽(오른쪽)으로 둥글게 벰 → 제자리.
+    // (2026-12-20 Jay: 안쪽에서 바깥쪽으로 휘두르는 쪽이 자연스럽다 — 처음에는 오른쪽 위에서 왼쪽 아래로 벴다.)
     // 팔꿈치가 카메라 바로 옆이라 팔꿈치에서 돌리기만 하면 손이 화면 밖으로 나간다 — 그래서 순간마다 손과 팔꿈치의 자리를 정하고 그 사이를 잇는다.
     const float KnifeSwingSeconds = 0.34f;                                      // 베는 간격(0.35초)보다 조금 짧게
     const int KnifeSwingSamples = 25;
-    const float KnifeRaiseUntil = 0.16f, KnifeSlashUntil = 0.5f;                // 전체 시간에서 치켜듦·벰이 끝나는 때(0~1)
-    static readonly Vector3 KnifeRaiseHand = new Vector3(0.26f, -0.08f, 0.46f), KnifeRaiseElbow = new Vector3(0.50f, -0.30f, 0.10f);
-    const float KnifeRaiseRoll = -35f;
-    static readonly Vector3 KnifeSlashVia = new Vector3(-0.15f, -0.13f, 0.62f);  // 베는 동안 손이 끌려가는 점(이 점 쪽으로 둥글게 휜다)
-    static readonly Vector3 KnifeSlashHand = new Vector3(-0.20f, -0.26f, 0.46f), KnifeSlashElbow = new Vector3(0.10f, -0.44f, 0.18f);
-    const float KnifeSlashRoll = 45f;
+    const float KnifeDrawUntil = 0.22f, KnifeSlashUntil = 0.55f;                // 전체 시간에서 당김·벰이 끝나는 때(0~1)
+    static readonly Vector3 KnifeDrawHand = new Vector3(-0.10f, -0.16f, 0.42f), KnifeDrawElbow = new Vector3(0.24f, -0.40f, 0.12f);
+    const float KnifeDrawRoll = 10f;
+    static readonly Vector3 KnifeSlashVia = new Vector3(0.12f, -0.08f, 0.73f);   // 베는 동안 손이 끌려가는 점(이 점 쪽으로 둥글게 휜다)
+    static readonly Vector3 KnifeSlashHand = new Vector3(0.42f, -0.16f, 0.44f), KnifeSlashElbow = new Vector3(0.52f, -0.42f, 0.06f);
+    const float KnifeSlashRoll = -40f;
     const float KnifeArmLength = 0.43f;                                         // 메시에서 손 가운데 ~ 팔꿈치
     // 손 안의 칼(팔 메시 기준, GripCenter에서 잰 u·v·w): 손잡이 축은 손가락을 가로지르는 방향(k), 날은 엄지 쪽으로 나가고 날 끝은 손가락 쪽(f)을 본다.
     // 칼 모델은 가드가 원점, 손잡이가 −Y로 13cm, 날이 +Y로 16.5cm, 날 쪽이 +X다(프리팹을 그대로 놓았을 때).
@@ -153,19 +154,19 @@ public static class ArenaBuilder
             float t = i / (KnifeSwingSamples - 1f);
             Vector3 hand, elbow;
             float roll;
-            if (t < KnifeRaiseUntil)
+            if (t < KnifeDrawUntil)
             {
-                float s = Mathf.SmoothStep(0f, 1f, t / KnifeRaiseUntil);
-                hand = Vector3.Lerp(KnifeHandAt, KnifeRaiseHand, s);
-                elbow = Vector3.Lerp(KnifeElbowAt, KnifeRaiseElbow, s);
-                roll = Mathf.Lerp(KnifeArmRoll, KnifeRaiseRoll, s);
+                float s = Mathf.SmoothStep(0f, 1f, t / KnifeDrawUntil);
+                hand = Vector3.Lerp(KnifeHandAt, KnifeDrawHand, s);
+                elbow = Vector3.Lerp(KnifeElbowAt, KnifeDrawElbow, s);
+                roll = Mathf.Lerp(KnifeArmRoll, KnifeDrawRoll, s);
             }
             else if (t < KnifeSlashUntil)
             {
-                float s = Mathf.SmoothStep(0f, 1f, (t - KnifeRaiseUntil) / (KnifeSlashUntil - KnifeRaiseUntil));
-                hand = Vector3.Lerp(Vector3.Lerp(KnifeRaiseHand, KnifeSlashVia, s), Vector3.Lerp(KnifeSlashVia, KnifeSlashHand, s), s);
-                elbow = Vector3.Lerp(KnifeRaiseElbow, KnifeSlashElbow, s);
-                roll = Mathf.Lerp(KnifeRaiseRoll, KnifeSlashRoll, s);
+                float s = Mathf.SmoothStep(0f, 1f, (t - KnifeDrawUntil) / (KnifeSlashUntil - KnifeDrawUntil));
+                hand = Vector3.Lerp(Vector3.Lerp(KnifeDrawHand, KnifeSlashVia, s), Vector3.Lerp(KnifeSlashVia, KnifeSlashHand, s), s);
+                elbow = Vector3.Lerp(KnifeDrawElbow, KnifeSlashElbow, s);
+                roll = Mathf.Lerp(KnifeDrawRoll, KnifeSlashRoll, s);
             }
             else
             {
