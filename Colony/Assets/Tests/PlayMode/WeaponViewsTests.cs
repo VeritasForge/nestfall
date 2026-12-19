@@ -124,5 +124,67 @@ namespace Colony.Game.Tests
             Assert.IsFalse(_views.Swinging);
             Object.Destroy(knife);
         }
+
+        // 휘두르는 길(SwingPath)이 있는 모델(칼을 쥔 팔)은 휘두르는 동안 그 길을 따라 자리와 방향이 함께 움직이고, 끝나면 제자리로 돌아온다.
+        [UnityTest]
+        public IEnumerator Swing_follows_the_views_path_and_returns()
+        {
+            var knife = ScriptableObject.CreateInstance<WeaponTuning>();
+            knife.kind = WeaponKind.Melee;
+            knife.shotsPerSecond = 1f / 0.35f;
+            knife.range = 2.4f;
+            knife.viewModel = MakeView("KnifeView", 0.2f);
+            var rest = new Vector3(0.4f, -0.3f, 0.2f);
+            knife.viewModel.transform.localPosition = rest;
+            var far = rest + new Vector3(-0.5f, 0.1f, 0.2f);
+            var turned = Quaternion.Euler(0f, -60f, 30f);
+            knife.viewModel.AddComponent<SwingPath>().Set(0.3f,
+                new[] { rest, far, rest }, new[] { Quaternion.identity, turned, Quaternion.identity });
+            TestRig.SetField(_player.Weapon, "knife", knife);
+            _player.SetArmed(true);
+            _player.Weapon.EquipKnife();
+            yield return new WaitForSeconds(0.3f);
+            var view = _views.Current.transform;
+            Assert.AreEqual(0f, Vector3.Distance(rest, view.localPosition), 0.001f);
+
+            _player.Weapon.SetFireHeld(true);                     // 한 번 벤다
+            yield return null;
+            _player.Weapon.SetFireHeld(false);
+            float farthest = 0f, mostTurned = 0f;
+            float until = Time.time + 0.5f;
+            while (Time.time < until)
+            {
+                farthest = Mathf.Max(farthest, Vector3.Distance(rest, view.localPosition));
+                mostTurned = Mathf.Max(mostTurned, Quaternion.Angle(Quaternion.identity, view.localRotation));
+                yield return null;
+            }
+            Assert.Greater(farthest, 0.3f, "길의 가운데(0.55m 떨어진 곳) 가까이까지 간다");
+            Assert.Greater(mostTurned, 40f);
+            Assert.IsFalse(_views.Swinging);
+            Assert.AreEqual(0f, Vector3.Distance(rest, view.localPosition), 0.001f, "끝나면 제자리");
+            Assert.AreEqual(0f, Quaternion.Angle(Quaternion.identity, view.localRotation), 0.5f);
+            Object.Destroy(knife);
+        }
+
+        [Test]
+        public void Swing_path_blends_between_its_samples()
+        {
+            var path = new GameObject("Path").AddComponent<SwingPath>();
+            path.transform.SetParent(_root.transform);
+            Assert.IsFalse(path.Ready, "채우기 전에는 쓸 수 없다");
+            path.Set(0.3f, new[] { Vector3.zero, new Vector3(2f, 0f, 0f), new Vector3(2f, 4f, 0f) },
+                new[] { Quaternion.identity, Quaternion.Euler(0f, 90f, 0f), Quaternion.Euler(0f, 90f, 0f) });
+            Assert.IsTrue(path.Ready);
+            Assert.AreEqual(0.3f, path.Seconds, 0.0001f);
+            path.Sample(0f, out Vector3 position, out Quaternion rotation);
+            Assert.AreEqual(Vector3.zero, position);
+            path.Sample(0.25f, out position, out rotation);                // 첫 칸의 한가운데
+            Assert.AreEqual(0f, Vector3.Distance(new Vector3(1f, 0f, 0f), position), 0.0001f);
+            Assert.AreEqual(45f, Quaternion.Angle(Quaternion.identity, rotation), 0.01f);
+            path.Sample(0.75f, out position, out rotation);
+            Assert.AreEqual(0f, Vector3.Distance(new Vector3(2f, 2f, 0f), position), 0.0001f);
+            path.Sample(5f, out position, out rotation);                   // 범위를 넘으면 끝
+            Assert.AreEqual(0f, Vector3.Distance(new Vector3(2f, 4f, 0f), position), 0.0001f);
+        }
     }
 }

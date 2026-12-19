@@ -84,7 +84,7 @@ public static class ArenaBuilder
     const string KnifeMaterialPath = "Assets/Game/Art/Models/Weapons/CombatKnife/CombatKnife.mat";
 
     // 칼(4번 키)의 수치와 손에 든 모습(6단계). 수치 자산이 이미 있으면 값은 건드리지 않고 모습만 새로 잇는다.
-    // 모델: 3dmodelscc0 "Combat Knife"(CC0). 원본은 길이 0.3m이고 긴 쪽이 모델의 위아래(Y)라, 앞을 보게 눕혀 든다.
+    // 모델: 3dmodelscc0 "Combat Knife"(CC0). 원본은 길이 0.3m. 손에 든 모습은 BuildKnifeView(칼을 쥔 오른팔)가 만든다.
     static WeaponTuning KnifeAsset()
     {
         var knife = AssetDatabase.LoadAssetAtPath<WeaponTuning>(KnifeTuningPath);
@@ -103,22 +103,101 @@ public static class ArenaBuilder
         return knife;
     }
 
-    static readonly Vector3 KnifeViewPosition = new Vector3(0.02f, -0.02f, 0.3f);   // 총 자리 기준(총 자리는 절반 크기)
-    static readonly Vector3 KnifeViewTilt = new Vector3(-25f, -20f, 10f);            // 칼끝을 위·안쪽으로
-    static readonly Vector3 KnifeModelTurn = new Vector3(90f, 0f, 0f);               // 긴 쪽(Y)을 앞(+Z)으로
-    const float KnifeViewScale = 1.6f;
+    // 칼을 쥔 모습(6단계, 2026-12-20): 오른팔(BuildMarineArm의 쥔 손 메시)이 화면 오른쪽 아래에서 뻗어 와 칼을 쥐고 있다.
+    // 프리팹의 뿌리는 팔꿈치 자리다 — 휘두를 때 WeaponViews가 뿌리를 돌리므로 손과 칼이 팔꿈치를 중심으로 함께 움직인다.
+    // 자리·방향은 카메라 기준으로 정하고, 총 자리(Gun: GunViewPosition, 절반 크기) 기준 값으로 바꿔 넣는다.
+    static readonly Vector3 GunViewPosition = new Vector3(0.11f, -0.1f, 0.19f);
+    const float GunViewScale = 0.5f;
+    static readonly Vector3 KnifeElbowAt = new Vector3(0.44f, -0.36f, 0.10f);   // 팔꿈치(카메라 기준)
+    static readonly Vector3 KnifeHandAt = new Vector3(0.18f, -0.24f, 0.44f);    // 손(카메라 기준)
+    const float KnifeArmRoll = -25f;                                            // 팔 축을 따라 돌리는 각도(칼날이 화면 가운데 위를 향하게)
+    // 휘두르기(SwingPath): 제자리 → 오른쪽 위로 살짝 치켜듦 → 칼날을 눕혀 왼쪽 아래로 벰(앞으로 내밀며 둥글게) → 제자리.
+    // 팔꿈치가 카메라 바로 옆이라 팔꿈치에서 돌리기만 하면 손이 화면 밖으로 나간다 — 그래서 순간마다 손과 팔꿈치의 자리를 정하고 그 사이를 잇는다.
+    const float KnifeSwingSeconds = 0.34f;                                      // 베는 간격(0.35초)보다 조금 짧게
+    const int KnifeSwingSamples = 25;
+    const float KnifeRaiseUntil = 0.16f, KnifeSlashUntil = 0.5f;                // 전체 시간에서 치켜듦·벰이 끝나는 때(0~1)
+    static readonly Vector3 KnifeRaiseHand = new Vector3(0.26f, -0.08f, 0.46f), KnifeRaiseElbow = new Vector3(0.50f, -0.30f, 0.10f);
+    const float KnifeRaiseRoll = -35f;
+    static readonly Vector3 KnifeSlashVia = new Vector3(-0.15f, -0.13f, 0.62f);  // 베는 동안 손이 끌려가는 점(이 점 쪽으로 둥글게 휜다)
+    static readonly Vector3 KnifeSlashHand = new Vector3(-0.20f, -0.26f, 0.46f), KnifeSlashElbow = new Vector3(0.10f, -0.44f, 0.18f);
+    const float KnifeSlashRoll = 45f;
+    const float KnifeArmLength = 0.43f;                                         // 메시에서 손 가운데 ~ 팔꿈치
+    // 손 안의 칼(팔 메시 기준, GripCenter에서 잰 u·v·w): 손잡이 축은 손가락을 가로지르는 방향(k), 날은 엄지 쪽으로 나가고 날 끝은 손가락 쪽(f)을 본다.
+    // 칼 모델은 가드가 원점, 손잡이가 −Y로 13cm, 날이 +Y로 16.5cm, 날 쪽이 +X다(프리팹을 그대로 놓았을 때).
+    static readonly Vector3 KnifeGripAt = new Vector3(-0.085f, -0.085f, -0.064f);   // 가드의 자리(u, v, w)
+    const float KnifeInHandScale = 1.25f;                                          // 큰 장갑 손에 맞춘 크기
+    const float KnifeCant = -35f;                 // 손잡이를 손바닥에 비스듬히(손잡이 가운데를 중심으로 손등 축 둘레로 돌린다 — 날이 손가락 쪽으로 기운다)
+    const float KnifeHandleMiddle = -0.065f;      // 칼 모델에서 손잡이 가운데(가드에서 −Y로)
+
+    // 손과 팔꿈치의 자리(카메라 기준), 팔 축 둘레로 돌린 각도 → 칼 모습 뿌리(팔꿈치)의 자리와 방향(총 자리 기준).
+    // 팔 길이는 제자리 자세의 길이로 맞춘다(팔꿈치를 손에서 그만큼 떨어진 곳에 둔다).
+    static void KnifePose(Vector3 hand, Vector3 elbowToward, float roll, out Vector3 position, out Quaternion rotation)
+    {
+        var forearm = (hand - elbowToward).normalized * (KnifeHandAt - KnifeElbowAt).magnitude;
+        position = (hand - forearm - GunViewPosition) / GunViewScale;
+        rotation = Quaternion.LookRotation(forearm, Vector3.up) * Quaternion.AngleAxis(roll, Vector3.forward);
+    }
 
     static GameObject BuildKnifeView()
     {
         EnsureFolder("Assets/Game/Prefabs/Views");
         var root = new GameObject("KnifeView");
-        root.transform.localPosition = KnifeViewPosition;
-        root.transform.localRotation = Quaternion.Euler(KnifeViewTilt);
-        var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(KnifeModelPath), root.transform);
-        model.name = "Model";
-        // 모델 뿌리에 원본의 크기(0.01)와 회전이 들어 있으므로 덮어쓰지 않고 곱한다.
-        model.transform.localRotation = Quaternion.Euler(KnifeModelTurn) * model.transform.localRotation;
-        model.transform.localScale = model.transform.localScale * KnifeViewScale;
+        KnifePose(KnifeHandAt, KnifeElbowAt, KnifeArmRoll, out Vector3 restPosition, out Quaternion restRotation);
+        root.transform.localPosition = restPosition;
+        root.transform.localRotation = restRotation;
+        root.transform.localScale = Vector3.one * ((KnifeHandAt - KnifeElbowAt).magnitude / KnifeArmLength / GunViewScale);
+        var positions = new Vector3[KnifeSwingSamples];
+        var rotations = new Quaternion[KnifeSwingSamples];
+        for (int i = 0; i < KnifeSwingSamples; i++)
+        {
+            float t = i / (KnifeSwingSamples - 1f);
+            Vector3 hand, elbow;
+            float roll;
+            if (t < KnifeRaiseUntil)
+            {
+                float s = Mathf.SmoothStep(0f, 1f, t / KnifeRaiseUntil);
+                hand = Vector3.Lerp(KnifeHandAt, KnifeRaiseHand, s);
+                elbow = Vector3.Lerp(KnifeElbowAt, KnifeRaiseElbow, s);
+                roll = Mathf.Lerp(KnifeArmRoll, KnifeRaiseRoll, s);
+            }
+            else if (t < KnifeSlashUntil)
+            {
+                float s = Mathf.SmoothStep(0f, 1f, (t - KnifeRaiseUntil) / (KnifeSlashUntil - KnifeRaiseUntil));
+                hand = Vector3.Lerp(Vector3.Lerp(KnifeRaiseHand, KnifeSlashVia, s), Vector3.Lerp(KnifeSlashVia, KnifeSlashHand, s), s);
+                elbow = Vector3.Lerp(KnifeRaiseElbow, KnifeSlashElbow, s);
+                roll = Mathf.Lerp(KnifeRaiseRoll, KnifeSlashRoll, s);
+            }
+            else
+            {
+                float s = Mathf.SmoothStep(0f, 1f, (t - KnifeSlashUntil) / (1f - KnifeSlashUntil));
+                hand = Vector3.Lerp(KnifeSlashHand, KnifeHandAt, s);
+                elbow = Vector3.Lerp(KnifeSlashElbow, KnifeElbowAt, s);
+                roll = Mathf.Lerp(KnifeSlashRoll, KnifeArmRoll, s);
+            }
+            KnifePose(hand, elbow, roll, out positions[i], out rotations[i]);
+        }
+        root.AddComponent<SwingPath>().Set(KnifeSwingSeconds, positions, rotations);
+
+        var arm = new GameObject("Arm");
+        arm.transform.SetParent(root.transform, false);
+        arm.transform.localPosition = new Vector3(0f, 0f, KnifeArmLength);       // 메시의 원점은 손 가운데, 팔꿈치는 −Z 쪽
+        arm.AddComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(MarineArmFolder + "/MarineArmRight.asset");
+        var armRenderer = arm.AddComponent<MeshRenderer>();
+        armRenderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(MarineArmFolder + "/MarineArm.mat");
+        armRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+        GripAxes(out Vector3 f, out Vector3 n, out Vector3 k);
+        var knife = new GameObject("Knife");
+        knife.transform.SetParent(arm.transform, false);
+        var straight = Quaternion.LookRotation(-n, -k);                          // 칼의 +Y(날)가 −k, +X(날 쪽)가 f
+        var cant = Quaternion.AngleAxis(KnifeCant, Vector3.forward);
+        var pivot = new Vector3(0f, KnifeHandleMiddle, 0f);
+        knife.transform.localRotation = straight * cant;
+        knife.transform.localPosition = GripCenter + f * KnifeGripAt.x + k * KnifeGripAt.y + n * KnifeGripAt.z
+            + straight * ((pivot - cant * pivot) * KnifeInHandScale);
+        knife.transform.localScale = Vector3.one * KnifeInHandScale;
+        var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(KnifeModelPath), knife.transform);
+        model.name = "Model";                                                    // 모델 뿌리의 크기(0.01)와 회전은 그대로 둔다
         model.transform.localPosition = Vector3.zero;
         // 재질은 AssetImport.MakeKnifeMaterial이 만든 1024 압축 텍스처의 URP Lit(.glb 안의 2048 무압축 재질 대신 — 앱 크기).
         var knifeMaterial = AssetDatabase.LoadAssetAtPath<Material>(KnifeMaterialPath);
@@ -139,11 +218,11 @@ public static class ArenaBuilder
     static readonly Vector3 FistElbowFrom = new Vector3(0.38f, -0.45f, 0.1f); // 팔이 들어오는 쪽(카메라 기준) — 주먹에서 이쪽으로 팔이 뻗는다
     const float FistRoll = 0f;                                                // 팔 축을 따라 돌리는 각도(주먹 등이 위로 오게)
 
-    // 주먹 팔 모델(6단계, 2026-12-18 교체): Grab3D "Space Marine"(CC0, 만든 이가 AI 도구 Meshy로 만들었다고 밝힘)의 왼팔.
+    // 팔 모델(6단계, 2026-12-18 교체): Grab3D "Space Marine"(CC0, 만든 이가 AI 도구 Meshy로 만들었다고 밝힘)의 두 팔.
     // 원본(리그 판 FBX 22MB, https://grab3d.com/dl/space-marine-rigged/space-marine-rigged.fbx)은 git에 넣지 않고
-    // Assets/_Import/Marine/에 받아 둔 뒤 이 함수로 왼팔(위팔·아래팔·손 뼈가 주로 움직이는 삼각형)만 떼어 굳은 메시로 저장한다.
-    // 원본에 손가락 뼈는 없지만 왼손이 이미 주먹 모양(장갑 마디 보호대 포함)이다.
-    // 메시의 원점은 주먹 가운데, +Z는 팔꿈치 → 주먹 방향이다. 재질: 색·노멀 그림 + 금속·매끈함 그림(원본의 금속·거칠기를 합침).
+    // Assets/_Import/Marine/에 받아 둔 뒤 이 함수로 팔(위팔·아래팔·손 뼈가 주로 움직이는 삼각형)만 떼어 굳은 메시로 저장한다.
+    // 왼팔(MarineArm)은 원본 그대로 주먹(F)에, 오른팔(MarineArmRight)은 손가락을 접어 칼을 쥔 손(4번 키)에 쓴다. 원본에 손가락 뼈는 없다.
+    // 메시의 원점은 손 가운데, +Z는 팔꿈치 → 손 방향이다. 재질: 색·노멀 그림 + 금속·매끈함 그림(원본의 금속·거칠기를 합침).
     const string MarineSourcePath = "Assets/_Import/Marine/space-marine-rigged.fbx";
     const string MarineSourceTextures = "Assets/_Import/Marine/Textures/space-marine-rigged_";
     const string MarineArmFolder = "Assets/Game/Art/Models/MarineArm";
@@ -157,6 +236,23 @@ public static class ArenaBuilder
         var temp = (GameObject)Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(MarineSourcePath));
         try
         {
+            // 왼팔은 주먹(F), 오른팔은 칼을 쥔 손(4번 키)에 쓴다.
+            string left = BuildArmMesh(temp, "Left", "MarineArm");
+            string right = BuildArmMesh(temp, "Right", "MarineArmRight", grip: true);
+            MarineArmMaterial();
+            AssetDatabase.SaveAssets();
+            return left + "\n" + right;
+        }
+        finally
+        {
+            Object.DestroyImmediate(temp);
+        }
+    }
+
+    // 원본의 한쪽 팔(side = "Left" / "Right")을 굳은 메시로 저장한다. 원점은 손 가운데, +Z는 팔꿈치 → 손, +Y는 몸의 앞쪽(엄지 쪽).
+    static string BuildArmMesh(GameObject temp, string side, string meshName, bool grip = false)
+    {
+        {
             var skin = temp.GetComponentInChildren<SkinnedMeshRenderer>();
             var source = skin.sharedMesh;
             var keepBones = new HashSet<int>();
@@ -164,9 +260,9 @@ public static class ArenaBuilder
             for (int i = 0; i < skin.bones.Length; i++)
             {
                 string name = skin.bones[i].name;
-                if (name == "LeftArm" || name == "LeftForeArm" || name == "LeftHand") keepBones.Add(i);
-                if (name == "LeftForeArm") elbow = skin.bones[i];
-                if (name == "LeftHand") hand = skin.bones[i];
+                if (name == side + "Arm" || name == side + "ForeArm" || name == side + "Hand") keepBones.Add(i);
+                if (name == side + "ForeArm") elbow = skin.bones[i];
+                if (name == side + "Hand") hand = skin.bones[i];
             }
             int handBone = System.Array.IndexOf(skin.bones, hand);
             var baked = new Mesh();
@@ -193,6 +289,7 @@ public static class ArenaBuilder
             var normals = new List<Vector3>();
             var tangents = new List<Vector4>();
             var newUvs = new List<Vector2>();
+            var isHand = new List<bool>();
             var tris = new List<int>();
             var sourceTris = source.triangles;
             int Map(int v)
@@ -200,6 +297,7 @@ public static class ArenaBuilder
                 if (map.TryGetValue(v, out int at)) return at;
                 at = verts.Count;
                 map[v] = at;
+                isHand.Add(Dominant(v) == handBone);
                 verts.Add(frame * (toWorld.MultiplyPoint3x4(bakedVerts[v]) - fist));
                 normals.Add(frame * toWorld.MultiplyVector(bakedNormals[v]).normalized);
                 var t = bakedTangents.Length > v ? bakedTangents[v] : new Vector4(1f, 0f, 0f, 1f);
@@ -214,8 +312,15 @@ public static class ArenaBuilder
                 if (!keepBones.Contains(Dominant(a)) || !keepBones.Contains(Dominant(b)) || !keepBones.Contains(Dominant(c))) continue;
                 tris.Add(Map(a)); tris.Add(Map(b)); tris.Add(Map(c));
             }
-            var mesh = new Mesh { name = "MarineArm" };
-            if (verts.Count > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            string gripLog = grip ? " | " + CurlFingers(verts, normals, tangents, isHand, tris) : "";
+            // 이미 있는 메시 자산이면 그 안을 비우고 다시 채운다(프리팹이 가리키는 메시의 번호가 바뀌지 않게).
+            string meshPath = MarineArmFolder + "/" + meshName + ".asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+            bool created = mesh == null;
+            if (created) mesh = new Mesh();
+            mesh.Clear();
+            mesh.name = meshName;
+            mesh.indexFormat = verts.Count > 65535 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
             mesh.SetVertices(verts);
             mesh.SetNormals(normals);
             mesh.SetTangents(tangents);
@@ -223,17 +328,213 @@ public static class ArenaBuilder
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateBounds();
             Object.DestroyImmediate(baked);
-            string meshPath = MarineArmFolder + "/MarineArm.asset";
-            AssetDatabase.DeleteAsset(meshPath);
-            AssetDatabase.CreateAsset(mesh, meshPath);
-            MarineArmMaterial();
-            AssetDatabase.SaveAssets();
-            return $"팔 메시: 꼭짓점 {verts.Count}, 삼각형 {tris.Count / 3}, 크기 {mesh.bounds.size}, 주먹-팔꿈치 {Vector3.Distance(fist, elbow.position):0.00}m";
+            if (created) AssetDatabase.CreateAsset(mesh, meshPath);
+            else EditorUtility.SetDirty(mesh);
+            return $"{meshName}: 꼭짓점 {verts.Count}, 삼각형 {tris.Count / 3}, 크기 {mesh.bounds.size}, 손-팔꿈치 {Vector3.Distance(fist, elbow.position):0.00}m{gripLog}";
         }
-        finally
+    }
+
+    // 쥔 손 만들기: 원본에 손가락 뼈가 없고 손가락이 거의 펴져 있어, 네 손가락을 한 덩어리로 보고 관절 세 곳에서 손바닥 쪽으로 접고,
+    // 엄지는 끝마디 쪽을 검지 앞으로 접어 얹는다.
+    // 아래 방향·자리 값은 오른팔 메시(원점 = 손 가운데, +Z = 팔꿈치 → 손)의 손 점들을 내보내 잰 것이다(2026-12-19):
+    // 손가락 방향 f, 손등 방향 n(손가락 끝 쪽 점들이 가장 얇게 퍼진 방향), 가로 방향 k = n × f(검지 → 새끼 쪽), 손가락 끝 쪽 점들의 가운데 GripCenter.
+    // GripCenter에서 잰 자리(u = f 쪽, v = k 쪽, w = n 쪽)로: 손등 마디 u −0.095, 가운데 마디 −0.04, 끝 마디 −0.005, 가운뎃손가락 끝 +0.04.
+    // 엄지는 검지 옆 아래에 손가락과 나란히 있다(끝이 u −0.006). u −0.062보다 앞은 검지와 떨어져 있고(메시가 이어진 모양으로 고른다),
+    // 그 뒤는 검지 옆면에 붙어 있어 메시를 따라 가까운 쪽으로 가른다. 손가락이 접혀 내려가면 그 붙은 자리가 벌어지므로
+    // 엄지와 손가락에 걸친 삼각형은 지운다(뾰족하게 늘어나지 않게).
+    static readonly Vector3 GripCenter = new Vector3(-0.0248f, -0.0079f, 0.0688f);
+    static readonly Vector3 GripFingerDir = new Vector3(-0.604f, -0.369f, 0.707f);
+    static readonly Vector3 GripBackDir = new Vector3(0.474f, 0.547f, 0.690f);
+    static readonly float[] GripJointAt = { -0.095f, -0.04f, -0.005f };
+    static readonly float[] GripJointDegrees = { 60f, 40f, 75f };   // 손잡이(반지름 1.5cm쯤)를 감는 각도
+    static readonly float[] GripJointBlend = { 0.014f, 0.012f, 0.009f };   // 관절마다 앞뒤로 이만큼에 걸쳐 부드럽게 접는다
+    const float GripInnerLimit = 0.018f;                                   // 접히는 안쪽으로 이보다 깊은 살은 눌러 준다(뒤집히지 않게)
+    // 손등의 보호판과 마디 장식은 손가락 살보다 바깥에 떠 있다. 손등 마디에서 살과 똑같이 접으면 보호판이 마디 위로 늘어나 찢어지므로,
+    // 바깥으로 뜬 만큼(GripLagFrom ~ GripLagFull) 접히기 시작하는 자리를 뒤로 미룬다(0 ~ GripLag). 미룸은 u GripLagEnd에서 0이 된다.
+    const float GripLagFrom = 0.010f, GripLagFull = 0.024f, GripLag = 0.032f;
+    const float GripLagStart = -0.09f, GripLagEnd = -0.055f;
+    // 손바닥 살(손가락이 갈라지는 곳보다 뒤에 있는, 접히는 안쪽으로 깊은 점)은 주먹을 쥐어도 접히지 않는다.
+    // 접히는 손가락과의 경계는 접힌 손가락 밑에 숨으므로 거기에 걸친 삼각형은 지운다.
+    const float GripPadDepth = 0.020f, GripPadEnd = -0.072f;
+    const float GripThumbFreeFrom = -0.062f;                               // 엄지가 검지와 떨어져 있는 구간의 시작(u)
+    static readonly Vector3 GripThumbJoint = new Vector3(-0.042f, -0.058f, -0.035f);   // 엄지를 접는 관절(u, v, w)
+    static readonly float[] GripThumbJointAt = { 0f };
+    static readonly float[] GripThumbDegrees = { 105f };                    // 검지 쪽으로 접는다
+    static readonly float[] GripThumbBlend = { 0.010f };
+    const float GripThumbInnerLimit = 0.011f;
+
+    // 손의 세 방향(메시 기준): f = 손가락, n = 손등, k = 검지 → 새끼.
+    static void GripAxes(out Vector3 f, out Vector3 n, out Vector3 k)
+    {
+        n = GripBackDir.normalized;
+        f = (GripFingerDir - n * Vector3.Dot(GripFingerDir, n)).normalized;
+        k = Vector3.Cross(n, f);
+    }
+
+    static string CurlFingers(List<Vector3> verts, List<Vector3> normals, List<Vector4> tangents, List<bool> isHand, List<int> tris)
+    {
+        GripAxes(out Vector3 f, out Vector3 n, out Vector3 k);
+        float U(int i) => Vector3.Dot(verts[i] - GripCenter, f);
+        float V(int i) => Vector3.Dot(verts[i] - GripCenter, k);
+
+        // 엄지의 떨어진 구간: 엄지 끝(검지 바깥쪽에서 가장 앞의 점)에서 메시를 따라 이어진 점들. 같은 자리의 겹친 점(그림 이음매)은 하나로 본다.
+        var weld = new Dictionary<Vector3Int, int>();
+        var group = new int[verts.Count];
+        for (int i = 0; i < verts.Count; i++)
         {
-            Object.DestroyImmediate(temp);
+            var key = Vector3Int.RoundToInt(verts[i] * 20000f);
+            if (!weld.TryGetValue(key, out int g)) { g = weld.Count; weld[key] = g; }
+            group[i] = g;
         }
+        var free = new bool[weld.Count];
+        for (int i = 0; i < verts.Count; i++)
+            if (isHand[i] && U(i) > GripThumbFreeFrom) free[group[i]] = true;
+        var next = new List<int>[weld.Count];
+        for (int t = 0; t < tris.Count; t += 3)
+            for (int e = 0; e < 3; e++)
+            {
+                int a = group[tris[t + e]], b = group[tris[t + (e + 1) % 3]];
+                if (!free[a] || !free[b]) continue;
+                (next[a] ??= new List<int>()).Add(b);
+                (next[b] ??= new List<int>()).Add(a);
+            }
+        int seed = -1;
+        float best = float.MinValue;
+        for (int i = 0; i < verts.Count; i++)
+            if (isHand[i] && V(i) < -0.05f && U(i) > best) { best = U(i); seed = i; }
+        var thumbFree = new bool[weld.Count];
+        var queue = new Queue<int>();
+        queue.Enqueue(group[seed]);
+        thumbFree[group[seed]] = true;
+        while (queue.Count > 0)
+        {
+            int g = queue.Dequeue();
+            if (next[g] == null) continue;
+            foreach (int other in next[g])
+                if (!thumbFree[other]) { thumbFree[other] = true; queue.Enqueue(other); }
+        }
+        // 엄지가 검지 옆면에 붙어 있는 구간(접히기 시작하는 곳 ~ GripThumbFreeFrom): 메시를 따라 엄지의 떨어진 구간과 손가락 중
+        // 어느 쪽에 더 가까운지로 가른다(두 쪽에서 한 칸씩 번져 가며 먼저 닿은 쪽).
+        float bendFrom = GripJointAt[0] - GripJointBlend[0];
+        var zone = new bool[weld.Count];
+        var label = new int[weld.Count];               // 0 = 아직, 1 = 엄지, 2 = 손가락
+        var front = new Queue<int>();
+        for (int i = 0; i < verts.Count; i++)
+        {
+            if (!isHand[i] || U(i) <= bendFrom) continue;
+            int g = group[i];
+            zone[g] = true;
+            if (label[g] != 0 || U(i) <= GripThumbFreeFrom) continue;
+            label[g] = thumbFree[g] ? 1 : 2;
+            front.Enqueue(g);
+        }
+        var near = new List<int>[weld.Count];
+        for (int t = 0; t < tris.Count; t += 3)
+            for (int e = 0; e < 3; e++)
+            {
+                int a = group[tris[t + e]], b = group[tris[t + (e + 1) % 3]];
+                if (!zone[a] || !zone[b]) continue;
+                (near[a] ??= new List<int>()).Add(b);
+                (near[b] ??= new List<int>()).Add(a);
+            }
+        while (front.Count > 0)
+        {
+            int g = front.Dequeue();
+            if (near[g] == null) continue;
+            foreach (int other in near[g])
+                if (label[other] == 0) { label[other] = label[g]; front.Enqueue(other); }
+        }
+        var isThumb = new bool[verts.Count];
+        for (int i = 0; i < verts.Count; i++)
+            isThumb[i] = isHand[i] && label[group[i]] == 1;
+
+        // 손가락과 함께 접히는 점: 손의 점 가운데 엄지도 손바닥 살도 아닌 것.
+        var curls = new bool[verts.Count];
+        for (int i = 0; i < verts.Count; i++)
+            curls[i] = isHand[i] && !isThumb[i] && !(U(i) < GripPadEnd && Vector3.Dot(verts[i] - GripCenter, -n) > GripPadDepth);
+
+        // 접기 전에: 접히는 점(접히기 시작하는 곳보다 앞)과 접히지 않는 손의 점(엄지, 손바닥 살)에 걸친 삼각형을 지운다.
+        int cut = 0;
+        for (int t = tris.Count - 3; t >= 0; t -= 3)
+        {
+            bool moving = false, still = false;
+            for (int e = 0; e < 3; e++)
+            {
+                int i = tris[t + e];
+                if (!isHand[i]) continue;
+                if (!curls[i]) still = true;
+                else if (U(i) > bendFrom) moving = true;
+            }
+            if (!moving || !still) continue;
+            tris.RemoveRange(t, 3);
+            cut++;
+        }
+
+        var thumbJoint = GripCenter + f * GripThumbJoint.x + k * GripThumbJoint.y + n * GripThumbJoint.z;
+        int fingers = Bend(verts, normals, tangents, i => curls[i], GripCenter, f, -n,
+            GripJointAt, GripJointDegrees, GripJointBlend, GripInnerLimit, lag: true);
+        int thumb = Bend(verts, normals, tangents, i => isHand[i] && thumbFree[group[i]], thumbJoint, f, k,
+            GripThumbJointAt, GripThumbDegrees, GripThumbBlend, GripThumbInnerLimit);
+        return $"쥔 손: 접은 점 손가락 {fingers}, 엄지 {thumb}, 가른 삼각형 {cut}";
+    }
+
+    // 고른 점들을 along 방향으로 가며 관절마다 toward 쪽으로 접는다(가운데 선을 따라 접힌 각도와 자리를 미리 재 두고 옮긴다).
+    // origin에서 along 쪽으로 잰 자리가 관절 자리, toward 쪽으로 잰 깊이가 접히는 안쪽이다. 나머지 한 방향은 그대로 둔다.
+    static int Bend(List<Vector3> verts, List<Vector3> normals, List<Vector4> tangents, System.Func<int, bool> pick,
+        Vector3 origin, Vector3 along, Vector3 toward, float[] jointAt, float[] jointDegrees, float[] jointBlend, float innerLimit,
+        bool lag = false)
+    {
+        const float Step = 0.0005f;
+        float start = jointAt[0] - jointBlend[0];
+        int steps = Mathf.CeilToInt(0.25f / Step);
+        var angleAt = new float[steps + 1];
+        var forward = new float[steps + 1];            // along 쪽 자리
+        var inward = new float[steps + 1];             // toward 쪽 자리
+        forward[0] = start;
+        for (int i = 0; i <= steps; i++)
+        {
+            float u = start + i * Step;
+            float degrees = 0f;
+            for (int j = 0; j < jointAt.Length; j++)
+                degrees += jointDegrees[j] * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(jointAt[j] - jointBlend[j], jointAt[j] + jointBlend[j], u));
+            angleAt[i] = degrees * Mathf.Deg2Rad;
+            if (i == 0) continue;
+            float mid = (angleAt[i] + angleAt[i - 1]) * 0.5f;
+            forward[i] = forward[i - 1] + Mathf.Cos(mid) * Step;
+            inward[i] = inward[i - 1] + Mathf.Sin(mid) * Step;
+        }
+        // 미리 고른다(옮기는 동안 고르는 기준이 바뀌지 않게).
+        var picked = new List<int>();
+        for (int i = 0; i < verts.Count; i++)
+            if (pick(i) && Vector3.Dot(verts[i] - origin, along) > start) picked.Add(i);
+        foreach (int i in picked)
+        {
+            var d = verts[i] - origin;
+            float u = Vector3.Dot(d, along), depth = Vector3.Dot(d, toward);
+            var rest = d - along * u - toward * depth;
+            float bendAt = u;
+            if (lag && depth < 0f)
+                bendAt -= GripLag * Mathf.InverseLerp(GripLagFrom, GripLagFull, -depth)
+                    * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(GripLagStart, GripLagEnd, u)));
+            if (bendAt <= start) continue;
+            int at = Mathf.Min(steps, Mathf.RoundToInt((bendAt - start) / Step));
+            float angle = angleAt[at], sin = Mathf.Sin(angle), cos = Mathf.Cos(angle);
+            // 안쪽 깊은 살: 접힌 만큼 눌러서 접히는 중심을 넘지 않게 한다.
+            if (depth > innerLimit)
+                depth = innerLimit + (depth - innerLimit) * Mathf.Lerp(1f, 0.08f, Mathf.Clamp01(angle / 0.6f));
+            // 미룬 점은 가운데 선에서 미룬 만큼 뒤에 놓이므로, 그만큼 접힌 방향으로 다시 내보낸다(u가 이어지게).
+            float slip = u - bendAt;
+            verts[i] = origin + along * (forward[at] - depth * sin + slip * cos) + toward * (inward[at] + depth * cos + slip * sin) + rest;
+            Vector3 Turn(Vector3 dir)
+            {
+                float a = Vector3.Dot(dir, along), b = Vector3.Dot(dir, toward);
+                return dir + along * (a * cos - b * sin - a) + toward * (a * sin + b * cos - b);
+            }
+            normals[i] = Turn(normals[i]);
+            var t = Turn(new Vector3(tangents[i].x, tangents[i].y, tangents[i].z));
+            tangents[i] = new Vector4(t.x, t.y, t.z, tangents[i].w);
+        }
+        return picked.Count;
     }
 
     // 색·노멀 그림은 복사하고, 금속(R)·매끈함(A = 1 - 거칠기) 그림을 하나로 합쳐 URP Lit 재질을 만든다.
@@ -436,8 +737,8 @@ public static class ArenaBuilder
 
         var gun = new GameObject("Gun").transform;
         gun.SetParent(view, false);
-        gun.localPosition = new Vector3(0.11f, -0.1f, 0.19f);
-        gun.localScale = Vector3.one * 0.5f;
+        gun.localPosition = GunViewPosition;
+        gun.localScale = Vector3.one * GunViewScale;
         gun.gameObject.AddComponent<WeaponViews>();
 
         var muzzle = new GameObject("Muzzle");

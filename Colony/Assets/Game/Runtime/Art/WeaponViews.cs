@@ -25,12 +25,19 @@ namespace Colony.Game
         const float SwingYaw = -75f;       // 휘두를 때 왼쪽으로 도는 각도
         const float SwingRoll = 35f;
         float _swingLeft;
+        float _swingSeconds = SwingSeconds;
+        bool _onPath;                      // 휘두르는 길을 따라가는 중(자리도 길에서 받는다)
+        Vector3 _pathPosition;
         readonly Dictionary<GameObject, Quaternion> _restRotations = new Dictionary<GameObject, Quaternion>();
+        readonly Dictionary<GameObject, SwingPath> _paths = new Dictionary<GameObject, SwingPath>();
 
         public bool Swinging => _swingLeft > 0f;
 
+        // 휘두르기: 모델에 휘두르는 길(SwingPath)이 있으면 그 길을 따라 자리와 방향을 함께 옮긴다(칼을 쥔 팔).
+        // 없으면 제자리에서 옆으로 돌렸다 돌아온다.
         void ApplySwing()
         {
+            _onPath = false;
             if (Current == null || !_restRotations.TryGetValue(Current, out Quaternion rest))
             {
                 _swingLeft = 0f;                     // 보일 모델이 없으면 휘두르기를 쌓아 두지 않는다
@@ -42,7 +49,16 @@ namespace Colony.Game
                 return;
             }
             _swingLeft = Mathf.Max(0f, _swingLeft - Time.deltaTime);
-            float arc = Mathf.Sin((1f - _swingLeft / SwingSeconds) * Mathf.PI);   // 0 → 1 → 0
+            float progress = 1f - _swingLeft / _swingSeconds;
+            if (_paths.TryGetValue(Current, out SwingPath path) && path != null && path.Ready)
+            {
+                path.Sample(progress, out _pathPosition, out Quaternion turned);
+                Current.transform.localRotation = turned;
+                _onPath = _swingLeft > 0f;
+                if (!_onPath) Current.transform.localRotation = rest;
+                return;
+            }
+            float arc = Mathf.Sin(progress * Mathf.PI);   // 0 → 1 → 0
             Current.transform.localRotation = rest * Quaternion.Euler(0f, SwingYaw * arc, SwingRoll * arc);
         }
 
@@ -76,8 +92,13 @@ namespace Colony.Game
             if (_weapon != null) _weapon.Slashed -= Swing;
         }
 
-        // 칼로 벨 때: 지금 보이는 모델을 0.2초 동안 옆으로 휘둘렀다 돌아온다.
-        void Swing() => _swingLeft = SwingSeconds;
+        // 칼로 벨 때: 지금 보이는 모델을 휘두른다(길이 있으면 그 길의 시간만큼, 없으면 0.2초).
+        void Swing()
+        {
+            _swingSeconds = Current != null && _paths.TryGetValue(Current, out SwingPath path) && path != null && path.Ready
+                ? path.Seconds : SwingSeconds;
+            _swingLeft = _swingSeconds;
+        }
 
         void LateUpdate()
         {
@@ -91,7 +112,7 @@ namespace Colony.Game
             _muzzleSide.TryGetValue(Current, out float muzzleSide);
             Vector3 scale = transform.localScale;
             var centered = rest + new Vector3(-(transform.localPosition.x / scale.x + muzzleSide), AimRaise / scale.y, -AimPull / scale.z);
-            Current.transform.localPosition = Vector3.Lerp(rest, centered, _aimBlend);
+            Current.transform.localPosition = _onPath ? _pathPosition : Vector3.Lerp(rest, centered, _aimBlend);
         }
 
         void Sync()
@@ -108,11 +129,13 @@ namespace Colony.Game
             _shown = tuning;
             if (Current != null)
             {
-                // 휘두르던 모델은 제자세로 돌려 놓고 넣는다(다음에 꺼낼 때, 그리고 새로 든 총이 비틀리지 않게).
+                // 휘두르던 모델은 제자세·제자리로 돌려 놓고 넣는다(다음에 꺼낼 때, 그리고 새로 든 총이 비틀리지 않게).
                 if (_restRotations.TryGetValue(Current, out Quaternion rest)) Current.transform.localRotation = rest;
+                if (_restPositions.TryGetValue(Current, out Vector3 home)) Current.transform.localPosition = home;
                 Current.SetActive(false);
             }
             _swingLeft = 0f;
+            _onPath = false;
             Current = null;
             Muzzle = transform;
             if (tuning != null && tuning.viewModel != null)
@@ -124,6 +147,7 @@ namespace Colony.Game
                     _views[tuning] = view;
                     _restPositions[view] = view.transform.localPosition;
                     _restRotations[view] = view.transform.localRotation;
+                    _paths[view] = view.GetComponent<SwingPath>();
                 }
                 view.SetActive(true);
                 Current = view;
