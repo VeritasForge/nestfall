@@ -2,20 +2,15 @@ using UnityEngine;
 
 namespace Colony.Game
 {
-    // 눈에 보이는 주먹(F 근접 공격): 평소에는 보이지 않다가, 때릴 때 팔 모델이 나타나 0.25초 동안 앞으로 내질렀다 돌아오고 사라진다.
-    // 모델(model)은 "다 뻗은 자리"에 놓여 있고, 내지르기 전·후에는 retract만큼 물러난 자리에 있다.
-    // 내지르는 동안에는 손에 든 총·칼 모델을 잠깐 숨긴다(팔과 겹쳐 보이지 않게). 피해 계산은 PlayerWeapon이 한다.
+    // 눈에 보이는 주먹(F 근접 공격): 평소에는 보이지 않다가, 때릴 때 주먹 쥔 왼팔이 나타나 자기의 길(SwingPath)을 따라 내질렀다 돌아오고 사라진다.
+    // 길(자리·방향·걸리는 시간)은 팔 모델(model)에 붙어 있다 — ArenaBuilder가 화면 왼쪽 아래에서 안쪽으로 휘어 들어가는 길을 넣는다.
+    // 왼손으로 치므로 오른손에 든 총·칼 모델은 건드리지 않는다. 피해 계산은 PlayerWeapon이 한다.
     public sealed class FistView : MonoBehaviour
     {
-        public const float PunchSeconds = 0.25f;
-
-        [SerializeField] Transform model;                                       // 팔 모델(뻗은 자리에 둔다)
-        [SerializeField] Vector3 retract = new Vector3(0.06f, -0.12f, -0.3f);   // 뻗은 자리에서 물러난 자리까지
+        [SerializeField] Transform model;        // 팔 모델(휘두르는 길이 붙어 있다)
 
         PlayerWeapon _weapon;
-        WeaponViews _views;
-        Renderer[] _hidden;
-        Vector3 _extended;
+        SwingPath _path;
         bool _ready;
         float _left;
 
@@ -26,8 +21,6 @@ namespace Colony.Game
             if (_weapon != null) _weapon.MeleeSwung -= Punch;
             _weapon = weapon;
             if (_weapon != null) _weapon.MeleeSwung += Punch;
-            var player = GetComponentInParent<Player>();
-            _views = player != null ? player.GetComponentInChildren<WeaponViews>(true) : null;
             Ensure();
         }
 
@@ -38,23 +31,21 @@ namespace Colony.Game
             if (_weapon != null) _weapon.MeleeSwung -= Punch;
         }
 
-        // 뻗은 자리를 기억하고 모델을 숨긴다(한 번만).
+        // 길을 찾아 두고 모델을 숨긴다(한 번만).
         void Ensure()
         {
             if (_ready || model == null) return;
             _ready = true;
-            _extended = model.localPosition;
-            model.localPosition = _extended + retract;
+            _path = model.GetComponent<SwingPath>();
             model.gameObject.SetActive(false);
         }
 
         void Punch()
         {
             Ensure();
-            if (!_ready) return;
-            _left = PunchSeconds;
+            if (_path == null || !_path.Ready) return;
+            _left = _path.Seconds;
             model.gameObject.SetActive(true);
-            HideGun(true);
             Apply();
         }
 
@@ -63,31 +54,14 @@ namespace Colony.Game
             if (_left <= 0f) return;
             _left = Mathf.Max(0f, _left - Time.deltaTime);
             Apply();
-            if (_left > 0f) return;
-            model.gameObject.SetActive(false);
-            HideGun(false);
+            if (_left <= 0f) model.gameObject.SetActive(false);
         }
 
         void Apply()
         {
-            float arc = Mathf.Sin((1f - _left / PunchSeconds) * Mathf.PI);   // 0 → 1(다 뻗음) → 0
-            model.localPosition = _extended + retract * (1f - arc);
-        }
-
-        void HideGun(bool hide)
-        {
-            if (hide)
-            {
-                if (_views == null) return;
-                _hidden = _views.GetComponentsInChildren<Renderer>();
-                foreach (var renderer in _hidden) renderer.enabled = false;
-            }
-            else if (_hidden != null)
-            {
-                foreach (var renderer in _hidden)
-                    if (renderer != null) renderer.enabled = true;
-                _hidden = null;
-            }
+            _path.Sample(1f - _left / _path.Seconds, out Vector3 position, out Quaternion rotation);
+            model.localPosition = position;
+            model.localRotation = rotation;
         }
     }
 }
