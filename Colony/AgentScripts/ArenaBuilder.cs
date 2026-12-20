@@ -1556,30 +1556,38 @@ public static class ArenaBuilder
     // 총 자리(Gun, 카메라 앞 0.5배)의 공간에서 총구가 앞(+Z)을 보고 총구 끝이 (0, 0.02, 0.38)에 오게 놓는다
     // (총 끝이 플레이어 몸 반지름 0.4m 안에 들어와 벽에 붙어도 파고들지 않게 — 1단계와 같은 방식).
     static readonly Vector3 MuzzleTip = new Vector3(0f, 0.02f, 0.38f);
+    // 총을 쥔 팔(2026-12-20 Jay: 총으로 때릴 때 팔이 안 보이고 총만 움직인다): 칼을 쥔 팔과 같은 메시(MarineArmRight)를 총마다 붙인다.
+    // 총으로 때리는 동안만 보이고(WeaponViews), 손은 총의 손잡이(Grip)에 붙어 다니며 팔은 화면 아래의 팔꿈치 쪽에서 뻗어 온다(GripArm).
+    static readonly Vector3 GunElbowAt = new Vector3(0.12f, -0.45f, 0.10f);   // 팔꿈치 쪽(카메라 기준). 이보다 옆·뒤에 두면 때리는 순간 팔의 잘린 끝이 화면에 들어온다
+    const float GunArmScale = 0.42f;                                          // 팔 크기(카메라 기준). 총이 눈앞에 실제의 절반쯤 크기로 있어 칼을 쥔 팔보다 작다
 
     public static string BuildWeaponViews()
     {
         EnsureFolder("Assets/Game/Prefabs/Views");
         var made = new List<string>();
-        // (무기 수치, 모델, 재질(없으면 모델의 것), 총구 방향이 -Z인가, 모델 공간의 총구 끝, 총 자리 공간의 길이)
+        // (무기 수치, 모델, 재질(없으면 모델의 것), 모델을 돌리는 방향, 모델 공간의 총구 끝, 총 자리 공간의 길이, 모델의 길이,
+        //  손잡이 가운데와 손잡이 축의 엄지 쪽 방향 — 둘은 만든 프리팹 기준(옆모습을 찍어 읽은 값))
         made.Add(WeaponView(RifleTuningPath, "RifleView", "Assets/Game/Art/Models/Weapons/M4A1/M4A1.fbx",
-            "Assets/Game/Art/Models/Weapons/M4A1.mat", true, new Vector3(0f, 0.02f, -0.536f), 0.75f, 0.859f));
+            "Assets/Game/Art/Models/Weapons/M4A1.mat", Quaternion.Euler(0f, 180f, 0f), new Vector3(0f, 0.02f, -0.536f), 0.75f, 0.859f,
+            new Vector3(0f, -0.065f, -0.17f), new Vector3(0f, 0.925f, 0.38f)));
         made.Add(WeaponView(ShotgunTuningPath, "ShotgunView", "Assets/Game/Art/Models/Weapons/DoubleBarrel/DoubleBarrelShotgun_00.fbx",
-            "Assets/Game/Art/Models/Weapons/DoubleBarrel.mat", false, new Vector3(0f, 0.04f, 0.859f), 0.8f, 1.233f));
+            "Assets/Game/Art/Models/Weapons/DoubleBarrel.mat", Quaternion.identity, new Vector3(0f, 0.04f, 0.859f), 0.8f, 1.233f,
+            new Vector3(0f, -0.012f, -0.205f), new Vector3(0f, 0.35f, 0.94f)));                       // 개머리판의 잘록한 목
+        // 발사기 모델은 총구가 −Z, 아래(손잡이 쪽)가 −X다. 2026-12-20까지는 돌리지 않고 놓아, 개머리판이 앞을 보고 옆으로 누워 있었다.
         made.Add(WeaponView(LauncherTuningPath, "LauncherView", "Assets/Game/Art/Models/Weapons/GrenadeLauncher/grenade_launcher.glb",
-            null, false, new Vector3(0f, 0f, 0.71f), 0.7f, 1.257f));
+            null, Quaternion.LookRotation(Vector3.back, Vector3.right), new Vector3(0.0355f, 0f, -0.548f), 0.7f, 1.257f,
+            new Vector3(0f, -0.083f, -0.148f), new Vector3(0f, 0.894f, 0.447f)));
         AssetDatabase.SaveAssets();
         return "손에 든 총: " + string.Join(", ", made);
     }
 
-    static string WeaponView(string tuningPath, string name, string modelPath, string materialPath, bool barrelAtMinusZ,
-        Vector3 modelTip, float length, float modelLength)
+    static string WeaponView(string tuningPath, string name, string modelPath, string materialPath, Quaternion rotation,
+        Vector3 modelTip, float length, float modelLength, Vector3 gripAt, Vector3 gripUp)
     {
         var root = new GameObject(name);
         var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(modelPath), root.transform);
         model.name = "Model";
         float scale = length / modelLength;
-        var rotation = barrelAtMinusZ ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
         model.transform.localRotation = rotation;
         model.transform.localScale = Vector3.one * scale;
         model.transform.localPosition = MuzzleTip - rotation * (modelTip * scale);
@@ -1595,6 +1603,25 @@ public static class ArenaBuilder
         var muzzle = new GameObject("Muzzle").transform;
         muzzle.SetParent(root.transform, false);
         muzzle.localPosition = MuzzleTip;
+
+        var grip = new GameObject("Grip").transform;
+        grip.SetParent(root.transform, false);
+        grip.localPosition = gripAt;
+        grip.localRotation = Quaternion.FromToRotation(Vector3.up, gripUp.normalized);
+        var arm = new GameObject("Arm");
+        arm.transform.SetParent(root.transform, false);
+        arm.transform.localScale = Vector3.one * (GunArmScale / GunViewScale);
+        arm.AddComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(MarineArmFolder + "/MarineArmRight.asset");
+        var armRenderer = arm.AddComponent<MeshRenderer>();
+        armRenderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(MarineArmFolder + "/MarineArm.mat");
+        armRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        // 손 안에서 손잡이가 지나가는 자리와 방향은 칼을 쥔 손과 같다(BuildKnifeView): 손잡이 가운데, 손잡이 축의 엄지 쪽(칼날 쪽).
+        GripAxes(out Vector3 f, out Vector3 n, out Vector3 k);
+        var palm = GripCenter + f * KnifeGripAt.x + k * (KnifeGripAt.y - KnifeHandleMiddle * KnifeInHandScale) + n * KnifeGripAt.z;
+        var towardThumb = Quaternion.LookRotation(-n, -k) * Quaternion.AngleAxis(KnifeCant, Vector3.forward) * Vector3.up;
+        arm.AddComponent<GripArm>().Set(grip, (GunElbowAt - GunViewPosition) / GunViewScale, palm, towardThumb);
+        arm.SetActive(false);    // 총으로 때리는 동안만 WeaponViews가 켠다
+
         root.SetActive(false);   // 보기 모델은 WeaponViews가 켠다
         var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"Assets/Game/Prefabs/Views/{name}.prefab");
         Object.DestroyImmediate(root);

@@ -37,11 +37,12 @@ namespace Colony.Game
         Vector3 _strikeMove;               // 제자리 휘두르기로 제자리에서 벗어난 만큼
         readonly Dictionary<GameObject, Quaternion> _restRotations = new Dictionary<GameObject, Quaternion>();
         readonly Dictionary<GameObject, SwingPath> _paths = new Dictionary<GameObject, SwingPath>();
+        readonly Dictionary<GameObject, GripArm> _arms = new Dictionary<GameObject, GripArm>();   // 총을 쥔 팔(총으로 때리는 동안만 보인다)
 
         public bool Swinging => _swingLeft > 0f;
 
         // 휘두르기: 칼로 벨 때 모델에 휘두르는 길(SwingPath)이 있으면 그 길을 따라 자리와 방향을 함께 옮긴다(칼을 쥔 팔).
-        // 그 밖에는(총으로 때리기) 제자리 휘두르기.
+        // 그 밖에는(총으로 때리기) 제자리 휘두르기 — 이때는 모델에 달린 팔(GripArm)이 나와 총을 쥔다.
         void ApplySwing()
         {
             _onPath = false;
@@ -160,6 +161,7 @@ namespace Colony.Game
             Vector3 scale = transform.localScale;
             var centered = rest + new Vector3(-(transform.localPosition.x / scale.x + muzzleSide), AimRaise / scale.y, -AimPull / scale.z);
             Current.transform.localPosition = _onPath ? _pathPosition : Vector3.Lerp(rest, centered, _aimBlend) + _strikeMove;
+            if (_arms.TryGetValue(Current, out GripArm arm) && arm != null) arm.Hold(Swinging && !_followPath);   // 총을 옮긴 뒤에 손을 붙인다
         }
 
         void Sync()
@@ -195,6 +197,7 @@ namespace Colony.Game
                     _restPositions[view] = view.transform.localPosition;
                     _restRotations[view] = view.transform.localRotation;
                     _paths[view] = view.GetComponent<SwingPath>();
+                    _arms[view] = view.GetComponentInChildren<GripArm>(true);
                 }
                 view.SetActive(true);
                 Current = view;

@@ -42,7 +42,7 @@ namespace Colony.Core
             Entry("M4A1 Assault Rifle", "3dmodelscc0.com (OpenGameArt: nisu)", "https://opengameart.org/content/m4a1-assault-rifle", "CC0", "소총"),
             Entry("Grenade Launcher", "CreativeTrio", "https://poly.pizza/m/phmPZCnGOA", "CC0", "유탄 발사기"),
             Entry("Combat Knife (Free CC0 Melee Weapons Pack)", "3dmodelscc0", "https://3dmodelscc0.itch.io/free-cc0-melee-weapons-pack", "CC0", "칼"),
-            Entry("Space Marine", "Grab3D", "https://grab3d.com/models/characters/space-marine/", "CC0", "칼을 쥔 팔", "만든 이가 AI 도구(Meshy)로 만들었다고 밝힘. 오른팔만 떼어 쓰고, 손가락을 접어 고침"),
+            Entry("Space Marine", "Grab3D", "https://grab3d.com/models/characters/space-marine/", "CC0", "칼과 총을 쥔 팔", "만든 이가 AI 도구(Meshy)로 만들었다고 밝힘. 오른팔만 떼어 쓰고, 손가락을 접어 고침"),
             Entry("RPG Audio", "Kenney", "https://kenney.nl/assets/rpg-audio", "CC0", "칼 소리"),
             Entry("Swishes Sound Pack", "artisticdude", "https://opengameart.org/content/swishes-sound-pack", "CC0", "던지는 소리"),
             Entry("underwater or space engine rumble", "gmason", "https://opengameart.org/content/underwater-or-space-engine-rumble", "CC0", "수송선 엔진 소리"),
