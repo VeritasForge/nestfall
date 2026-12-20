@@ -958,20 +958,125 @@ public static class ArenaBuilder
         AssetDatabase.SaveAssets();
     }
 
-    // 바닥에 떨어지는 탄약의 프리팹: 작은 노란 상자.
+    // 바닥에 떨어지는 탄약의 프리팹: 국방색 탄약 상자. 노란 띠가 빛나고, 열린 위로 총알 머리가 두 줄로 보인다.
+    // 2026-12-20 Jay와 꼬마: 전의 모양(회색 받침에 노란 고리, 소품 키트의 Prop_Clamp)은 무엇인지 알 수 없어 샘플로 알았다 — 총알이 바로 보이게 한다.
+    // 기본 도형으로 만들어 메시 하나(재질 다섯)로 합친다. 줍는 범위(0.4m 상자)는 전과 같다.
+    const string AmmoBoxFolder = "Assets/Game/Art/Models/AmmoBox";
+    const float AmmoBoxScale = 1.2f;       // 상자의 크기: 0.6 × 0.34 × 0.36m(총알 끝까지 0.53m)
+    const float AmmoBoxDrop = 0.29f;       // 줍는 범위의 가운데(바닥 위 0.3m)에서 상자 바닥까지
+
     public static string BuildAmmoPickupPrefab()
     {
+        EnsureFolder(AmmoBoxFolder);
+        var olive = PickupMaterial("AmmoBoxBody", new Color(0.33f, 0.42f, 0.2f), new Color(0.05f, 0.07f, 0.03f), 0.1f);
+        var tray = PickupMaterial("AmmoBoxTray", new Color(0.1f, 0.11f, 0.12f), Color.black, 0.4f);
+        var brass = PickupMaterial("AmmoBrass", new Color(0.85f, 0.62f, 0.18f), new Color(0.9f, 0.6f, 0.1f), 0.6f);
+        var copper = PickupMaterial("AmmoCopper", new Color(0.9f, 0.5f, 0.2f), new Color(0.75f, 0.32f, 0.08f), 0.6f);
+        var band = AssetDatabase.LoadAssetAtPath<Material>("Assets/Game/Art/Materials/Props/AmmoGlow.mat");   // 전의 탄약 표시와 같은 노란 빛
+        if (band == null) throw new System.InvalidOperationException("AmmoGlow 재질이 없다(AssetImport.ConfigureMaterials)");
+        var materials = new[] { olive, band, tray, brass, copper };
+
+        var shape = new GameObject("AmmoBoxShape");
+        Part(shape.transform, PrimitiveType.Cube, new Vector3(0f, 0.14f, 0f), new Vector3(0.5f, 0.28f, 0.3f), olive);
+        Part(shape.transform, PrimitiveType.Cube, new Vector3(0f, 0.2f, 0f), new Vector3(0.51f, 0.05f, 0.31f), band);
+        Part(shape.transform, PrimitiveType.Cube, new Vector3(0f, 0.285f, 0f), new Vector3(0.44f, 0.02f, 0.24f), tray);
+        for (int i = 0; i < 5; i++)
+            for (int j = 0; j < 2; j++)
+            {
+                var at = new Vector3(-0.16f + i * 0.08f, 0.18f, -0.05f + j * 0.1f);   // 총알의 밑(상자 안). 길이 0.26, 반지름 0.03
+                Part(shape.transform, PrimitiveType.Cylinder, at + new Vector3(0f, 0.086f, 0f), new Vector3(0.06f, 0.081f, 0.06f), brass);
+                Part(shape.transform, PrimitiveType.Capsule, at + new Vector3(0f, 0.182f, 0f), new Vector3(0.051f, 0.078f, 0.051f), copper);
+            }
+        var mesh = CombinedMesh(AmmoBoxFolder + "/AmmoBox.asset", shape.transform, materials);
+        Object.DestroyImmediate(shape);
+
         var box = new GameObject("AmmoPickup");
         box.transform.localScale = Vector3.one * 0.4f;
         box.AddComponent<BoxCollider>().isTrigger = true;     // 0.4m 감지 상자(예전 상자와 같은 크기)
         box.AddComponent<Rigidbody>().isKinematic = true;   // 플레이어가 닿았을 때 트리거 알림이 오게 한다
-        Model(box.transform, "Prop_Clamp", new Vector3(0f, -0.5f, 0f), 0f, 3.25f);   // 손잡이가 노랗게 빛나는 탄약 가방(0.7m)
+        var look = new GameObject("Look");
+        look.transform.SetParent(box.transform, false);
+        look.transform.localPosition = new Vector3(0f, -AmmoBoxDrop / 0.4f, 0f);
+        look.transform.localScale = Vector3.one * (AmmoBoxScale / 0.4f);
+        look.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var renderer = look.AddComponent<MeshRenderer>();
+        renderer.sharedMaterials = materials;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         box.AddComponent<AmmoPickup>();
         EnsureFolder("Assets/Game/Prefabs");
         PrefabUtility.SaveAsPrefabAsset(box, AmmoPickupPrefabPath);
         Object.DestroyImmediate(box);
         AssetDatabase.SaveAssets();
         return "AmmoPickup prefab: " + AmmoPickupPrefabPath;
+    }
+
+    // 탄약 상자의 재질(URP Lit). 이미 있으면 값만 고친다. glow가 검정이 아니면 스스로 빛난다(어두운 구역에서도 보이게).
+    static Material PickupMaterial(string name, Color color, Color glow, float metallic)
+    {
+        string path = AmmoBoxFolder + "/" + name + ".mat";
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material == null)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) throw new System.InvalidOperationException("URP Lit 셰이더를 찾지 못했다");
+            material = new Material(shader);
+            AssetDatabase.CreateAsset(material, path);
+        }
+        material.SetColor("_BaseColor", color);
+        material.SetFloat("_Metallic", metallic);
+        material.SetFloat("_Smoothness", 0.55f);
+        bool glows = glow.maxColorComponent > 0f;
+        if (glows) material.EnableKeyword("_EMISSION");
+        else material.DisableKeyword("_EMISSION");
+        material.SetColor("_EmissionColor", glow);
+        material.globalIlluminationFlags = glows ? MaterialGlobalIlluminationFlags.None : MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+        EditorUtility.SetDirty(material);
+        return material;
+    }
+
+    // 기본 도형 하나를 부모 아래에 놓는다(충돌체 없음). 메시를 합치기 전의 모양을 잡는 데 쓴다.
+    static void Part(Transform parent, PrimitiveType type, Vector3 position, Vector3 scale, Material material)
+    {
+        var part = GameObject.CreatePrimitive(type);
+        Object.DestroyImmediate(part.GetComponent<Collider>());
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = position;
+        part.transform.localScale = scale;
+        part.GetComponent<Renderer>().sharedMaterial = material;
+    }
+
+    // root 아래 도형들을 메시 하나로 합쳐 path에 둔다. 재질마다 묶음(서브메시) 하나, 순서는 materials와 같다.
+    // 이미 있는 자산이면 내용만 바꾼다(프리팹이 가리키는 것이 끊기지 않게).
+    static Mesh CombinedMesh(string path, Transform root, Material[] materials)
+    {
+        var groups = new CombineInstance[materials.Length];
+        for (int slot = 0; slot < materials.Length; slot++)
+        {
+            var parts = new List<CombineInstance>();
+            foreach (var filter in root.GetComponentsInChildren<MeshFilter>())
+                if (filter.GetComponent<Renderer>().sharedMaterial == materials[slot])
+                    parts.Add(new CombineInstance { mesh = filter.sharedMesh, transform = root.worldToLocalMatrix * filter.transform.localToWorldMatrix });
+            var group = new Mesh();
+            group.CombineMeshes(parts.ToArray(), true, true);
+            groups[slot] = new CombineInstance { mesh = group, transform = Matrix4x4.identity };
+        }
+        var combined = new Mesh();
+        combined.CombineMeshes(groups, false, true);
+        foreach (var group in groups) Object.DestroyImmediate(group.mesh);
+        combined.RecalculateBounds();
+        var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (mesh == null)
+        {
+            combined.name = System.IO.Path.GetFileNameWithoutExtension(path);
+            AssetDatabase.CreateAsset(combined, path);
+            return combined;
+        }
+        string name = mesh.name;
+        EditorUtility.CopySerialized(combined, mesh);
+        mesh.name = name;
+        Object.DestroyImmediate(combined);
+        EditorUtility.SetDirty(mesh);
+        return mesh;
     }
 
     // 쓰러진 대원 자리의 무기 상자(회색 단계): 바닥에 누운 회색 캡슐(대원), 옆의 무기 상자, 위로 8m 솟은 노란 빛기둥.

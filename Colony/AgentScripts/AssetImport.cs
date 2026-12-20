@@ -39,11 +39,10 @@ public static class AssetImport
     const string ModelsFolder = "Assets/Game/Art/Models";
     const string PropMaterials = "Assets/Game/Art/Materials/Props";
 
-    // 모델마다 다르게 잇는 재질: 비상등 갓은 빨강, 탄약 가방 손잡이는 노랑(줍는 것), 기록 받침의 빛 그림은 하늘색(기록 표시와 같은 색).
+    // 모델마다 다르게 잇는 재질: 비상등 갓은 빨강, 기록 받침의 빛 그림은 하늘색(기록 표시와 같은 색).
     static readonly Dictionary<string, Dictionary<string, string>> ModelOverrides = new Dictionary<string, Dictionary<string, string>>
     {
         { "Prop_Light_Small", new Dictionary<string, string> { { "M_Light", "LampRed" } } },
-        { "Prop_Clamp", new Dictionary<string, string> { { "MI_Trim_02_Rails", "AmmoGlow" } } },
         { "Prop_ItemHolder", new Dictionary<string, string> { { "MI_Decal_Red", "Holo" } } },
     };
 
