@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Colony.Game::Colony.Game.WeaponTuning
   displayName: "\uC0B0\uD0C4\uCD1D"
   kind: 1
-  damage: 12
+  damage: 17
   muzzleScale: 1.8
   viewModel: {fileID: 29190256975123276, guid: dca8ea2c396d0433db8be3bb986c2666, type: 3}
   shotsPerSecond: 1.25
   range: 60
-  pelletCount: 8
-  spreadDegrees: 6
+  pelletCount: 16
+  spreadDegrees: 10
   projectileSpeed: 22
   projectileGravity: -12
   explosionRadius: 3.5

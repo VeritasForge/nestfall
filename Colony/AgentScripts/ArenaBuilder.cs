@@ -1046,9 +1046,9 @@ public static class ArenaBuilder
         {
             shotgun.displayName = "산탄총";
             shotgun.kind = WeaponKind.Pellets;
-            shotgun.damage = 12;
-            shotgun.pelletCount = 8;
-            shotgun.spreadDegrees = 6f;
+            shotgun.damage = 17;
+            shotgun.pelletCount = 16;
+            shotgun.spreadDegrees = 10f;
             shotgun.shotsPerSecond = 1.25f;
             shotgun.range = 60f;
             shotgun.magazineSize = 6;
