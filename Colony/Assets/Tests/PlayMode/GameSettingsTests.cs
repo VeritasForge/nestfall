@@ -94,9 +94,9 @@ namespace Colony.Game.Tests
         public void Exposure_follows_the_design()
         {
             Assert.AreEqual(0.3f, GameSettings.ExposureFor(0f), 0.001f);
-            Assert.AreEqual(0.55f, GameSettings.ExposureFor(0.25f), 0.001f);
-            Assert.AreEqual(0.8f, GameSettings.ExposureFor(0.5f), 0.001f);
-            Assert.AreEqual(1.2f, GameSettings.ExposureFor(0.75f), 0.001f);
+            Assert.AreEqual(0.65f, GameSettings.ExposureFor(0.25f), 0.001f);
+            Assert.AreEqual(1.0f, GameSettings.ExposureFor(0.5f), 0.001f);
+            Assert.AreEqual(1.3f, GameSettings.ExposureFor(0.75f), 0.001f);
             Assert.AreEqual(1.6f, GameSettings.ExposureFor(1f), 0.001f);
         }
 

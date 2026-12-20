@@ -12,7 +12,7 @@ namespace Colony.Game
         const int WindowHeight = 900;
         const float DefaultBrightness = 0.5f;
         const float DarkestExposure = 0.3f;
-        const float DefaultExposure = 0.8f;
+        const float DefaultExposure = 1.0f;
         const float BrightestExposure = 1.6f;
 
         static GameSettings _default;
@@ -76,7 +76,7 @@ namespace Colony.Game
             }
         }
 
-        // 막대 값 → 밝기 보정 단계: 0 → +0.3, 0.5 → +0.8(기본, 5단계까지는 +0.5였다), 1 → +1.6.
+        // 막대 값 → 밝기 보정 단계: 0 → +0.3, 0.5 → +1.0(기본. 5단계까지 +0.5, 2026-12-20까지 +0.8), 1 → +1.6.
         public static float ExposureFor(float percent)
         {
             percent = Mathf.Clamp01(percent);
