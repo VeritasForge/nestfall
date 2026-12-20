@@ -375,7 +375,7 @@ namespace Colony.Game
             Progress.RecordRun(Result);
             try
             {
-                Store?.Save(Progress);
+                Store?.SaveChanges(Progress);
             }
             catch (Exception e)
             {

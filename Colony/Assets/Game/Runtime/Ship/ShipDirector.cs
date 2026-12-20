@@ -209,7 +209,7 @@ namespace Colony.Game
             hud.SetSamples(Progress.Samples);
             try
             {
-                Store?.Save(Progress);
+                Store?.SaveChanges(Progress);
             }
             catch (Exception e)
             {

@@ -144,6 +144,32 @@ namespace Colony.Core.Tests
             Assert.AreEqual(1100f, copy.BestClearSeconds);
         }
 
+        // 같은 파일을 두 곳이 쓸 때 합치기: 이쪽에서 바뀐 만큼만 파일의 진행에 더하고, 범위를 넘는 값은 고친다.
+        [Test]
+        public void Merge_adds_only_this_sides_changes_and_fixes_out_of_range_values()
+        {
+            var before = new ProgressData { samples = 300, sorties = 4, unlockLevels = new[] { 1, 0, 0, 0, 0, 0 }, foundRecords = new[] { 1 } };
+            // 다른 쪽: 유탄 발사기 휴대(200)를 사고 판을 하나 끝냈다(기록 5, 엔딩, 완주 300초)
+            var onDisk = new ProgressData
+            {
+                samples = 120, sorties = 5, unlockLevels = new[] { 1, 0, 0, 1, 0, 0 }, foundRecords = new[] { 1, 5 },
+                endingSeen = true, bestClearSeconds = 300f,
+            };
+            // 이쪽: 같은 유탄 발사기 휴대(200)와 방탄복 2단계(100)를 사고 기록 2를 찾았다. 완주 250초
+            var now = new ProgressData
+            {
+                samples = 0, sorties = 5, unlockLevels = new[] { 2, 0, 0, 1, 0, 0 }, foundRecords = new[] { 1, 2 },
+                bestClearSeconds = 250f,
+            };
+            var merged = Progress.Merge(onDisk, before, now);
+            Assert.AreEqual(0, merged.samples);                              // 120 - 300 → 음수는 0
+            Assert.AreEqual(6, merged.sorties);
+            Assert.AreEqual(new[] { 2, 0, 0, 1, 0, 0 }, merged.unlockLevels); // 양쪽이 산 한 단계짜리는 최고 단계(1)에서 멈춘다
+            Assert.AreEqual(new[] { 1, 2, 5 }, merged.foundRecords);
+            Assert.IsTrue(merged.endingSeen);
+            Assert.AreEqual(250f, merged.bestClearSeconds);
+        }
+
         [Test]
         public void Catalog_lists_six_unlocks_in_id_order()
         {

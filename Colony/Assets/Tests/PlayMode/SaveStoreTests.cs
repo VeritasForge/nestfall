@@ -37,6 +37,80 @@ namespace Colony.Game.Tests
             return progress;
         }
 
+        // 두 곳(에디터의 ▶와 만든 앱)이 같은 파일을 쓸 때, 늦게 저장하는 쪽이 그 사이 다른 쪽이 저장한 것을 지우지 않는다
+        // (2026-12-20: 앱에서 산 장비가, 그 전에 시작해 둔 에디터의 판이 끝나며 사라졌다).
+        [Test]
+        public void Late_run_end_keeps_what_the_other_side_bought()
+        {
+            new SaveStore(_path).Save(Progress.FromData(new ProgressData { samples = 300, sorties = 5 }));
+            var runSide = new SaveStore(_path);
+            var running = runSide.Load();                                   // 판을 시작하며 읽어 둔다
+            var shipSide = new SaveStore(_path);
+            var shopping = shipSide.Load();
+            Assert.IsTrue(shopping.TryUnlock(UnlockId.CarryShotgun));       // 그 사이 다른 쪽에서 산다(샘플 100)
+            shipSide.SaveChanges(shopping);
+
+            running.RecordRun(new RunResult { Samples = 27, Records = new[] { 3 } });
+            runSide.SaveChanges(running);                                   // 옛 진행을 들고 있던 판이 끝난다
+
+            var saved = new SaveStore(_path).Load();
+            Assert.AreEqual(1, saved.Level(UnlockId.CarryShotgun), "다른 쪽에서 산 장비가 남는다");
+            Assert.AreEqual(227, saved.Samples);                            // 300 - 100 + 27
+            Assert.AreEqual(6, saved.Sorties);
+            CollectionAssert.Contains(saved.FoundRecords, 3);
+        }
+
+        [Test]
+        public void Late_purchase_keeps_the_runs_the_other_side_finished()
+        {
+            new SaveStore(_path).Save(Progress.FromData(new ProgressData { samples = 200, sorties = 5 }));
+            var shipSide = new SaveStore(_path);
+            var shopping = shipSide.Load();                                 // 수송선에 서 있다
+            var runSide = new SaveStore(_path);
+            var running = runSide.Load();
+            running.RecordRun(new RunResult { Samples = 40, Records = new[] { 7 } });
+            runSide.SaveChanges(running);                                   // 그 사이 다른 쪽에서 판이 끝난다
+
+            Assert.IsTrue(shopping.TryUnlock(UnlockId.ArmoredVest));        // 샘플 50
+            shipSide.SaveChanges(shopping);
+
+            var saved = new SaveStore(_path).Load();
+            Assert.AreEqual(6, saved.Sorties, "다른 쪽에서 끝난 판이 남는다");
+            Assert.AreEqual(190, saved.Samples);                            // 200 + 40 - 50
+            Assert.AreEqual(1, saved.Level(UnlockId.ArmoredVest));
+            CollectionAssert.Contains(saved.FoundRecords, 7);
+        }
+
+        // 같은 쪽이 이어서 두 번 저장하면 새로 바뀐 것만 더한다(앞에 더한 것을 또 더하지 않는다).
+        [Test]
+        public void Saving_changes_twice_adds_each_change_once()
+        {
+            new SaveStore(_path).Save(Progress.FromData(new ProgressData { samples = 200, sorties = 5 }));
+            var store = new SaveStore(_path);
+            var progress = store.Load();
+            Assert.IsTrue(progress.TryUnlock(UnlockId.ArmoredVest));        // 50
+            store.SaveChanges(progress);
+            Assert.IsTrue(progress.TryUnlock(UnlockId.ArmoredVest));        // 100
+            store.SaveChanges(progress);
+            var saved = new SaveStore(_path).Load();
+            Assert.AreEqual(50, saved.Samples);
+            Assert.AreEqual(2, saved.Level(UnlockId.ArmoredVest));
+            Assert.AreEqual(5, saved.Sorties);
+        }
+
+        // 파일이 아직 없으면(처음 판) 가진 진행을 그대로 쓴다.
+        [Test]
+        public void Saving_changes_without_a_file_writes_everything()
+        {
+            var store = new SaveStore(_path);
+            var progress = store.Load();
+            progress.RecordRun(new RunResult { Samples = 12, Records = new[] { 1 } });
+            store.SaveChanges(progress);
+            var saved = new SaveStore(_path).Load();
+            Assert.AreEqual(12, saved.Samples);
+            Assert.AreEqual(1, saved.Sorties);
+        }
+
         [Test]
         public void Missing_file_loads_a_fresh_progress()
         {

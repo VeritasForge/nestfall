@@ -137,6 +137,32 @@ namespace Colony.Core
             return progress;
         }
 
+        // 같은 저장 파일을 두 곳(에디터의 ▶와 만든 앱)이 함께 쓸 때: 파일에 지금 있는 진행(onDisk)에, 이쪽이 마지막으로 읽거나 쓴 뒤(before)부터
+        // 지금(now)까지 바뀐 것만 더한다 — 샘플·출동·해금 단계는 늘거나 준 만큼, 기록은 합치고, 엔딩과 가장 빠른 완주는 좋은 쪽.
+        // 범위 밖 값(음수, 최고 단계 넘음)은 FromData처럼 고친다.
+        public static ProgressData Merge(ProgressData onDisk, ProgressData before, ProgressData now)
+        {
+            var levels = new int[UnlockCatalog.All.Count];
+            for (int i = 0; i < levels.Length; i++)
+                levels[i] = At(onDisk.unlockLevels, i) + At(now.unlockLevels, i) - At(before.unlockLevels, i);
+            var records = new List<int>();
+            if (onDisk.foundRecords != null) records.AddRange(onDisk.foundRecords);
+            if (now.foundRecords != null) records.AddRange(now.foundRecords);
+            float best = onDisk.bestClearSeconds;
+            if (now.bestClearSeconds > 0f && (best <= 0f || now.bestClearSeconds < best)) best = now.bestClearSeconds;
+            return FromData(new ProgressData
+            {
+                samples = onDisk.samples + now.samples - before.samples,
+                unlockLevels = levels,
+                foundRecords = records.ToArray(),
+                sorties = onDisk.sorties + now.sorties - before.sorties,
+                endingSeen = onDisk.endingSeen || now.endingSeen,
+                bestClearSeconds = best,
+            }).ToData();
+        }
+
+        static int At(int[] values, int index) => values != null && index < values.Length ? values[index] : 0;
+
         void AddRecord(int id)
         {
             if (id >= 1 && id <= RecordCount) _found.Add(id);

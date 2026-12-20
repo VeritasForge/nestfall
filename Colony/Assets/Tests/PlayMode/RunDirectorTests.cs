@@ -522,6 +522,36 @@ namespace Colony.Game.Tests
             Assert.IsTrue(_supplies.IsOpen);                         // 마지막 구역 뒤에도 카드를 고른다
         }
 
+        // 판이 도는 동안 다른 쪽(에디터의 ▶ ↔ 만든 앱)이 장비를 사서 저장했으면, 판이 끝나며 그 구매를 지우지 않는다(2026-12-20).
+        [UnityTest]
+        public IEnumerator Run_end_keeps_what_was_bought_elsewhere_during_the_run()
+        {
+            string folder = System.IO.Path.Combine(Application.temporaryCachePath, "run-merge-" + System.Guid.NewGuid().ToString("N"));
+            string path = System.IO.Path.Combine(folder, SaveStore.FileName);
+            try
+            {
+                var store = new SaveStore(path);
+                store.Save(Progress.FromData(new ProgressData { samples = 300, sorties = 5 }));
+                _director.Store = store;
+                _director.Begin(1, store.Load());
+                yield return null;
+                var elsewhere = new SaveStore(path);
+                var theirs = elsewhere.Load();
+                Assert.IsTrue(theirs.TryUnlock(UnlockId.CarryShotgun));
+                elsewhere.SaveChanges(theirs);
+
+                _player.Body.ApplyDamage(100000);
+                yield return null;
+                var saved = new SaveStore(path).Load();
+                Assert.AreEqual(1, saved.Level(UnlockId.CarryShotgun), "판 도중에 다른 쪽에서 산 장비가 남는다");
+                Assert.AreEqual(6, saved.Sorties);
+            }
+            finally
+            {
+                if (System.IO.Directory.Exists(folder)) System.IO.Directory.Delete(folder, true);
+            }
+        }
+
         [UnityTest]
         public IEnumerator Run_with_a_store_saves_the_result()
         {

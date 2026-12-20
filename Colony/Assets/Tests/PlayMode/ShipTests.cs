@@ -255,6 +255,43 @@ namespace Colony.Game.Tests
             Assert.AreEqual(1, _player.Weapon.CurrentIndex);
         }
 
+        // 수송선에 서 있는 동안 다른 쪽(에디터의 ▶ ↔ 만든 앱)에서 판이 끝나 저장했으면, 여기서 장비를 사도 그 판의 결과를 지우지 않는다(2026-12-20).
+        [UnityTest]
+        public IEnumerator Unlocking_keeps_the_runs_finished_elsewhere_meanwhile()
+        {
+            string folder = System.IO.Path.Combine(Application.temporaryCachePath, "ship-merge-" + System.Guid.NewGuid().ToString("N"));
+            string path = System.IO.Path.Combine(folder, SaveStore.FileName);
+            try
+            {
+                var store = new SaveStore(path);
+                store.Save(Progress.FromData(new ProgressData { samples = 200, sorties = 2 }));
+                _ship.Store = store;
+                _ship.Begin(store.Load(), null);
+                yield return null;
+                _message.Close();
+                yield return null;
+                yield return null;
+                var elsewhere = new SaveStore(path);
+                var theirs = elsewhere.Load();
+                theirs.RecordRun(new RunResult { Samples = 40 });
+                elsewhere.SaveChanges(theirs);
+
+                Place(new Vector3(2f, 0.05f, 2f), 90f);                // 장비 단말기 앞면(x 3.5)까지 1.5m
+                yield return null;
+                yield return Tap(_keyboard.eKey);
+                Assert.IsTrue(_armory.IsOpen);
+                _armory.Click(0);                                      // 강화 방탄복(샘플 50)
+                var saved = new SaveStore(path).Load();
+                Assert.AreEqual(1, saved.Level(UnlockId.ArmoredVest));
+                Assert.AreEqual(3, saved.Sorties, "다른 쪽에서 끝난 판이 남는다");
+                Assert.AreEqual(190, saved.Samples);                   // 200 + 40 - 50
+            }
+            finally
+            {
+                if (System.IO.Directory.Exists(folder)) System.IO.Directory.Delete(folder, true);
+            }
+        }
+
         [UnityTest]
         public IEnumerator Unlocking_saves_right_away()
         {

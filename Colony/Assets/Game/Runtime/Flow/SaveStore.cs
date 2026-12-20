@@ -10,6 +10,8 @@ namespace Colony.Game
     // 파일이 없으면 처음 상태. 내용이 깨졌으면 처음 상태로 시작하고 깨진 파일은 이름을 바꿔 남긴다.
     // 파일을 열 수 없으면(잠김, 권한) 또는 깨진 파일의 이름을 바꿀 수 없으면, 처음 상태로 시작하되 그 파일은 그대로 두고
     // 이번에는 저장하지 않는다(덮어써서 진행을 잃지 않게).
+    // 에디터의 ▶와 만든 앱이 같은 파일을 쓴다. 둘이 함께 켜져 있어도 서로의 저장을 지우지 않게, 판의 끝과 해금은
+    // 이쪽에서 바뀐 것만 파일에 더한다(SaveChanges). 전체를 덮어쓰는 Save는 처음부터 다시에만 쓴다.
     public sealed class SaveStore
     {
         public const string FileName = "progress.json";
@@ -17,6 +19,7 @@ namespace Colony.Game
 
         static SaveStore _default;
         bool _locked;   // 읽지 못한 파일이 그 자리에 있어 덮어쓰지 않는다
+        ProgressData _synced;   // 이쪽이 마지막으로 읽거나 쓴 진행. 그 뒤로 이쪽에서 바뀐 것을 가려내는 기준(없으면 처음 상태)
 
         public SaveStore(string path)
         {
@@ -91,6 +94,7 @@ namespace Colony.Game
         public Progress Load()
         {
             _locked = false;
+            _synced = null;
             if (!File.Exists(Path)) return new Progress();
             string text;
             try
@@ -112,7 +116,12 @@ namespace Colony.Game
             {
                 data = null;
             }
-            if (data != null) return Progress.FromData(data);
+            if (data != null)
+            {
+                var progress = Progress.FromData(data);
+                _synced = progress.ToData();
+                return progress;
+            }
             if (!KeepBrokenFile()) _locked = true;
             return new Progress();
         }
@@ -124,12 +133,46 @@ namespace Colony.Game
                 Debug.LogWarning("읽지 못한 저장 파일이 있어 이번에는 저장하지 않는다: " + Path);
                 return;
             }
+            _synced = progress.ToData();
+            Write(_synced);
+        }
+
+        void Write(ProgressData data)
+        {
             string folder = System.IO.Path.GetDirectoryName(Path);
             if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
             string temp = Path + TempSuffix;
-            File.WriteAllText(temp, JsonUtility.ToJson(progress.ToData(), true));
+            File.WriteAllText(temp, JsonUtility.ToJson(data, true));
             if (File.Exists(Path)) File.Replace(temp, Path, null);
             else File.Move(temp, Path);
+        }
+
+        // 이쪽에서 바뀐 것만 파일에 더해 저장한다(판의 끝, 해금). 파일 전체를 덮어쓰는 Save와 달리,
+        // 그 사이 다른 쪽(에디터의 ▶ ↔ 만든 앱)이 저장한 것을 지우지 않는다.
+        // 파일이 없거나 읽을 수 없으면 가진 진행을 그대로 쓴다.
+        public void SaveChanges(Progress progress)
+        {
+            if (_locked)
+            {
+                Debug.LogWarning("읽지 못한 저장 파일이 있어 이번에는 저장하지 않는다: " + Path);
+                return;
+            }
+            ProgressData now = progress.ToData();
+            ProgressData onDisk = ReadOrNull();
+            Write(onDisk == null ? now : Progress.Merge(onDisk, _synced ?? new ProgressData(), now));
+            _synced = now;
+        }
+
+        ProgressData ReadOrNull()
+        {
+            try
+            {
+                return File.Exists(Path) ? JsonUtility.FromJson<ProgressData>(File.ReadAllText(Path)) : null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
 
         // 지금 파일을 같은 폴더에 progress.backup-<날짜와 시각>.json으로 복사해 두고 그 경로를 돌려준다(처음부터 다시 전에).
